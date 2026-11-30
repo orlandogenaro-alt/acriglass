@@ -15,7 +15,7 @@
         try {
             var r = await AN.api.get(AN.api.url(AN.api.PRESUPUESTOS, { id: H.ctx.id, recurso: 'historial' }));
             filas.innerHTML = (r.historial || []).map(function (h) {
-                return '<tr class="an-fila"><td>' + esc(AN.ui.fechaCorta(h.fecha)) + ' ' + esc((h.fecha || '').slice(11, 16)) + '</td><td>' + esc(h.usuario) + '</td>'
+                return '<tr class="an-fila"><td>' + esc(AN.ui.fechaCorta(h.fecha)) + '</td><td>' + esc(h.usuario) + '</td>'
                     + '<td>' + esc(h.accion_texto) + '</td><td>' + esc(h.campo) + '</td><td>' + esc(h.valor_anterior) + '</td>'
                     + '<td>' + esc(h.valor_nuevo) + '</td><td>' + esc(h.ip) + '</td></tr>';
             }).join('') || '<tr class="an-vacio"><td colspan="7">Sin movimientos.</td></tr>';
@@ -23,6 +23,8 @@
             filas.innerHTML = '<tr class="an-vacio"><td colspan="7">' + esc(e.message) + '</td></tr>';
         }
     }
+
+    if ($('anHistorial')) AN.ui.cerrables($('anHistorial'));   // la X de la ventana (en la hoja no la conectaba nadie)
 
     var btn = $('anHojaConfigurar'), menu = $('anHojaConfigurarMenu');
     function abrirMenu(abierto) {

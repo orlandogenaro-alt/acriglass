@@ -7,6 +7,7 @@ return [
         'fecha' => '2026-11-30',
         'cambios' => [
             ['nuevo', 'ACRINEO: botón Configurar con la Bitácora de cambios', 'En la hoja del presupuesto, junto a «Imprimir ▾», está «Configurar ▾». Su opción «Bitácora de cambios» abre el historial del presupuesto: fecha, usuario, acción, campo, valor anterior, valor nuevo e IP, lo más reciente arriba.'],
+            ['correccion', 'ACRINEO: la Bitácora de cambios se cierra con la X', 'En la hoja del presupuesto la X de la ventana Bitácora de cambios no la cerraba, y la hora salía repetida en la columna Fecha.'],
         ],
     ],
     [

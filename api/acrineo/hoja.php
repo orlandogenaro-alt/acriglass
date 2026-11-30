@@ -146,6 +146,9 @@ try {
         case 'copiar':
             $extra['copiados'] = acrineoCopiarConceptos($ctx, $partida, is_array($in['conceptos'] ?? null) ? $in['conceptos'] : [], $usuario);
             break;
+        case 'copiar_maestro':
+            $extra['copiados'] = acrineoCopiarDeMaestro($ctx, $partida, (int) ($in['origen_id'] ?? 0), is_array($in['conceptos'] ?? null) ? $in['conceptos'] : [], $usuario);
+            break;
         case 'concepto_eliminar':
             acrineoConceptoEliminar($ctx, (int) ($in['concepto_id'] ?? 0), $usuario);
             break;

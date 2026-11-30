@@ -233,6 +233,8 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
                             <option value="todos">Todos</option>
                             <option value="conceptos">Conceptos del presupuesto</option>
                             <option value="insumos">Solo explosión (insumos)</option>
+                            <option value="maestro" id="anConceptosVerMaestro" title="Consultar maestro: conceptos de otro presupuesto, para copiarlos con su matriz">Maestro (otro presupuesto)…</option>
+                            <option value="maestro_cambiar" id="anConceptosVerCambiar" hidden>Elegir otro maestro…</option>
                         </select></label>
                     <span class="an-ayuda" id="anConceptosConteo"></span>
                     <span class="an-flex"></span>

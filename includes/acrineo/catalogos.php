@@ -19,6 +19,10 @@ const ACRINEO_CATALOGOS = [
                      'extra' => null, 'extra_titulo' => '', 'activos' => "coalesce(estatus, 'A') = 'A'"],
     'regiones'   => ['titulo' => 'Regiones', 'tabla' => 'zonas_clientes', 'id' => 'zona_cliente_id', 'nombre' => 'nombre',
                      'extra' => null, 'extra_titulo' => '', 'activos' => ''],
+    // Para elegir el presupuesto «maestro» de la hoja (copiar sus conceptos con su matriz)
+    'presupuestos' => ['titulo' => 'Presupuesto maestro', 'tabla' => 'acrineo_presupuestos', 'id' => 'presupuesto_id',
+                     'nombre' => "codigo || ' · ' || nombre", 'extra' => 'propietario', 'extra_titulo' => 'Propietario',
+                     'activos' => 'deleted_at is null', 'clave' => 'descripcion'],
     'plantillas' => ['titulo' => 'Contenido (plantillas de presupuesto)', 'tabla' => 'plantillas_presupuesto', 'id' => 'plantilla_id',
                      'nombre' => 'nombre', 'extra' => 'descripcion', 'extra_titulo' => 'Descripción', 'activos' => "estatus = 'A'"],
 ];

@@ -725,6 +725,64 @@ function acrineoCopiarConceptos(array $ctx, int $partidaId, array $lista, string
     });
 }
 
+// «Enviar a presupuesto activo» desde otro presupuesto usado como MAESTRO (como Consultar maestro de Neodata):
+// copia los conceptos marcados del maestro con TODA su matriz (y submatrices) a la partida. Si el presupuesto ya
+// tiene un concepto con ese código, no se toca su matriz: solo se suma la cantidad en la partida.
+// $lista: [{concepto_id (del maestro), cantidad}] · regresa ['nuevos' => n, 'existentes' => n]
+function acrineoCopiarDeMaestro(array $ctx, int $partidaId, int $origenId, array $lista, string $usuario): array
+{
+    $partida = acrineoPartidaFila($ctx, $partidaId);
+    if ($origenId <= 0 || $origenId === $ctx['id']) throw new AcrineoError('Elige otro presupuesto como maestro.', 422);
+    $origen = bd_fila('AW', 'select codigo from acrineo_presupuestos where presupuesto_id = ? and deleted_at is null', [$origenId]);
+    if (!$origen) throw new AcrineoError('El presupuesto maestro ya no existe.', 404);
+    $limpias = [];
+    foreach ($lista as $c) {
+        $cid = (int) ($c['concepto_id'] ?? 0);
+        [$cant, $e] = acrineoValor($c['cantidad'] ?? null, ACRINEO_CAMPO_CANTIDAD);
+        if ($e || $cid <= 0) throw new AcrineoError('Revisa la cantidad a copiar.', 422, ["copiar.$cid" => $e ?: 'Concepto no válido.']);
+        $limpias[$cid] = ($limpias[$cid] ?? 0) + round($cant, $ctx['dec_cantidades']);
+    }
+    if (!$limpias) throw new AcrineoError('Marca los conceptos del maestro que quieres copiar.', 422);
+    $bool = fn($v) => is_bool($v) ? ($v ? 'true' : 'false') : $v;
+
+    return acrineoTransaccion(function () use ($ctx, $partidaId, $partida, $origenId, $origen, $limpias, $usuario, $bool) {
+        $conceptos = bd_filas('AW', 'select * from acrineo_conceptos where presupuesto_id = ? and concepto_id in ('
+            . implode(',', array_fill(0, count($limpias), '?')) . ')', array_merge([$origenId], array_keys($limpias)));
+        if (count($conceptos) !== count($limpias)) throw new AcrineoError('Algún concepto ya no existe en el maestro; vuelve a cargarlo.', 409);
+        $orden = (int) bd_valor('AW', 'select coalesce(max(orden), -1) + 1 from acrineo_partida_conceptos where partida_id = ?', [$partidaId]);
+        $r = ['nuevos' => 0, 'existentes' => 0];
+        foreach ($conceptos as $c) {
+            $cant = $limpias[(int) $c['concepto_id']];
+            $ya = bd_valor('AW', 'select concepto_id from acrineo_conceptos where presupuesto_id = ? and upper(codigo) = ?', [$ctx['id'], mb_strtoupper($c['codigo'])]);
+            if ($ya) {
+                $cid = (int) $ya;
+                $r['existentes']++;
+            } else {
+                $nuevo = $c;
+                foreach (['concepto_id', 'created_at', 'updated_at'] as $k) unset($nuevo[$k]);
+                $nuevo['presupuesto_id'] = $ctx['id'];
+                $cid = bd_insertar('AW', 'acrineo_conceptos', 'concepto_id', array_map($bool, $nuevo));
+                // Matriz completa: los renglones padre se insertan antes que sus submatrices (matriz_id ascendente)
+                $mapa = [];
+                foreach (bd_filas('AW', 'select * from acrineo_matriz where concepto_id = ? order by matriz_id', [(int) $c['concepto_id']]) as $m) {
+                    $viejo = (int) $m['matriz_id'];
+                    unset($m['matriz_id']);
+                    $m['concepto_id'] = $cid;
+                    if (array_key_exists('padre_id', $m) && $m['padre_id'] !== null) $m['padre_id'] = $mapa[(int) $m['padre_id']] ?? null;
+                    $mapa[$viejo] = bd_insertar('AW', 'acrineo_matriz', 'matriz_id', array_map($bool, $m));
+                }
+                $r['nuevos']++;
+            }
+            $n = bd_ejecutar('AW', 'update acrineo_partida_conceptos set cantidad = cantidad + ? where partida_id = ? and concepto_id = ?', [$cant, $partidaId, $cid]);
+            if (!$n) bd_insertar('AW', 'acrineo_partida_conceptos', 'renglon_id', ['partida_id' => $partidaId, 'concepto_id' => $cid, 'cantidad' => $cant, 'orden' => $orden++]);
+        }
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [["Copió conceptos del maestro {$origen['codigo']} a la partida {$partida['codigo']}", null,
+            "{$r['nuevos']} nuevo(s) con su matriz, {$r['existentes']} ya existían"]]);
+        acrineoActualizarTotales($ctx['id']);
+        return $r;
+    });
+}
+
 // Quita un concepto del catálogo del presupuesto (solo si ninguna partida lo usa)
 function acrineoConceptoEliminar(array $ctx, int $conceptoId, string $usuario): void
 {

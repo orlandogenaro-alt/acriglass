@@ -71,6 +71,7 @@ $cfgCliente = [
             <button type="button" class="an-btn an-primario" id="anNuevo"><?= anIcono('nuevo') ?>Nuevo</button>
             <button type="button" class="an-btn" id="anImportarNeodata" title="Trae tus obras de Neodata PU Win+ desde sus archivos de intercambio"><?= anIcono('subir') ?>Importar de Neodata</button>
             <?php endif; ?>
+            <button type="button" class="an-btn" id="anBusquedaGeneralBoton" title="Busca un concepto o insumo en todos los presupuestos (F8)"><?= anIcono('buscar') ?>Búsqueda general</button>
             <?php if ($puede['presupuestos.compartir']): ?>
             <button type="button" class="an-btn" id="anCompartir" disabled title="Selecciona un presupuesto"><?= anIcono('compartir') ?>Compartir</button>
             <?php endif; ?>
@@ -126,6 +127,7 @@ $cfgCliente = [
 <script src="<?= recurso('js/acrineo/documentos.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/detalle-presupuesto.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/catalogo-presupuestos.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/busqueda-general.js') ?>"></script>
 <?php if ($puede['presupuestos.crear']): ?><script src="<?= recurso('js/acrineo/importar-neodata.js') ?>"></script><?php endif; ?>
 <?php endif; ?>
 </body>

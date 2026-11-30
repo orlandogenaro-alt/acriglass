@@ -1,0 +1,45 @@
+<?php
+// ACRINEO · Búsqueda general (F8), como en Neodata PU Nube+: busca un texto en los conceptos de TODOS los presupuestos
+// (y, si se pide, en los insumos de sus matrices) y dice en qué presupuesto está cada uno, con su costo.
+// Desde el resultado se abre el presupuesto o la matriz del concepto.
+require_once __DIR__ . '/presupuestos.php';
+
+const ACRINEO_BUSQUEDA_LIMITE = 300;
+
+// $q: texto · $modo: contiene | comienza · $insumos: también los insumos de las matrices
+function acrineoBusquedaGeneral(string $q, string $modo = 'contiene', bool $insumos = false): array
+{
+    $q = trim($q);
+    if (mb_strlen($q) < 2) throw new AcrineoError('Escribe al menos 2 letras para buscar.', 422, ['q' => 'Mínimo 2 caracteres.']);
+    $patron = acrineoPatron($q, $modo === 'comienza' ? 'comienza' : 'contiene');
+    $limite = ACRINEO_BUSQUEDA_LIMITE + 1;
+
+    $filas = bd_filas('AW', "select p.presupuesto_id, p.codigo as presupuesto, p.nombre as presupuesto_nombre, p.propietario,
+                                    'concepto' as nivel, c.concepto_id, c.codigo, c.descripcion, c.unidad, c.costo, c.tipo::text as tipo,
+                                    (c.costo_origen = 'matriz') as matriz,
+                                    to_char(c.updated_at at time zone ?, 'YYYY-MM-DD') as fecha
+                               from acrineo_conceptos c join acrineo_presupuestos p on p.presupuesto_id = c.presupuesto_id
+                              where p.deleted_at is null and (c.codigo ilike ? or c.descripcion ilike ? or c.unidad ilike ?)
+                              order by p.codigo, c.codigo limit ?", [nube_zona(), $patron, $patron, $patron, $limite]);
+    if ($insumos && bd_tiene_tabla('AW', 'acrineo_matriz')) {
+        $mas = bd_filas('AW', "select p.presupuesto_id, p.codigo as presupuesto, p.nombre as presupuesto_nombre, p.propietario,
+                                      'insumo' as nivel, c.concepto_id, m.codigo, m.descripcion, m.unidad, m.costo, m.tipo,
+                                      false as matriz, c.codigo as en_concepto, null as fecha
+                                 from acrineo_matriz m join acrineo_conceptos c on c.concepto_id = m.concepto_id
+                                 join acrineo_presupuestos p on p.presupuesto_id = c.presupuesto_id
+                                where p.deleted_at is null and (m.codigo ilike ? or m.descripcion ilike ?)
+                                order by p.codigo, m.codigo limit ?", [$patron, $patron, $limite]);
+        $filas = array_merge($filas, $mas);
+    }
+    $mas = count($filas) > ACRINEO_BUSQUEDA_LIMITE;
+    $filas = array_slice($filas, 0, ACRINEO_BUSQUEDA_LIMITE);
+    foreach ($filas as &$f) {
+        $f['presupuesto_id'] = (int) $f['presupuesto_id'];
+        $f['concepto_id'] = (int) $f['concepto_id'];
+        $f['costo'] = (float) $f['costo'];
+        $f['matriz'] = in_array($f['matriz'], [true, 't', 1, '1'], true);
+        $f['en_concepto'] = $f['en_concepto'] ?? null;
+    }
+    unset($f);
+    return ['items' => $filas, 'mas' => $mas, 'limite' => ACRINEO_BUSQUEDA_LIMITE];
+}

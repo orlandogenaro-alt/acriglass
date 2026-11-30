@@ -11,6 +11,7 @@
 
     var ACCIONES = {
         completo: function () { if (AN.hojaCompleto) AN.hojaCompleto.abrir(); },
+        busqueda: function () { if (AN.busquedaGeneral) AN.busquedaGeneral.abrir(); },
         calculo: function () { var b = $('anCalculoBoton'); if (b) b.click(); },
         detalle: function () { var b = $('anHojaDetalle'); if (b) b.click(); },
         pegado: function () { if (AN.hojaPegado) AN.hojaPegado.abrir(); },

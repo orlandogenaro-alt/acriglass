@@ -62,6 +62,7 @@ require_once __DIR__ . '/campos.php';
         <button type="button" data-opcion="cat_EQ"><span class="an-op-ico">EQ</span><span>Maquinaria<small>Catálogos</small></span></button>
         <h3><span class="an-op-ico"><?= anIcono('buscar') ?></span>Consultas</h3>
         <button type="button" data-opcion="completo"><span class="an-op-ico"><?= anIcono('cuadricula') ?></span><span>Presupuesto completo (F4)<small>Consultas</small></span></button>
+        <button type="button" data-opcion="busqueda"><span class="an-op-ico"><?= anIcono('buscar') ?></span><span>Búsqueda general (F8)<small>Consultas · en todos los presupuestos</small></span></button>
         <h3><span class="an-op-ico"><?= anIcono('refrescar') ?></span>Procesos</h3>
         <button type="button" data-opcion="actualizar"><span class="an-op-ico"><?= anIcono('refrescar') ?></span><span>Actualizar costos y matrices (Ctrl + Shift + U)<small>Procesos</small></span></button>
         <button type="button" data-opcion="calculo"><span class="an-op-ico"><?= anIcono('calc') ?></span><span>Cálculo (F10)<small>Procesos</small></span></button>

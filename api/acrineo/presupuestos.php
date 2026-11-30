@@ -73,6 +73,13 @@ try {
         responder(['ok' => true, 'importado' => $r, 'mensaje' => "Presupuesto {$r['codigo']} importado de Neodata."], 201);
     }
 
+    // ----- Búsqueda general (F8): conceptos (e insumos de matrices) de todos los presupuestos -----
+    //   GET ?recurso=busqueda&q=texto&modo=contiene|comienza&insumos=1
+    if ($recurso === 'busqueda' && !$id && $metodo === 'GET') {
+        require_once __DIR__ . '/../../includes/acrineo/busqueda.php';
+        responder(['ok' => true] + acrineoBusquedaGeneral((string) ($_GET['q'] ?? ''), (string) ($_GET['modo'] ?? 'contiene'), ($_GET['insumos'] ?? '') === '1'));
+    }
+
     // ----- Tablero de Bienvenido (tarjetas de General y Proyectos) -----
     if ($recurso === 'tablero' && !$id && $metodo === 'GET') {
         require_once __DIR__ . '/../../includes/acrineo/tablero.php';

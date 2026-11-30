@@ -49,6 +49,38 @@ require_once __DIR__ . '/campos.php';
     </div>
 </dialog>
 
+<!-- Búsqueda general F8 (js/acrineo/busqueda-general.js) -->
+<dialog class="an-dialogo an-historial an-busqueda-general" id="anBusquedaGeneral" aria-labelledby="anBgTitulo">
+    <div class="an-titulo-barra">
+        <h2 id="anBgTitulo">Búsqueda general (F8)</h2>
+        <button type="button" class="an-cerrar" data-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button>
+    </div>
+    <div class="an-cuerpo" style="display:flex;flex-direction:column;gap:8px">
+        <form id="anBgForm" class="an-bg-barra" novalidate>
+            <label class="an-buscar" style="max-width:none;flex:1">
+                <?= anIcono('buscar') ?>
+                <input type="search" id="anBgQ" placeholder="Código, descripción o unidad del concepto o insumo…" aria-label="Texto a buscar en todos los presupuestos" minlength="2">
+            </label>
+            <select id="anBgModo" aria-label="Cómo buscar"><option value="contiene">Que contenga</option><option value="comienza">Que comience con</option></select>
+            <label class="an-check" title="Busca también en los insumos de las matrices"><input type="checkbox" id="anBgInsumos"> Insumos de matrices</label>
+            <button type="submit" class="an-btn an-primario"><?= anIcono('buscar') ?>Buscar</button>
+        </form>
+        <div class="an-tabla-cont" style="flex:1">
+            <table class="an-tabla">
+                <thead><tr>
+                    <th><div class="an-th"><span>Presupuesto</span></div></th><th><div class="an-th"><span>Propietario</span></div></th>
+                    <th><div class="an-th"><span>N</span></div></th><th><div class="an-th"><span>Código</span></div></th>
+                    <th><div class="an-th"><span>Descripción completa</span></div></th><th><div class="an-th"><span>Unidad</span></div></th>
+                    <th class="num"><div class="an-th"><span>Costo</span></div></th><th><div class="an-th"><span>Tipo</span></div></th>
+                    <th><div class="an-th"><span>Fecha</span></div></th><th><div class="an-th"><span></span></div></th>
+                </tr></thead>
+                <tbody id="anBgFilas"><tr class="an-vacio"><td colspan="10">Escribe un texto y presiona Buscar. Busca en los conceptos de todos los presupuestos.</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="an-botonera"><span class="an-estado" id="anBgEstado" role="status"></span><span class="an-flex"></span><button type="button" class="an-btn" data-cerrar>Cerrar</button></div>
+</dialog>
+
 <!-- Historial -->
 <dialog class="an-dialogo an-historial" id="anHistorial" aria-labelledby="anHistorialTitulo">
     <div class="an-titulo-barra">

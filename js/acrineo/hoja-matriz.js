@@ -1053,4 +1053,8 @@
 
     // abierta() = la matriz tiene cambios sin guardar (la hoja pregunta antes de cerrar la pestaña del navegador)
     AN.hojaMatriz = { abrir: abrir, abierta: function () { return sucio(); } };
+
+    // acrineo-hoja.php?id=…&matriz=concepto_id (Búsqueda general › Matriz): abre esa matriz en cuanto carga la hoja
+    var matrizInicial = +new URLSearchParams(location.search).get('matriz') || 0;
+    if (matrizInicial) H.on(function (ev) { if (ev === 'estado' && matrizInicial) { var c = matrizInicial; matrizInicial = 0; abrir(c); } });
 })(window.AcriNeo = window.AcriNeo || {});

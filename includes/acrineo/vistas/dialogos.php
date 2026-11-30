@@ -81,6 +81,52 @@ require_once __DIR__ . '/campos.php';
     <div class="an-botonera"><span class="an-estado" id="anBgEstado" role="status"></span><span class="an-flex"></span><button type="button" class="an-btn" data-cerrar>Cerrar</button></div>
 </dialog>
 
+<!-- Opciones generales F11 (js/acrineo/opciones-generales.js) -->
+<dialog class="an-dialogo an-chico an-opc-generales" id="anOpcGenerales" aria-labelledby="anOgTitulo">
+    <div class="an-titulo-barra">
+        <h2 id="anOgTitulo">Opciones generales (F11)</h2>
+        <button type="button" class="an-cerrar" data-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button>
+    </div>
+    <form class="an-cuerpo" id="anOgForm" novalidate>
+        <div class="an-pestanas" role="tablist" aria-label="Opciones generales">
+            <button type="button" role="tab" data-og-tab="1" aria-selected="true">Parámetros</button>
+            <button type="button" role="tab" data-og-tab="2" aria-selected="false">Parámetros (2)</button>
+        </div>
+        <div data-og-panel="1">
+            <fieldset class="an-og-grupo"><legend>Tipos</legend>
+                <div class="an-campo" data-error-de="tipo_concepto"><label for="anOgTipoConcepto">Tipo predeterminado para conceptos:</label>
+                    <input type="number" id="anOgTipoConcepto" name="tipo_concepto" min="0" max="99" step="1"><small class="an-error" hidden></small></div>
+                <div class="an-campo" data-error-de="tipo_matriz"><label for="anOgTipoMatriz">Tipo predeterminado para matrices:</label>
+                    <select id="anOgTipoMatriz" name="tipo_matriz">
+                        <option value="MAT">1 · Materiales</option><option value="MO">2 · Mano de obra</option><option value="EQ">3 · Equipo</option>
+                        <option value="HER">3 · Herramienta</option><option value="BAS">4 · Básicos</option><option value="OTR">5 · Otros</option>
+                    </select><small class="an-error" hidden></small></div>
+            </fieldset>
+            <fieldset class="an-og-grupo"><legend>Unidades default para (costo horario)</legend>
+                <?php foreach (['unidad_espera' => 'Insumo en espera y reserva', 'unidad_llantas' => 'Insumo de llantas', 'unidad_piezas' => 'Insumo de piezas especiales',
+                                'unidad_combustible' => 'Insumo combustible del equipo', 'unidad_lubricante' => 'Insumo lubricante del equipo',
+                                'unidad_adquisicion' => 'Valor de adquisición del equipo', 'unidad_potencia' => 'Potencia en costo horario'] as $k => $t): ?>
+                <div class="an-campo" data-error-de="<?= $k ?>"><label for="anOg_<?= $k ?>"><?= $t ?>:</label>
+                    <input type="text" id="anOg_<?= $k ?>" name="<?= $k ?>" maxlength="20" style="text-transform:uppercase"><small class="an-error" hidden></small></div>
+                <?php endforeach; ?>
+            </fieldset>
+        </div>
+        <div data-og-panel="2" hidden>
+            <div class="an-campo"><label>Logotipo de los reportes:</label>
+                <div class="an-og-logo"><img id="anOgLogo" alt="Logotipo" hidden><span id="anOgLogoNo" class="an-ayuda">Sin logotipo propio</span>
+                    <a class="an-btn an-mini" href="hoja-membretada.php" target="_blank" rel="noopener" title="El logotipo es el de la Hoja Membretada del sistema">Cambiar en Hoja Membretada</a></div></div>
+            <div class="an-campo" data-error-de="digitos_codigo"><label for="anOgDigitos">Número de caracteres para código consecutivo:</label>
+                <input type="number" id="anOgDigitos" name="digitos_codigo" min="2" max="20" step="1"><small class="an-ayuda">Mín: 2 · Máx: 20. Al «Agregar registro» en los conceptos se propone el siguiente código numérico con estos caracteres.</small><small class="an-error" hidden></small></div>
+        </div>
+    </form>
+    <div class="an-botonera">
+        <span class="an-estado" id="anOgEstado" role="status"></span><span class="an-flex"></span>
+        <button type="button" class="an-btn" data-cerrar>Cancelar</button>
+        <button type="button" class="an-btn" id="anOgAplicar">Aplicar</button>
+        <button type="button" class="an-btn an-primario" id="anOgAceptar">Aceptar</button>
+    </div>
+</dialog>
+
 <!-- Historial -->
 <dialog class="an-dialogo an-historial" id="anHistorial" aria-labelledby="anHistorialTitulo">
     <div class="an-titulo-barra">

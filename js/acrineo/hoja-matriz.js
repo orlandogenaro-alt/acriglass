@@ -41,8 +41,11 @@
     // Clave de un insumo del panel de abajo: del catálogo, su insumo_id; de la explosión, la que manda el servidor
     function claveIns(i) { return i.clave || String(i.insumo_id); }
 
+    // Opciones generales (F11): tipo predeterminado de los insumos nuevos de la matriz
+    var tipoMatrizDefault = 'MAT';
+    if (AN.opcGenerales) AN.opcGenerales.datos().then(function (r) { if (r.opciones && r.opciones.tipo_matriz) tipoMatrizDefault = r.opciones.tipo_matriz; });
     function nueva(datos) {
-        var f = { clave: 'm' + (++st.sec), insumo_id: null, tipo: 'MAT', codigo: '', descripcion: '', unidad: '', base: '', cantidad: '1', desperdicio_pct: '0', costo: '0' };
+        var f = { clave: 'm' + (++st.sec), insumo_id: null, tipo: tipoMatrizDefault, codigo: '', descripcion: '', unidad: '', base: '', cantidad: '1', desperdicio_pct: '0', costo: '0' };
         Object.keys(datos || {}).forEach(function (k) { if (datos[k] !== null && datos[k] !== undefined) f[k] = typeof datos[k] === 'number' ? String(datos[k]) : datos[k]; });
         return f;
     }

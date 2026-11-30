@@ -247,6 +247,24 @@
         pintar();
         var input = tbody.querySelector('tr[data-clave="' + b.clave + '"] input[data-k="codigo"]');
         if (input) { input.focus(); input.scrollIntoView({ block: 'nearest' }); }
+        // Opciones generales (F11): tipo predeterminado y código consecutivo propuesto (si el renglón sigue vacío)
+        if (AN.opcGenerales) {
+            AN.opcGenerales.datos().then(function (r) {
+                var t = r.opciones && r.opciones.tipo_concepto;
+                if (t !== undefined && t !== null && b.tipo === '4' && st.borradores.indexOf(b) >= 0) {
+                    b.tipo = String(t);
+                    var it = tbody.querySelector('tr[data-clave="' + b.clave + '"] input[data-k="tipo"]');
+                    if (it) it.value = b.tipo;
+                }
+            });
+            AN.opcGenerales.codigoConsecutivo(H.ctx.id).then(function (codigo) {
+                var ic = tbody.querySelector('tr[data-clave="' + b.clave + '"] input[data-k="codigo"]');
+                if (!codigo || b.codigo || !ic || ic.value) return;
+                b.codigo = codigo;
+                ic.value = codigo;
+                if (document.activeElement === ic) ic.select();
+            }).catch(function () { /* sin código propuesto */ });
+        }
     }
 
     async function cancelarEdicion() {

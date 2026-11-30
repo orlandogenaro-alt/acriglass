@@ -1,6 +1,7 @@
 // ACRINEO · Controles de una cuadrícula, como en Neodata: ojo = columnas ocultas (con cuántas), chincheta = columnas fijas
 // a la izquierda al desplazarse (con cuántas) y ⋮ = más opciones (las propias de la cuadrícula, exportar a Excel y
-// restablecer las columnas). Cada cuadrícula se declara en el HTML con
+// restablecer las columnas). Además: arrastrar un encabezado lo mueve de lugar, y soltarlo en la franja de arriba agrupa
+// por esa columna (como Neodata). Cada cuadrícula se declara en el HTML con
 //   <span class="an-rejilla-btns" data-rejilla="nombre" data-tabla="idDeLaTabla"> [data-cols] [data-fijas] [data-menu] </span>
 // y su módulo puede agregar opciones: AN.rejilla.opciones('nombre', { fijas: 1, archivo: 'Partidas', extras: fn → [{texto, accion}],
 // trasExportar: fn → [{texto, accion}] (van justo debajo de «Exportar a Excel», antes de «Exportar PDF»),
@@ -17,33 +18,195 @@
         try { return JSON.parse(localStorage.getItem('acrineo.rejilla.' + nombre)) || null; } catch (e) { return null; }
     }
     function escribir(r) {
-        try { localStorage.setItem('acrineo.rejilla.' + r.nombre, JSON.stringify({ ocultas: r.ocultas, fijas: r.fijas, ajustar: !!r.ajustar, altoAuto: !!r.altoAuto })); } catch (e) { /* sin memoria */ }
+        try {
+            localStorage.setItem('acrineo.rejilla.' + r.nombre, JSON.stringify({ ocultas: r.ocultas, fijas: r.fijas, ajustar: !!r.ajustar, altoAuto: !!r.altoAuto,
+                orden: r.orden || null, agrupar: r.agrupar || 0 }));
+        } catch (e) { /* sin memoria */ }
     }
 
-    // Columnas con nombre (la de las casillas no cuenta): [{ n: posición 1…, texto }]
+    // Columnas en el orden en que se ven: [{ n: número ORIGINAL de la columna (1…), pos: posición actual (1…), texto, th }].
+    // Las ocultas y el agrupar se guardan con el número original; el CSS usa la posición actual (se pueden reordenar).
     function columnas(r) {
+        var ths = r.tabla.tHead.rows[0].cells;
+        // Encabezado recién pintado por su módulo (viene en el orden original): se numera y se reordena
+        if (ths.length && !ths[0].dataset.rjOrig) {
+            Array.prototype.forEach.call(ths, function (th, i) { th.dataset.rjOrig = i + 1; });
+            if (r.orden) reordenar(r);
+        }
         return Array.prototype.map.call(r.tabla.tHead.rows[0].cells, function (th, i) {
             var s = th.querySelector('.an-th > span');
-            return { n: i + 1, texto: s ? s.textContent.trim() : '', th: th };
+            return { n: +th.dataset.rjOrig || i + 1, pos: i + 1, texto: s ? s.textContent.trim() : '', th: th };
         });
     }
     function conNombre(r) { return columnas(r).filter(function (c) { return c.texto; }); }
 
+    // ---------- Reordenar columnas (arrastrando el encabezado) ----------
+    // r.orden = números originales en el orden en que se ven. Cada renglón recuerda en qué orden quedaron sus celdas.
+    function ordenValido(r, total) {
+        return Array.isArray(r.orden) && r.orden.length === total && r.orden.slice().sort(function (a, b) { return a - b; }).every(function (v, i) { return v === i + 1; });
+    }
+    function moverCeldas(fila, actual, deseado) {
+        // actual: números originales de las celdas como están ahora; deseado: como deben quedar
+        var porOrig = {};
+        Array.prototype.forEach.call(fila.cells, function (td, i) { porOrig[actual[i]] = td; });
+        deseado.forEach(function (n) { if (porOrig[n]) fila.appendChild(porOrig[n]); });
+    }
+    function reordenar(r) {
+        var head = r.tabla.tHead.rows[0], total = head.cells.length;
+        var deseado = ordenValido(r, total) ? r.orden : null;
+        var id = function (n) { return Array.from({ length: n }, function (_, i) { return i + 1; }); };
+        var clave = deseado ? deseado.join(',') : '';
+        var actualHead = Array.prototype.map.call(head.cells, function (th, i) { return +th.dataset.rjOrig || i + 1; });
+        if (actualHead.join(',') !== (deseado || id(total)).join(',')) moverCeldas(head, actualHead, deseado || id(total));
+        Array.prototype.forEach.call(r.tabla.tBodies[0].rows, function (tr) {
+            if (tr.cells.length !== total) return;
+            var antes = tr.dataset.rjOrden || '';
+            if (antes === clave) return;
+            moverCeldas(tr, antes ? antes.split(',').map(Number) : id(total), deseado || id(total));
+            if (clave) tr.dataset.rjOrden = clave; else delete tr.dataset.rjOrden;
+        });
+    }
+
+    // ---------- Agrupar (soltando un encabezado en la franja de arriba, como Neodata) ----------
+    function textoCelda(td) {
+        var i = td && td.querySelector('input:not([type=checkbox]), select');
+        return (i ? (i.tagName === 'SELECT' ? (i.selectedOptions[0] || {}).textContent || '' : i.value) : td ? td.textContent : '').replace(/\s+/g, ' ').trim();
+    }
+    function agrupar(r) {
+        var cuerpo = r.tabla.tBodies[0];
+        var viejas = cuerpo.querySelectorAll(':scope > tr.an-grupo-rj');
+        var col = r.agrupar ? columnas(r).find(function (c) { return c.n === r.agrupar; }) : null;
+        // En edición (renglones con campos) o sin columna, sin grupos
+        if (!col || cuerpo.querySelector(':scope > tr [data-k], :scope > tr textarea')) { viejas.forEach(function (g) { g.remove(); }); pintarZona(r); return; }
+        var total = r.tabla.tHead.rows[0].cells.length;
+        var datos = Array.prototype.filter.call(cuerpo.rows, function (tr) { return !tr.classList.contains('an-grupo-rj') && tr.cells.length === total; });
+        if (!datos.length) { viejas.forEach(function (g) { g.remove(); }); pintarZona(r); return; }
+        var grupos = [], porClave = {};
+        datos.forEach(function (tr) {
+            var k = textoCelda(tr.cells[col.pos - 1]) || '(vacío)';
+            if (!porClave[k]) { porClave[k] = { k: k, filas: [] }; grupos.push(porClave[k]); }
+            porClave[k].filas.push(tr);
+        });
+        grupos.sort(function (a, b) { return a.k.localeCompare(b.k, 'es', { numeric: true }); });
+        r.gruposDom = r.gruposDom || {};
+        var deseado = [];
+        grupos.forEach(function (g) {
+            var tr = r.gruposDom[g.k];
+            if (!tr || tr.dataset.col !== String(col.n)) {
+                tr = document.createElement('tr');
+                tr.className = 'an-grupo an-grupo-rj';
+                r.gruposDom[g.k] = tr;
+            }
+            tr.dataset.col = col.n;
+            var cerrado = !!(r.cerradosGrupo && r.cerradosGrupo[g.k]);
+            var html = '<td colspan="' + total + '"><button type="button" data-rj-grupo="' + esc(g.k) + '" aria-expanded="' + !cerrado + '">' + esc(col.texto) + ': <b>' + esc(g.k) + '</b> <span class="an-cuenta">' + g.filas.length + '</span></button></td>';
+            if (tr.innerHTML !== html) tr.innerHTML = html;
+            tr.classList.toggle('cerrado', cerrado);
+            deseado.push(tr);
+            g.filas.forEach(function (f) { f.hidden = cerrado; deseado.push(f); });
+        });
+        // Solo se mueven si cambió el orden (si no, el MutationObserver volvería a llamar sin fin)
+        var actuales = Array.prototype.filter.call(cuerpo.children, function (tr) { return tr.classList.contains('an-grupo-rj') || tr.cells.length === total; });
+        if (actuales.length !== deseado.length || actuales.some(function (tr, i) { return tr !== deseado[i]; })) {
+            viejas.forEach(function (g) { if (deseado.indexOf(g) < 0) g.remove(); });
+            var frag = document.createDocumentFragment();
+            deseado.forEach(function (tr) { frag.appendChild(tr); });
+            cuerpo.appendChild(frag);
+        }
+        pintarZona(r);
+    }
+    function pintarZona(r) {
+        if (!r.zona) return;
+        var col = r.agrupar ? conNombre(r).find(function (c) { return c.n === r.agrupar; }) : null;
+        r.zona.innerHTML = col
+            ? 'Agrupado por <span class="an-chip">' + esc(col.texto) + ' <button type="button" data-rj-desagrupar aria-label="Quitar agrupación" title="Quitar agrupación">×</button></span>'
+            : 'Arrastre un encabezado de columna y suéltelo aquí para agrupar por esa columna.';
+        r.zona.classList.toggle('activa', !!col);
+    }
+    function prepararArrastre(r) {
+        var cont = r.tabla.parentNode;
+        r.zona = document.createElement('div');
+        r.zona.className = 'an-rj-zona';
+        cont.parentNode.insertBefore(r.zona, cont);
+        r.tabla.tHead.addEventListener('dragstart', function (e) {
+            var th = e.target.closest && e.target.closest('th');
+            if (!th || !th.querySelector('.an-th > span')) return;
+            r.arrastre = +th.dataset.rjOrig;
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', String(r.arrastre)); } catch (err) { /* IE */ }
+            r.zona.classList.add('lista');
+        });
+        r.tabla.tHead.addEventListener('dragend', function () { r.arrastre = 0; r.zona.classList.remove('lista', 'sobre'); });
+        r.tabla.tHead.addEventListener('dragover', function (e) { if (r.arrastre && e.target.closest('th')) e.preventDefault(); });
+        r.tabla.tHead.addEventListener('drop', function (e) {
+            var th = e.target.closest('th');
+            if (!r.arrastre || !th) return;
+            e.preventDefault();
+            var destino = +th.dataset.rjOrig, total = r.tabla.tHead.rows[0].cells.length;
+            if (!destino || destino === r.arrastre) return;
+            var orden = ordenValido(r, total) ? r.orden.slice() : columnas(r).map(function (c) { return c.n; });
+            orden.splice(orden.indexOf(r.arrastre), 1);
+            var i = orden.indexOf(destino), caja = th.getBoundingClientRect();
+            orden.splice(e.clientX > caja.left + caja.width / 2 ? i + 1 : i, 0, r.arrastre);
+            r.orden = orden;
+            escribir(r);
+            reordenar(r);
+            agrupar(r);
+            aplicar(r);
+        });
+        r.zona.addEventListener('dragover', function (e) { if (r.arrastre) { e.preventDefault(); r.zona.classList.add('sobre'); } });
+        r.zona.addEventListener('dragleave', function () { r.zona.classList.remove('sobre'); });
+        r.zona.addEventListener('drop', function (e) {
+            if (!r.arrastre) return;
+            e.preventDefault();
+            r.agrupar = r.arrastre;
+            r.cerradosGrupo = {};
+            escribir(r);
+            agrupar(r);
+            aplicar(r);
+        });
+        r.zona.addEventListener('click', function (e) {
+            if (!e.target.closest('[data-rj-desagrupar]')) return;
+            r.agrupar = 0;
+            escribir(r);
+            agrupar(r);
+            aplicar(r);
+        });
+        r.tabla.tBodies[0].addEventListener('click', function (e) {
+            var b = e.target.closest('[data-rj-grupo]');
+            if (!b) return;
+            r.cerradosGrupo = r.cerradosGrupo || {};
+            r.cerradosGrupo[b.dataset.rjGrupo] = !r.cerradosGrupo[b.dataset.rjGrupo];
+            agrupar(r);
+        });
+    }
+    function marcarArrastrables(r) {
+        Array.prototype.forEach.call(r.tabla.tHead.rows[0].cells, function (th) {
+            var si = !!th.querySelector('.an-th > span') && !!th.querySelector('.an-th > span').textContent.trim();
+            if (si && th.getAttribute('draggable') !== 'true') { th.setAttribute('draggable', 'true'); th.title = th.title || 'Arrastra para mover la columna o para agrupar'; }
+        });
+    }
+
     // Reglas de estilo: ocultas con display:none y fijas con position:sticky (left = ancho de las de antes)
     function aplicar(r) {
         var sel = '#' + r.tabla.id + ' tr > :nth-child(';
-        var css = r.ocultas.map(function (n) { return sel + n + ') { display: none; }'; }).join('\n');
+        var cols = columnas(r);
+        var posDe = {};
+        cols.forEach(function (c) { posDe[c.n] = c.pos; });
+        var css = r.ocultas.filter(function (n) { return posDe[n]; }).map(function (n) { return sel + posDe[n] + ') { display: none; }'; }).join('\n');
         var visibles = conNombre(r).filter(function (c) { return r.ocultas.indexOf(c.n) < 0; });
-        var hasta = r.fijas > 0 && visibles.length ? visibles[Math.min(r.fijas, visibles.length) - 1].n : 0;
+        var hasta = r.fijas > 0 && visibles.length ? visibles[Math.min(r.fijas, visibles.length) - 1].pos : 0;
         var izq = 0;
-        columnas(r).forEach(function (c) {
-            if (c.n > hasta || r.ocultas.indexOf(c.n) >= 0) return;
-            css += '\n' + sel + c.n + ') { position: sticky; left: ' + Math.round(izq) + 'px; z-index: 1; }'
-                + '\n:where(' + sel + c.n + ')) { background: var(--tarjeta); }'
-                + '\n#' + r.tabla.id + ' thead tr > :nth-child(' + c.n + ') { z-index: 3; }'
-                + (c.n === hasta ? '\n' + sel + c.n + ') { box-shadow: inset -2px 0 0 var(--borde-2); }' : '');
+        cols.forEach(function (c) {
+            if (c.pos > hasta || r.ocultas.indexOf(c.n) >= 0) return;
+            css += '\n' + sel + c.pos + ') { position: sticky; left: ' + Math.round(izq) + 'px; z-index: 1; }'
+                + '\n:where(' + sel + c.pos + ')) { background: var(--tarjeta); }'
+                + '\n#' + r.tabla.id + ' thead tr > :nth-child(' + c.pos + ') { z-index: 3; }'
+                + (c.pos === hasta ? '\n' + sel + c.pos + ') { box-shadow: inset -2px 0 0 var(--borde-2); }' : '');
             izq += c.th.getBoundingClientRect().width;
         });
+        css += '\n#' + r.tabla.id + ' tr.an-grupo-rj > td { position: static; display: table-cell; }';
+        marcarArrastrables(r);
         if (r.estilo.textContent !== css) r.estilo.textContent = css;
         r.tabla.classList.toggle('an-rejilla-ajustar', !!r.ajustar);
         r.tabla.classList.toggle('an-rejilla-alto', !!r.altoAuto);
@@ -123,7 +286,7 @@
         Array.prototype.forEach.call(r.tabla.tBodies[0].rows, function (tr) {
             if (tr.classList.contains('an-vacio') || tr.cells.length < cols.length) return;
             filas.push(cols.map(function (c) {
-                var td = tr.cells[c.n - 1];
+                var td = tr.cells[c.pos - 1];
                 if (!td) return '';
                 var i = td.querySelector('input:not([type=checkbox]), select');
                 var t = (i ? (i.tagName === 'SELECT' ? (i.selectedOptions[0] || {}).textContent || '' : i.value) : td.textContent).replace(/\s+/g, ' ').trim();
@@ -213,6 +376,10 @@
         r.fijas = r.cfg.fijas || 0;
         r.ajustar = false;
         r.altoAuto = false;
+        r.orden = null;
+        r.agrupar = 0;
+        reordenar(r);
+        agrupar(r);
         aplicar(r);
         AN.ui.aviso('La cuadrícula quedó como al principio.', 'ok');
     }
@@ -276,6 +443,8 @@
         r.fijas = guardado && guardado.fijas != null ? +guardado.fijas : (r.cfg.fijas || 0);
         r.ajustar = !!(guardado && guardado.ajustar);
         r.altoAuto = !!(guardado && guardado.altoAuto);
+        r.orden = guardado && Array.isArray(guardado.orden) ? guardado.orden : null;
+        r.agrupar = guardado && guardado.agrupar ? +guardado.agrupar : 0;
         r.estilo = document.createElement('style');
         document.head.appendChild(r.estilo);
         r.btnCols.addEventListener('click', function (e) { e.stopPropagation(); if (pop && pop.dataset.de === 'cols-' + nombre) cerrarPop(); else { popColumnas(r); pop.dataset.de = 'cols-' + nombre; } });
@@ -290,9 +459,15 @@
             if (a && a.accion) a.accion();
         });
         // Los anchos cambian al pintar renglones o al cambiar el tamaño: se recalculan las posiciones de las fijas
-        var pronto = AN.ui.retrasar(function () { aplicar(r); }, 60);
+        // (y al pintar se reordenan las columnas y se agrupa, si el usuario lo eligió)
+        var pronto = AN.ui.retrasar(function () { columnas(r); reordenar(r); agrupar(r); aplicar(r); }, 60);
         if (window.ResizeObserver) new ResizeObserver(pronto).observe(tabla);
         new MutationObserver(pronto).observe(tabla.tBodies[0], { childList: true });
+        new MutationObserver(pronto).observe(tabla.tHead, { childList: true, subtree: true });
+        prepararArrastre(r);
+        columnas(r);
+        reordenar(r);
+        agrupar(r);
         aplicar(r);
     }
 

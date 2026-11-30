@@ -383,6 +383,15 @@ svg.i { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentCo
 .an-acciones .an-fijar.activo { color: var(--azul-texto); background: var(--azul-suave); }
 tr.an-fijado td { background: var(--azul-suave); }
 tr.an-sep-fijados td { padding: 0; height: 3px; background: var(--rojo); }
+/* Cuadrículas: franja para agrupar arrastrando un encabezado y columnas que se mueven (js/acrineo/rejilla.js) */
+.an-rj-zona { font-size: 11.5px; color: var(--texto-2, #8a94a6); padding: 3px 10px; border: 1px dashed transparent; border-radius: 6px; margin: 2px 0; }
+.an-rj-zona.lista { border-color: var(--azul-borde); background: var(--azul-suave); color: var(--azul-texto); }
+.an-rj-zona.sobre { border-style: solid; }
+.an-rj-zona.activa { color: var(--azul-texto); }
+.an-rj-zona .an-chip button { margin-left: 4px; }
+th[draggable="true"] { cursor: grab; }
+.an-chips-barra { display: flex; align-items: center; gap: 8px; }
+.an-chips-barra .an-chips { flex: 1; }
 .an-comp-sub { margin: 14px 0 4px; font-size: 13px; }
 .an-comp-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .an-og-grupo { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin: 10px 0 0; display: grid; gap: 6px; }

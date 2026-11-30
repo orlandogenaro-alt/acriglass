@@ -93,7 +93,12 @@ $cfgCliente = [
                 </div>
             </div>
         </div>
-        <div class="an-chips" id="anChips" aria-label="Agrupación y filtros activos"></div>
+        <div class="an-chips-barra"><div class="an-chips" id="anChips" aria-label="Agrupación y filtros activos"></div>
+            <span class="an-rejilla-btns" data-rejilla="presupuestos" data-tabla="anTabla">
+                <button type="button" class="an-btn an-mini an-btn-cuenta" data-cols title="Columnas ocultas" aria-label="Columnas ocultas" aria-haspopup="true"><?= anIcono('ojo_no') ?><span>0</span></button>
+                <button type="button" class="an-btn an-mini an-btn-cuenta" data-fijas title="Columnas fijas" aria-label="Columnas fijas" aria-haspopup="true"><?= anIcono('fijar') ?><span>0</span></button>
+                <span class="an-menu-cont"><button type="button" class="an-btn an-primario an-icono an-redondo" data-menu title="Más opciones de la cuadrícula" aria-label="Más opciones de la cuadrícula" aria-haspopup="true" aria-expanded="false"><?= anIcono('mas') ?></button><div class="an-menu an-menu-izq" role="menu" hidden></div></span>
+            </span></div>
         <div class="an-tabla-cont" id="anTablaCont">
             <table class="an-tabla" id="anTabla" aria-label="Catálogo de presupuestos">
                 <thead><tr id="anEncabezado"></tr></thead>
@@ -128,6 +133,7 @@ $cfgCliente = [
 <script src="<?= recurso('js/acrineo/documentos.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/detalle-presupuesto.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/catalogo-presupuestos.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/rejilla.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/busqueda-general.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/opciones-generales.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/compartir.js') ?>"></script>

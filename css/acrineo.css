@@ -637,6 +637,10 @@ body.an-redim-y, body.an-redim-y * { cursor: row-resize !important; }
 .an-renglones td.an-col-pa { text-align: center; }
 .an-pa { color: var(--rojo); font-weight: 800; }
 .an-pa.si { color: var(--ambar); }   /* P.A.: pendiente de analizar */
+/* Precio fijo abajo del costo directo (se vende con pérdida) */
+.an-bajo-costo, td.an-bajo-costo { color: var(--rojo) !important; font-weight: 800; }
+input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: var(--rojo) !important; }
+.an-insignia.an-insignia-bajo { background: var(--rojo-suave); color: var(--rojo); border-color: var(--rojo-borde); }
 .an-insignia-pa { background: var(--ambar-suave); color: var(--ambar); border-color: var(--ambar-borde); }
 .an-cab-check { color: #fff; font-size: 13px; margin-left: 6px; }
 .an-cab-check input { accent-color: #fff; }

@@ -48,6 +48,9 @@
     // Conceptos guardados de la partida, en su orden (Anterior / Siguiente de la matriz)
     H.conceptosPartida = function () { return st.filas.map(function (r) { return r.concepto_id; }); };
 
+    // Precio fijo (P.A.) abajo del costo directo: se vende con pérdida y se marca en rojo
+    function bajoCosto(alzado, precio, costo) { return !!alzado && Number(costo) > 0 && Number(precio) < Number(costo); }
+    H.bajoCosto = bajoCosto;
     function precioDe(b) { return b.precio_alzado ? H.redondear(Number(b.precio_fijo) || 0, H.ctx.dec_costos) : H.precio(b.costo); }
 
     // ---------- Deshacer / rehacer ----------
@@ -120,7 +123,7 @@
                     + celda(b, 'cantidad', 'number', null, 'num')
                     + (b.matriz ? '<td class="num" title="Sale de su matriz de P.U.">' + AN.ui.dinero(b.costo) + '<span class="an-insignia">M</span></td>' : celda(b, 'costo', 'number', null, 'num'))
                     // Precio siempre editable: escribirlo lo deja fijo (P.A.); vacío vuelve a costo × sobrecosto
-                    + '<td><input class="an-celda-in num" type="number" data-k="precio_fijo" min="0" step="any" inputmode="decimal" value="'
+                    + '<td><input class="an-celda-in num' + (bajoCosto(b.precio_alzado, precio, b.costo) ? ' an-bajo-costo' : '') + '" type="number" data-k="precio_fijo" min="0" step="any" inputmode="decimal" value="'
                     + esc(b.precio_alzado ? b.precio_fijo : String(precio)) + '" title="' + (b.precio_alzado ? 'Precio fijo (P.A.). Bórralo para volver a costo × sobrecosto.' : 'Calculado: costo × (1 + % sobrecosto). Escríbelo para fijarlo (P.A.).')
                     + '" aria-label="Precio"></td>'
                     + '<td class="num" data-importe>' + AN.ui.dinero(importe) + '</td>'
@@ -133,7 +136,7 @@
                     + '<td class="an-col-sel"></td><td class="an-col-url">' + botonUrl(r.url) + '</td><td class="an-col-pa">' + (r.pendiente_analizar ? '<span class="an-pa si" title="Pendiente de analizar">✓</span>' : '<span class="an-pa" title="Analizado (no pendiente)">✕</span>') + '</td>'
                     + '<td>' + esc(r.codigo) + '</td><td class="an-desc">' + esc(r.descripcion) + '</td><td>' + esc(r.unidad || '') + '</td>'
                     + '<td class="num">' + cantidad(r.cantidad) + '</td><td class="num">' + AN.ui.dinero(r.costo) + (r.matriz ? '<span class="an-insignia" title="Costo de su matriz de P.U.">M</span>' : '') + '</td>'
-                    + '<td class="num">' + AN.ui.dinero(r.precio) + (r.precio_alzado ? '<span class="an-insignia" title="Precio fijo (capturado, no sale de costo × sobrecosto)">Fijo</span>' : '') + '</td><td class="num">' + AN.ui.dinero(r.importe) + '</td>'
+                    + '<td class="num' + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? ' an-bajo-costo' : '') + '">' + AN.ui.dinero(r.precio) + (r.precio_alzado ? '<span class="an-insignia" title="Precio fijo (capturado, no sale de costo × sobrecosto)">Fijo</span>' : '') + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? '<span class="an-insignia an-insignia-bajo" title="El precio fijo está ABAJO del costo directo: se vende con pérdida. Revisa el precio o bórralo para volver a costo × sobrecosto.">Bajo costo</span>' : '') + '</td><td class="num">' + AN.ui.dinero(r.importe) + '</td>'
                     + '<td class="num">' + esc(r.tipo) + '</td><td>' + botonPU(r) + '</td></tr>';
             });
         }
@@ -274,7 +277,12 @@
         // Sin precio fijo, el precio sigue al costo (si no se está escribiendo en él)
         var inPrecio = tr.querySelector('input[data-k="precio_fijo"]');
         if (inPrecio && !b.precio_alzado && document.activeElement !== inPrecio) inPrecio.value = String(precio);
-        if (inPrecio) inPrecio.title = b.precio_alzado ? 'Precio fijo (P.A.). Bórralo para volver a costo × sobrecosto.' : 'Calculado: costo × (1 + % sobrecosto). Escríbelo para fijarlo (P.A.).';
+        if (inPrecio) {
+            var bajo = bajoCosto(b.precio_alzado, precio, b.costo);
+            inPrecio.classList.toggle('an-bajo-costo', bajo);
+            inPrecio.title = bajo ? 'Precio fijo ABAJO del costo directo (' + AN.ui.dinero(Number(b.costo)) + '): se vende con pérdida.'
+                : b.precio_alzado ? 'Precio fijo (P.A.). Bórralo para volver a costo × sobrecosto.' : 'Calculado: costo × (1 + % sobrecosto). Escríbelo para fijarlo (P.A.).';
+        }
         var pa = tr.querySelector('input[data-k="precio_alzado"]');
         if (pa) pa.checked = !!b.precio_alzado;
         tr.querySelector('[data-importe]').textContent = AN.ui.dinero(H.redondear(Number(b.cantidad) * precio, H.ctx.dec_costos));

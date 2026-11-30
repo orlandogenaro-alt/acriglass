@@ -52,7 +52,8 @@
                 + '<td class="num"><input class="an-catalogo-cant" type="number" min="0" step="any" data-cant="' + c.id + '" value="' + esc(m ? st.marcados.get(c.id) : '1') + '"' + (H.puede ? '' : ' disabled') + ' aria-label="Cantidad a copiar de ' + esc(c.codigo) + '"></td>'
                 + '<td class="an-desc" title="' + esc(c.descripcion) + '">' + esc(c.descripcion) + '</td><td>' + esc(c.unidad || '') + '</td>'
                 + '<td class="num">' + AN.ui.dinero(c.costo) + (c.matriz ? '<span class="an-insignia" title="Costo de su matriz de P.U.">M</span>' : '') + '</td>'
-                + '<td class="num">' + AN.ui.dinero(c.precio) + (c.precio_alzado ? '<span class="an-insignia" title="Precio fijo">Fijo</span>' : '') + (c.pendiente_analizar ? '<span class="an-insignia an-insignia-pa" title="Pendiente de analizar">P.A.</span>' : '') + '</td>'
+                + '<td class="num' + (H.bajoCosto && H.bajoCosto(c.precio_alzado, c.precio, c.costo) ? ' an-bajo-costo' : '') + '">' + AN.ui.dinero(c.precio) + (c.precio_alzado ? '<span class="an-insignia" title="Precio fijo">Fijo</span>' : '')
+                + (H.bajoCosto && H.bajoCosto(c.precio_alzado, c.precio, c.costo) ? '<span class="an-insignia an-insignia-bajo" title="El precio fijo está ABAJO del costo directo: se vende con pérdida. Revisa el precio o bórralo para volver a costo × sobrecosto.">Bajo costo</span>' : '') + (c.pendiente_analizar ? '<span class="an-insignia an-insignia-pa" title="Pendiente de analizar">P.A.</span>' : '') + '</td>'
                 + '<td class="num" title="Cantidad total en el presupuesto: ' + c.cantidad_total + '">' + c.usos + '</td>'
                 + '<td class="num">' + esc(c.tipo) + '</td>'
                 + '<td class="num">' + (c.matriz ? 1 : 0) + '</td>'

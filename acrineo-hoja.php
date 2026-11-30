@@ -80,6 +80,12 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
                 <button type="button" role="menuitem" data-imprimir="otros">Otros reportes… <small class="an-ayuda">Ctrl+P</small></button>
             </div>
         </span>
+        <span class="an-menu-cont">
+            <button type="button" class="an-btn an-mini" id="anHojaConfigurar" aria-haspopup="menu" aria-expanded="false" title="Configuración del presupuesto y bitácora de cambios"><?= anIcono('config') ?>Configurar ▾</button>
+            <div class="an-menu an-menu-izq" id="anHojaConfigurarMenu" role="menu" hidden>
+                <button type="button" role="menuitem" data-configurar="bitacora"><?= anIcono('historial') ?>Bitácora de cambios</button>
+            </div>
+        </span>
         <span class="an-flex"></span>
         <label class="an-sobrecosto" title="Se captura directo o se calcula con los factores (Opciones del presupuesto › Sobrecosto, Ctrl+Shift+S)">% Sobrecosto
             <input type="number" id="anSobrecosto" step="0.0001" min="-99.9999" max="1000" inputmode="decimal"<?= $puede['presupuestos.editar'] ? '' : ' disabled' ?>>
@@ -319,6 +325,7 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
 <script src="<?= recurso('js/acrineo/hoja-completo.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-sobrecosto.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-reportes.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/hoja-configurar.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-ligados.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-catalogo-ppto.js') ?>"></script>
 <?php if ($puede['presupuestos.crear']): ?><script src="<?= recurso('js/acrineo/importar-neodata.js') ?>"></script><?php endif; ?>

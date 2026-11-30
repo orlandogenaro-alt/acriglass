@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-11-30',
+        'cambios' => [
+            ['nuevo', 'ACRINEO: botón Configurar con la Bitácora de cambios', 'En la hoja del presupuesto, junto a «Imprimir ▾», está «Configurar ▾». Su opción «Bitácora de cambios» abre el historial del presupuesto: fecha, usuario, acción, campo, valor anterior, valor nuevo e IP, lo más reciente arriba.'],
+        ],
+    ],
+    [
         'fecha' => '2026-11-27',
         'cambios' => [
             ['correccion', 'ACRINEO: el desglose de Pre / Par ya no inventa IVA y el % Sobrecosto vuelve a verse', 'El recuadro que sale al pasar el mouse sobre «Pre … / … Par …» mostraba un IVA del 16 % y un «Total con IVA» que no vienen del presupuesto (en los presupuestos importados de otra aplicación el precio no incluye IVA). Ahora solo muestra lo que trae la hoja, en dos columnas (presupuesto y partida): costo directo, sobrecosto y precio de venta, sin IVA. Además el campo «% Sobrecosto» de arriba a la derecha y el título de la pestaña habían dejado de llenarse con el cambio anterior; ya se llenan otra vez.'],

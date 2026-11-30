@@ -57,6 +57,13 @@ try {
         responder(['ok' => true, 'compartidos' => acrineoCompartidos($id), 'disponible' => acrineoCompartirDisponible(),
                    'niveles' => ACRINEO_NIVELES_COMPARTIR]);
     }
+    // ----- Fijar / desfijar (pin del catálogo, migración 042): hasta 3 por usuario -----
+    //   POST ?id=N&recurso=fijar {fijar: true|false}
+    if ($recurso === 'fijar' && $id && $metodo === 'POST') {
+        acrineoExigirAcceso($id, $usuario, 'lectura');
+        acrineoFijar($id, $usuario, !empty(entrada()['fijar']));
+        responder(['ok' => true]);
+    }
     // Acceso por presupuesto (compartidos): consultar pide Lectura; cambiar, Escritura
     if ($id) acrineoExigirAcceso($id, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
     foreach ($metodo === 'DELETE' || $recurso === 'respaldo' ? idsParametro() : [] as $x) acrineoExigirAcceso($x, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');

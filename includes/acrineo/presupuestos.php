@@ -78,25 +78,65 @@ function acrineoListar(array $f, ?string $usuario = null): array
     $paginas = max(1, (int) ceil($total / $porPagina));
     $pagina = min($pagina, $paginas);
 
-    $filas = bd_filas('AW', "select p.presupuesto_id as id, p.codigo, p.tipo, p.agrupador, p.organizacion, p.propietario, p.nombre,
-                                    p.descripcion, c.nombre as ciudad, p.sobrecosto_pct, p.costo_directo, p.precio_venta, p.estatus,
-                                    to_char(p.updated_at at time zone ?, 'YYYY-MM-DD HH24:MI') as updated_at
+    $cols = "select p.presupuesto_id as id, p.codigo, p.tipo, p.agrupador, p.organizacion, p.propietario, p.nombre,
+                    p.descripcion, c.nombre as ciudad, p.sobrecosto_pct, p.costo_directo, p.precio_venta, p.estatus,
+                    to_char(p.updated_at at time zone ?, 'YYYY-MM-DD HH24:MI') as updated_at";
+    $filas = bd_filas('AW', "$cols
                              $desde$w
                              order by " . ($agrupar ? 'p.tipo asc, ' : '') . "$orden $dir nulls last, p.presupuesto_id desc
                              limit ? offset ?", array_merge([nube_zona()], $params, [$porPagina, ($pagina - 1) * $porPagina]));
-    foreach ($filas as &$r) {
-        $r['id'] = (int) $r['id'];
-        foreach (['sobrecosto_pct', 'costo_directo', 'precio_venta'] as $k) $r[$k] = (float) $r[$k];
-        $r['estatus_texto'] = ACRINEO_ESTATUS[$r['estatus']] ?? $r['estatus'];
+    // Fijados del usuario (migración 042): hasta 3, se pintan arriba del catálogo (sin filtros, como en Neodata)
+    $fijados = [];
+    if ($usuario !== null && acrineoFijadosDisponible()) {
+        $wf = ['p.deleted_at is null', 'lower(x.usuario) = lower(?)'];
+        $pf = [$usuario];
+        if (function_exists('acrineoWhereAcceso')) { [$wa, $pa] = acrineoWhereAcceso($usuario); if ($wa !== '') { $wf[] = $wa; array_push($pf, ...$pa); } }
+        $fijados = bd_filas('AW', "$cols $desde join acrineo_presupuestos_fijados x on x.presupuesto_id = p.presupuesto_id
+                                   where " . implode(' and ', $wf) . " order by x.created_at limit " . ACRINEO_MAX_FIJADOS, array_merge([nube_zona()], $pf));
     }
-    unset($r);
+    $ids = array_map(fn($r) => (int) $r['id'], $fijados);
+    foreach ([&$filas, &$fijados] as &$lista) {
+        foreach ($lista as &$r) {
+            $r['id'] = (int) $r['id'];
+            foreach (['sobrecosto_pct', 'costo_directo', 'precio_venta'] as $k) $r[$k] = (float) $r[$k];
+            $r['estatus_texto'] = ACRINEO_ESTATUS[$r['estatus']] ?? $r['estatus'];
+            $r['fijado'] = in_array($r['id'], $ids, true);
+        }
+        unset($r);
+    }
+    unset($lista);
 
     $grupos = [];
     if ($agrupar && $total) {
         foreach (bd_filas('AW', "select p.tipo, count(*) as n$desde$w group by p.tipo", $params) as $g) $grupos[$g['tipo']] = (int) $g['n'];
     }
     return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina,
-            'grupos' => (object) $grupos];
+            'grupos' => (object) $grupos, 'fijados' => $fijados, 'fijar_disponible' => acrineoFijadosDisponible()];
+}
+
+// ---------- Fijados (el «pin» del catálogo, migración 042) ----------
+
+const ACRINEO_MAX_FIJADOS = 3;
+
+function acrineoFijadosDisponible(): bool
+{
+    static $si = null;
+    return $si ??= bd_tiene_tabla('AW', 'acrineo_presupuestos_fijados');
+}
+
+// Fija o desfija un presupuesto para el usuario (máximo 3, como Neodata)
+function acrineoFijar(int $id, string $usuario, bool $fijar): void
+{
+    if (!acrineoFijadosDisponible()) throw new AcrineoError('Falta aplicar la migración 042 (php herramientas/migrar.php --aplicar).', 503);
+    if (!$fijar) {
+        bd_ejecutar('AW', 'delete from acrineo_presupuestos_fijados where lower(usuario) = lower(?) and presupuesto_id = ?', [$usuario, $id]);
+        return;
+    }
+    if (bd_valor('AW', 'select 1 from acrineo_presupuestos_fijados where lower(usuario) = lower(?) and presupuesto_id = ?', [$usuario, $id])) return;
+    $n = (int) bd_valor('AW', 'select count(*) from acrineo_presupuestos_fijados x join acrineo_presupuestos p on p.presupuesto_id = x.presupuesto_id
+                               where lower(x.usuario) = lower(?) and p.deleted_at is null', [$usuario]);
+    if ($n >= ACRINEO_MAX_FIJADOS) throw new AcrineoError('No puede fijar más de ' . ACRINEO_MAX_FIJADOS . ' presupuestos. Para poder fijar algún otro presupuesto, necesita desanclar alguno de los que tiene.', 422);
+    bd_ejecutar('AW', 'insert into acrineo_presupuestos_fijados (usuario, presupuesto_id) values (?, ?)', [mb_substr($usuario, 0, 50), $id]);
 }
 
 // ---------- Detalle ----------

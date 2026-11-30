@@ -37,6 +37,7 @@
         chevron: '<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
         doc: '<svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
         editar: '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>',
+        fijar: '<svg class="i" viewBox="0 0 24 24"><path d="M15 3l6 6-3 1-4 4 1 4-2 2-4-4-5 5M9 11l-4-4 2-2 4 1 4-4z"/></svg>',
         historial: '<svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
         borrar: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
     };
@@ -59,6 +60,8 @@
         try {
             var r = await AN.api.get(AN.api.url(AN.api.PRESUPUESTOS, p), { signal: st.ctrl.signal });
             st.filas = r.filas;
+            st.fijados = r.fijados || [];
+            st.fijarDisponible = !!r.fijar_disponible;
             st.total = r.total;
             st.paginas = r.paginas;
             st.pagina = r.pagina;
@@ -111,6 +114,7 @@
                 return '<td><span class="an-acciones">'
                     + '<button type="button" data-abrir="' + f.id + '" title="' + (puede['presupuestos.editar'] ? 'Editar el detalle' : 'Consultar el detalle') + '">' + ICONO.editar + '</button>'
                     + '<button type="button" data-historial="' + f.id + '" title="Historial">' + ICONO.historial + '</button>'
+                    + (st.fijarDisponible ? '<button type="button" class="an-fijar' + (f.fijado ? ' activo' : '') + '" data-fijar="' + f.id + '" data-fijado="' + (f.fijado ? 1 : 0) + '" title="' + (f.fijado ? 'Desanclar (quitar de arriba)' : 'Anclar arriba del catálogo (hasta 3)') + '" aria-pressed="' + !!f.fijado + '">' + ICONO.fijar + '</button>' : '')
                     + (puede['presupuestos.eliminar'] ? '<button type="button" class="an-borrar" data-eliminar="' + f.id + '" title="Eliminar">' + ICONO.borrar + '</button>' : '')
                     + '</span></td>';
         }
@@ -128,6 +132,12 @@
                 + '</td></tr>';
         } else {
             var html = '', grupo = null;
+            // Anclados (pin, hasta 3): arriba, antes de todo, como en Neodata
+            (st.fijados || []).forEach(function (f) {
+                html += '<tr class="an-fila an-fijado' + (st.sel.has(f.id) ? ' sel' : '') + '" data-id="' + f.id + '" tabindex="0" aria-selected="' + st.sel.has(f.id) + '">'
+                    + cols.map(function (c) { return celda(c, f); }).join('') + '</tr>';
+            });
+            if ((st.fijados || []).length) html += '<tr class="an-sep-fijados" aria-hidden="true"><td colspan="' + cols.length + '"></td></tr>';
             st.filas.forEach(function (f) {
                 if (st.agrupar && f.tipo !== grupo) {
                     grupo = f.tipo;
@@ -194,7 +204,12 @@
         actualizarBotones();
     }
 
-    function seleccionados() { return st.filas.filter(function (f) { return st.sel.has(f.id); }); }
+    // Renglones de la página más los anclados de arriba (sin repetir)
+    function todas() {
+        var ids = {};
+        return st.filas.concat(st.fijados || []).filter(function (f) { if (ids[f.id]) return false; ids[f.id] = true; return true; });
+    }
+    function seleccionados() { return todas().filter(function (f) { return st.sel.has(f.id); }); }
 
     function actualizarBotones() {
         var n = st.sel.size;
@@ -215,7 +230,7 @@
     }
 
     async function eliminar(ids) {
-        var filas = st.filas.filter(function (f) { return ids.indexOf(f.id) >= 0; });
+        var filas = todas().filter(function (f) { return ids.indexOf(f.id) >= 0; });
         var texto = filas.length === 1 ? '¿Eliminar el presupuesto «' + filas[0].nombre + '»?' : '¿Eliminar los ' + ids.length + ' presupuestos seleccionados?';
         if (!(await AN.ui.confirmar({ titulo: 'Eliminar presupuesto', mensaje: texto + '\nQueda registrado en el historial.', aceptar: 'Eliminar', peligro: true }))) return;
         try {
@@ -230,7 +245,7 @@
 
     async function historial(id) {
         var dlg = $('anHistorial');
-        var f = st.filas.find(function (x) { return x.id === id; });
+        var f = todas().find(function (x) { return x.id === id; });
         $('anHistorialTitulo').textContent = 'Historial · ' + (f ? f.codigo + ' · ' + f.nombre : '#' + id);
         var filas = $('anHistorialFilas');
         filas.innerHTML = '<tr class="an-vacio"><td colspan="7">Cargando…</td></tr>';
@@ -403,6 +418,12 @@
         var g = e.target.closest('[data-grupo]');
         if (g) { st.cerrados[g.dataset.grupo] = !st.cerrados[g.dataset.grupo]; pintar(); return; }
         if (e.target.closest('a.an-btn-fila')) return;   // abre la hoja (enlace)
+        var fj = e.target.closest('[data-fijar]');
+        if (fj) {
+            AN.api.post(AN.api.url(AN.api.PRESUPUESTOS, { id: fj.dataset.fijar, recurso: 'fijar' }), { fijar: fj.dataset.fijado !== '1' })
+                .then(function () { cargar(); }).catch(function (err) { AN.ui.aviso(err.message, 'error'); });
+            return;
+        }
         var b = e.target.closest('[data-abrir], [data-historial], [data-eliminar]');
         if (b) {
             if (b.dataset.abrir) abrirDetalle(+b.dataset.abrir);

@@ -36,6 +36,24 @@ function acrineoMarcarPendiente(int $conceptoId, bool $si): void
     if (acrineoPendienteDisponible()) bd_ejecutar('AW', 'update acrineo_conceptos set pendiente_analizar = ? where concepto_id = ?', [$si ? 'true' : 'false', $conceptoId]);
 }
 
+// Indirecto especial del concepto (migración 039): su propio % de sobrecosto en vez del general
+function acrineoIndEspDisponible(): bool
+{
+    static $si = null;
+    return $si ??= bd_tiene_columna('AW', 'acrineo_conceptos', 'indirecto_especial');
+}
+function acrineoColIndEsp(): string
+{
+    return acrineoIndEspDisponible() ? ', c.indirecto_especial, c.indirecto_especial_pct' : ', false as indirecto_especial, null as indirecto_especial_pct';
+}
+// $pct null = sin indirecto especial (usa el % general)
+function acrineoMarcarIndEsp(int $conceptoId, ?float $pct): void
+{
+    if (!acrineoIndEspDisponible()) return;
+    bd_ejecutar('AW', 'update acrineo_conceptos set indirecto_especial = ?, indirecto_especial_pct = ? where concepto_id = ?',
+        [$pct === null ? 'false' : 'true', $pct, $conceptoId]);
+}
+
 // La hoja necesita las migraciones 025 (partidas), 026 (matriz) y 027 (URL y tipo del concepto)
 function acrineoHojaDisponible(): bool
 {
@@ -157,7 +175,7 @@ function acrineoPartidas(array $ctx): array
 function acrineoRenglonesDe(array $ctx, string $where, array $params): array
 {
     $filas = bd_filas('AW', "select r.renglon_id, r.partida_id, r.concepto_id, r.cantidad, r.orden, c.codigo, c.descripcion, c.unidad, c.costo,
-                                    c.costo_origen, c.precio_alzado, c.precio_fijo, c.url, c.tipo, " . acrineoColPendiente() . "
+                                    c.costo_origen, c.precio_alzado, c.precio_fijo, c.url, c.tipo, " . acrineoColPendiente() . acrineoColIndEsp() . "
                                from acrineo_partida_conceptos r
                                join acrineo_partidas p on p.partida_id = r.partida_id
                                join acrineo_conceptos c on c.concepto_id = r.concepto_id
@@ -183,7 +201,10 @@ function acrineoTiparConcepto(array &$c, array $ctx): void
     $c['tipo'] = (int) ($c['tipo'] ?? 4);
     $c['url'] = ($c['url'] ?? '') === '' ? null : $c['url'];
     $c['pendiente_analizar'] = in_array($c['pendiente_analizar'] ?? false, [true, 't', 1, '1'], true);
-    $c['precio'] = acrineoPrecioConcepto($c['costo'], $ctx['sobrecosto_pct'], $ctx['dec_costos'], $c['precio_alzado'], $c['precio_fijo']);
+    $c['indirecto_especial'] = in_array($c['indirecto_especial'] ?? false, [true, 't', 1, '1'], true) && ($c['indirecto_especial_pct'] ?? null) !== null;
+    $c['indirecto_especial_pct'] = $c['indirecto_especial'] ? round((float) $c['indirecto_especial_pct'], 4) : null;
+    $c['sobrecosto_pct'] = $c['indirecto_especial'] ? $c['indirecto_especial_pct'] : $ctx['sobrecosto_pct'];
+    $c['precio'] = acrineoPrecioConcepto($c['costo'], $c['sobrecosto_pct'], $ctx['dec_costos'], $c['precio_alzado'], $c['precio_fijo']);
 }
 
 function acrineoRenglones(array $ctx, int $partidaId): array
@@ -203,7 +224,7 @@ function acrineoConceptosCatalogo(array $ctx, string $q, int $pagina = 1, int $p
     }
     $porPagina = max(10, min(500, $porPagina));
     $total = (int) bd_valor('AW', "select count(*) from acrineo_conceptos c where $where", $params);
-    $filas = bd_filas('AW', "select c.concepto_id as id, c.codigo, c.descripcion, c.unidad, c.costo, c.costo_origen, c.precio_alzado, c.precio_fijo, c.url, c.tipo, " . acrineoColPendiente() . ",
+    $filas = bd_filas('AW', "select c.concepto_id as id, c.codigo, c.descripcion, c.unidad, c.costo, c.costo_origen, c.precio_alzado, c.precio_fijo, c.url, c.tipo, " . acrineoColPendiente() . acrineoColIndEsp() . ",
                                     count(r.renglon_id) as usos, coalesce(sum(r.cantidad), 0) as cantidad_total
                                from acrineo_conceptos c left join acrineo_partida_conceptos r on r.concepto_id = c.concepto_id
                               where $where group by c.concepto_id order by c.codigo limit ? offset ?",
@@ -592,6 +613,14 @@ function acrineoRenglonesGuardar(array $ctx, int $partidaId, array $filas, array
             if ($e) $errores["filas.$n.precio_fijo"] = $e;
             $l['precio_fijo'] = $pf;
         }
+        // Indirecto especial: % de sobrecosto propio del concepto (vacío = el general; si no viene, no se cambia)
+        $l['ind_esp'] = array_key_exists('indirecto_especial_pct', $f);
+        $l['ind_esp_pct'] = null;
+        if ($l['ind_esp'] && trim((string) ($f['indirecto_especial_pct'] ?? '')) !== '') {
+            [$pe, $e] = acrineoValor($f['indirecto_especial_pct'], ACRINEO_CAMPO_SOBRECOSTO);
+            if ($e) $errores["filas.$n.indirecto_especial_pct"] = $e;
+            $l['ind_esp_pct'] = $pe;
+        }
         // URL (solo http/https) y Tipo del concepto (4 si no viene, como Neodata)
         [$l['url'], $e] = acrineoUrlConcepto($f['url'] ?? null);
         if ($e) $errores["filas.$n.url"] = $e;
@@ -631,6 +660,7 @@ function acrineoRenglonesGuardar(array $ctx, int $partidaId, array $filas, array
                     [$l['descripcion'], $l['unidad'], $l['costo'], $l['precio_alzado'] ? 'true' : 'false', $l['precio_fijo'], $l['url'], $l['tipo'], $l['codigo'], $cid]);
                 bd_ejecutar('AW', 'update acrineo_partida_conceptos set cantidad = ? where renglon_id = ?', [$l['cantidad'], $l['renglon_id']]);
                 if ($l['pendiente'] !== null) acrineoMarcarPendiente($cid, $l['pendiente']);
+                if ($l['ind_esp']) acrineoMarcarIndEsp($cid, $l['ind_esp_pct']);
                 $resumen['modificados']++;
                 continue;
             }
@@ -645,6 +675,7 @@ function acrineoRenglonesGuardar(array $ctx, int $partidaId, array $filas, array
                     'precio_alzado' => $l['precio_alzado'] ? 'true' : 'false', 'precio_fijo' => $l['precio_fijo'], 'url' => $l['url'], 'tipo' => $l['tipo']]);
             }
             if ($l['pendiente'] !== null) acrineoMarcarPendiente($cid, $l['pendiente']);
+            if ($l['ind_esp']) acrineoMarcarIndEsp($cid, $l['ind_esp_pct']);
             $rid = bd_insertar('AW', 'acrineo_partida_conceptos', 'renglon_id', ['partida_id' => $partidaId, 'concepto_id' => $cid,
                 'cantidad' => $l['cantidad'], 'orden' => $orden++]);
             $actuales[$rid] = $cid;
@@ -749,7 +780,7 @@ function acrineoTransaccion(callable $fn)
 
 function acrineoConceptoFila(array $ctx, int $conceptoId): array
 {
-    $c = bd_fila('AW', 'select concepto_id, codigo, descripcion, unidad, costo, costo_origen, precio_alzado, precio_fijo, url, tipo, ' . acrineoColPendiente() . '
+    $c = bd_fila('AW', 'select concepto_id, codigo, descripcion, unidad, costo, costo_origen, precio_alzado, precio_fijo, url, tipo, ' . acrineoColPendiente() . acrineoColIndEsp() . '
                           from acrineo_conceptos c where concepto_id = ? and presupuesto_id = ?', [$conceptoId, $ctx['id']]);
     if (!$c) throw new AcrineoError('El concepto ya no existe.', 404);
     $c['concepto_id'] = (int) $c['concepto_id'];

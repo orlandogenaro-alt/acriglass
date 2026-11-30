@@ -210,6 +210,7 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
                             <th scope="col" class="num"><div class="an-th"><span>Precio</span></div></th>
                             <th scope="col" class="num"><div class="an-th"><span>Importe</span></div></th>
                             <th scope="col" class="num an-col-tipo" title="Tipo de concepto"><div class="an-th"><span>Tipo</span></div></th>
+                            <th scope="col" class="num" title="Indirecto especial: % de sobrecosto propio del concepto (vacío = el general del presupuesto)"><div class="an-th"><span>% Ind. esp.</span></div></th>
                             <th scope="col" title="Matriz de precio unitario"><div class="an-th"><span>P.U.</span></div></th>
                         </tr></thead>
                         <tbody id="anRenglones"></tbody>

@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-11-30',
         'cambios' => [
+            ['nuevo', 'ACRINEO: indirecto especial por concepto', 'Como el «% Ind. Especial» de Neodata: en los conceptos de la partida (lápiz) la columna «% Ind. esp.» le pone a un concepto su propio % de sobrecosto en vez del general del presupuesto; vacía, usa el general. Se ve como insignia en la cuadrícula, la matriz muestra el precio con ese %, los totales lo toman y el Análisis de precios unitarios lo imprime como «Sobrecosto (indirecto especial)». Sirve en lugar de fijar el precio a mano. Requiere la migración 039.'],
             ['mejora', 'ACRINEO: aviso en rojo cuando un precio fijo queda abajo del costo', 'Si un concepto tiene precio fijo (P.A.) menor que su costo directo, el precio sale en rojo con la insignia «Bajo costo» en los conceptos de la partida y en la cuadrícula de conceptos del presupuesto; al capturarlo, la celda se pinta en rojo. Así no se vende con pérdida sin darse cuenta (como pasó con C-01 del ACN-000145).'],
             ['nuevo', 'ACRINEO: botón Configurar con la Bitácora de cambios', 'En la hoja del presupuesto, junto a «Imprimir ▾», está «Configurar ▾». Su opción «Bitácora de cambios» abre el historial del presupuesto: fecha, usuario, acción, campo, valor anterior, valor nuevo e IP, lo más reciente arriba.'],
             ['correccion', 'ACRINEO: la Bitácora de cambios se cierra con la X', 'En la hoja del presupuesto la X de la ventana Bitácora de cambios no la cerraba, y la hora salía repetida en la columna Fecha.'],

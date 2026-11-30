@@ -32,9 +32,10 @@
         on: function (fn) { oyentes.push(fn); },
         emitir: function (evento, datos) { oyentes.forEach(function (fn) { fn(evento, datos); }); },
         partida: function () { return H.partidas.find(function (p) { return p.id === H.sel; }) || null; },
-        precio: function (costo) {
-            var d = H.ctx.dec_costos;
-            return redondear(Number(costo) * (1 + H.ctx.sobrecosto_pct / 100), d);
+        // pct: % de sobrecosto propio (indirecto especial del concepto); sin él, el general del presupuesto
+        precio: function (costo, pct) {
+            var s = pct === undefined || pct === null || pct === '' ? H.ctx.sobrecosto_pct : Number(pct);
+            return redondear(Number(costo) * (1 + s / 100), H.ctx.dec_costos);
         },
         redondear: function (n, d) { return redondear(n, d); }
     };

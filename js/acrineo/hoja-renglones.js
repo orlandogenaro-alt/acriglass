@@ -12,8 +12,8 @@
     var $ = function (id) { return document.getElementById(id); };
     var esc = AN.ui.esc;
     var tbody = $('anRenglones');
-    var COLS = 12;
-    var CAMPOS = ['codigo', 'descripcion', 'unidad', 'cantidad', 'costo', 'precio_alzado', 'precio_fijo', 'url', 'tipo', 'pendiente_analizar'];
+    var COLS = 13;
+    var CAMPOS = ['codigo', 'descripcion', 'unidad', 'cantidad', 'costo', 'precio_alzado', 'precio_fijo', 'url', 'tipo', 'pendiente_analizar', 'indirecto_especial_pct'];
     var ICONO_URL = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
     var urlValida = function (u) { return /^https?:\/\/\S+$/i.test(String(u || '').trim()); };
 
@@ -51,7 +51,8 @@
     // Precio fijo (P.A.) abajo del costo directo: se vende con pérdida y se marca en rojo
     function bajoCosto(alzado, precio, costo) { return !!alzado && Number(costo) > 0 && Number(precio) < Number(costo); }
     H.bajoCosto = bajoCosto;
-    function precioDe(b) { return b.precio_alzado ? H.redondear(Number(b.precio_fijo) || 0, H.ctx.dec_costos) : H.precio(b.costo); }
+    // Indirecto especial: % de sobrecosto propio del concepto (vacío = el general del presupuesto)
+    function precioDe(b) { return b.precio_alzado ? H.redondear(Number(b.precio_fijo) || 0, H.ctx.dec_costos) : H.precio(b.costo, String(b.indirecto_especial_pct || '').trim()); }
 
     // ---------- Deshacer / rehacer ----------
     function foto() { return JSON.stringify({ b: st.borradores, q: Array.from(st.quitar), s: st.sec }); }
@@ -127,7 +128,8 @@
                     + esc(b.precio_alzado ? b.precio_fijo : String(precio)) + '" title="' + (b.precio_alzado ? 'Precio fijo (P.A.). Bórralo para volver a costo × sobrecosto.' : 'Calculado: costo × (1 + % sobrecosto). Escríbelo para fijarlo (P.A.).')
                     + '" aria-label="Precio"></td>'
                     + '<td class="num" data-importe>' + AN.ui.dinero(importe) + '</td>'
-                    + '<td><input class="an-celda-in num" type="number" data-k="tipo" value="' + esc(b.tipo) + '" min="0" max="99" step="1" inputmode="numeric" aria-label="Tipo"></td><td></td></tr>';
+                    + '<td><input class="an-celda-in num" type="number" data-k="tipo" value="' + esc(b.tipo) + '" min="0" max="99" step="1" inputmode="numeric" aria-label="Tipo"></td>'
+                    + '<td><input class="an-celda-in num" type="number" data-k="indirecto_especial_pct" value="' + esc(b.indirecto_especial_pct || '') + '" min="-99.9999" max="1000" step="any" inputmode="decimal" placeholder="' + esc(String(H.ctx.sobrecosto_pct)) + '" title="Indirecto especial: % de sobrecosto propio de este concepto. Vacío = el % general del presupuesto." aria-label="% Indirecto especial"></td><td></td></tr>';
             });
         } else {
             st.filas.forEach(function (r) {
@@ -137,7 +139,9 @@
                     + '<td>' + esc(r.codigo) + '</td><td class="an-desc">' + esc(r.descripcion) + '</td><td>' + esc(r.unidad || '') + '</td>'
                     + '<td class="num">' + cantidad(r.cantidad) + '</td><td class="num">' + AN.ui.dinero(r.costo) + (r.matriz ? '<span class="an-insignia" title="Costo de su matriz de P.U.">M</span>' : '') + '</td>'
                     + '<td class="num' + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? ' an-bajo-costo' : '') + '">' + AN.ui.dinero(r.precio) + (r.precio_alzado ? '<span class="an-insignia" title="Precio fijo (capturado, no sale de costo × sobrecosto)">Fijo</span>' : '') + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? '<span class="an-insignia an-insignia-bajo" title="El precio fijo está ABAJO del costo directo: se vende con pérdida. Revisa el precio o bórralo para volver a costo × sobrecosto.">Bajo costo</span>' : '') + '</td><td class="num">' + AN.ui.dinero(r.importe) + '</td>'
-                    + '<td class="num">' + esc(r.tipo) + '</td><td>' + botonPU(r) + '</td></tr>';
+                    + '<td class="num">' + esc(r.tipo) + '</td>'
+                    + '<td class="num">' + (r.indirecto_especial ? '<span class="an-insignia" title="Indirecto especial: este concepto lleva su propio % de sobrecosto en vez del general">' + esc(Number(r.indirecto_especial_pct).toFixed(4)) + ' %</span>' : '') + '</td>'
+                    + '<td>' + botonPU(r) + '</td></tr>';
             });
         }
         if (!html && !st.editando && st.filas.length && H.filtro && H.filtro.q) {
@@ -218,6 +222,7 @@
             b.url = r.url || '';
             b.tipo = String(r.tipo == null ? 4 : r.tipo);
             b.pendiente_analizar = !!r.pendiente_analizar;
+            b.indirecto_especial_pct = r.indirecto_especial && r.indirecto_especial_pct != null ? String(r.indirecto_especial_pct) : '';
             b.original = Object.assign({}, b);
             return b;
         });
@@ -315,7 +320,8 @@
             var r = await AN.api.post(H.url(), {
                 accion: 'renglones_guardar', partida_id: p.id,
                 filas: enviar.map(function (b) {
-                    var f = { renglon_id: b.renglon_id, precio_alzado: !!b.precio_alzado, precio_fijo: b.precio_alzado ? String(b.precio_fijo).trim() : null, pendiente_analizar: !!b.pendiente_analizar };
+                    var f = { renglon_id: b.renglon_id, precio_alzado: !!b.precio_alzado, precio_fijo: b.precio_alzado ? String(b.precio_fijo).trim() : null, pendiente_analizar: !!b.pendiente_analizar,
+                              indirecto_especial_pct: String(b.indirecto_especial_pct || '').trim() };
                     ['codigo', 'descripcion', 'unidad', 'cantidad', 'costo', 'url', 'tipo'].forEach(function (k) { f[k] = String(b[k]).trim(); });
                     return f;
                 }),
@@ -371,7 +377,7 @@
         if (k === 'precio_fijo') b.precio_alzado = e.target.value.trim() !== '';
         e.target.classList.remove('invalido');
         if (e.target.tagName === 'TEXTAREA') crecer(e.target);
-        if (k === 'cantidad' || k === 'costo' || k === 'precio_fijo') recalcular(b, tr);
+        if (k === 'cantidad' || k === 'costo' || k === 'precio_fijo' || k === 'indirecto_especial_pct') recalcular(b, tr);
         else { tr.classList.toggle('modificado', !!b.renglon_id && modificado(b)); botones(); }
     });
     tbody.addEventListener('change', function (e) {
@@ -389,7 +395,7 @@
             guardarFoto();
             var b = borrador(tr.dataset.clave);
             b.precio_alzado = e.target.checked;
-            if (b.precio_alzado && String(b.precio_fijo).trim() === '') b.precio_fijo = String(H.precio(b.costo));
+            if (b.precio_alzado && String(b.precio_fijo).trim() === '') b.precio_fijo = String(H.precio(b.costo, String(b.indirecto_especial_pct || '').trim()));
             pintar();
             var i = tbody.querySelector('tr[data-clave="' + b.clave + '"] input[data-k="precio_fijo"]');
             if (i) { i.focus(); i.select(); }

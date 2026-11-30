@@ -182,7 +182,8 @@
     function pintarTotales() {
         var c = calcular();
         var partes = Object.keys(TIPOS).filter(function (t) { return c.totales[t]; }).map(function (t) { return TIPOS[t] + ' <b>' + AN.ui.dinero(c.totales[t]) + '</b>'; });
-        var precio = st.concepto && st.concepto.precio_alzado ? 'P.A. (precio fijo)' : 'Precio <b>' + AN.ui.dinero(H.precio(c.total)) + '</b>';
+        var precio = st.concepto && st.concepto.precio_alzado ? 'P.A. (precio fijo)' : 'Precio <b>' + AN.ui.dinero(H.precio(c.total, st.concepto && st.concepto.indirecto_especial ? st.concepto.indirecto_especial_pct : null)) + '</b>'
+            + (st.concepto && st.concepto.indirecto_especial ? ' <small class="an-ayuda">(ind. especial ' + Number(st.concepto.indirecto_especial_pct).toFixed(4) + ' %)</small>' : '');
         $('anMatrizTotales').innerHTML = (partes.length ? '<span>' + partes.join(' · ') + '</span>' : '')
             + '<span class="an-cd">Σ Costo directo <b>' + AN.ui.dinero(c.total) + '</b> · ' + precio + '</span>';
         st.filas.forEach(function (f) {

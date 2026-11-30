@@ -190,7 +190,9 @@ function acrineoReporteAnalisis(array $ctx, array $marcados = []): array
         $conceptos[$cid] = [
             'codigo' => $r['codigo'], 'descripcion' => $r['descripcion'], 'unidad' => $r['unidad'], 'cantidad' => $r['cantidad'],
             'partida' => $r['partida_codigo'], 'grupos' => array_values($grupos), 'costo_directo' => $cd,
-            'sobrecosto' => $r['precio_alzado'] ? [] : acrineoReporteSobrecosto($cd, $ctx, $factores),
+            'sobrecosto' => $r['precio_alzado'] ? [] : (!empty($r['indirecto_especial'])
+                ? [['Sobrecosto (indirecto especial)', $r['sobrecosto_pct'], round($cd * $r['sobrecosto_pct'] / 100, $ctx['dec_costos'])]]
+                : acrineoReporteSobrecosto($cd, $ctx, $factores)),
             'precio_alzado' => $r['precio_alzado'], 'precio' => (float) $r['precio'], 'letra' => acrineoImporteConLetra((float) $r['precio']),
         ];
     }

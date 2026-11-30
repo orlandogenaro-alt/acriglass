@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/bd.php';
 require __DIR__ . '/includes/acrineo/permisos.php';
 acrineoExigir('presupuestos.ver');
 require __DIR__ . '/includes/acrineo/hoja.php';
+require __DIR__ . '/includes/acrineo/compartir.php';
 require __DIR__ . '/includes/acrineo/vistas/campos.php';
 
 $id = max(0, (int) ($_GET['id'] ?? 0));
@@ -16,6 +17,9 @@ try {
     else {
         $ctx = acrineoHojaContexto($id);
         $ctx['monedas'] = acrineoHojaMonedas($id);
+        $acceso = acrineoAcceso($id, (string) $usuarioSesion);
+        if ($acceso === null) { $ctx = null; throw new AcrineoError('Este presupuesto está compartido solo con algunos usuarios y tú no estás en la lista (o tu acceso venció).'); }
+        $soloLectura = $acceso === 'lectura';
     }
 } catch (AcrineoError $e) {
     $aviso = $e->getMessage();
@@ -24,6 +28,8 @@ try {
     $aviso = 'No hay conexión con la base de datos. Intenta de nuevo en un momento.';
 }
 $puede = acrineoPermisosCliente();
+// Compartido como solo Lectura: la hoja se abre sin edición
+if (!empty($soloLectura)) foreach (['presupuestos.editar', 'presupuestos.eliminar', 'presupuestos.documentos'] as $k) $puede[$k] = false;
 $cfgCliente = [
     'permisos' => $puede,
     'esquema'  => acrineoEsquemaCliente(),

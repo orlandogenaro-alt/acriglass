@@ -257,6 +257,7 @@
         $('anCompartirEstado').textContent = '';
         dlg.showModal();
         $('anCompartirUrl').select();
+        if (AN.compartirLista) AN.compartirLista.cargar(f.id);
     }
 
     async function respaldar() {

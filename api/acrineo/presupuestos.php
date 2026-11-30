@@ -20,6 +20,7 @@ require __DIR__ . '/../../includes/respuesta.php';
 require_once __DIR__ . '/../../includes/bd.php';
 require __DIR__ . '/../../includes/acrineo/permisos.php';
 require __DIR__ . '/../../includes/acrineo/presupuestos.php';
+require __DIR__ . '/../../includes/acrineo/compartir.php';
 
 acrineoExigir('presupuestos.ver');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -44,6 +45,21 @@ function necesita(array $puede, string $accion): void
 
 try {
     if (!acrineoDisponible()) error('ACRINEO todavía no está instalado en la base: falta aplicar la migración 024_acrineo_presupuestos.sql.', 503);
+
+    // ----- Compartidos (migración 041): quién y cómo (solo el propietario o un administrador los cambia) -----
+    if ($recurso === 'compartidos' && $id) {
+        acrineoExigirAcceso($id, $usuario, 'lectura');
+        if ($metodo === 'POST') {
+            necesita($puede, 'presupuestos.compartir');
+            $in = entrada();
+            responder(['ok' => true, 'compartidos' => acrineoCompartirGuardar($id, is_array($in['filas'] ?? null) ? $in['filas'] : [], $usuario), 'mensaje' => 'Guardado.']);
+        }
+        responder(['ok' => true, 'compartidos' => acrineoCompartidos($id), 'disponible' => acrineoCompartirDisponible(),
+                   'niveles' => ACRINEO_NIVELES_COMPARTIR]);
+    }
+    // Acceso por presupuesto (compartidos): consultar pide Lectura; cambiar, Escritura
+    if ($id) acrineoExigirAcceso($id, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
+    foreach ($metodo === 'DELETE' || $recurso === 'respaldo' ? idsParametro() : [] as $x) acrineoExigirAcceso($x, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
 
     // ----- Respaldo (descarga) -----
     if ($recurso === 'respaldo' && $metodo === 'GET') {
@@ -77,7 +93,7 @@ try {
     //   GET ?recurso=busqueda&q=texto&modo=contiene|comienza&insumos=1
     if ($recurso === 'busqueda' && !$id && $metodo === 'GET') {
         require_once __DIR__ . '/../../includes/acrineo/busqueda.php';
-        responder(['ok' => true] + acrineoBusquedaGeneral((string) ($_GET['q'] ?? ''), (string) ($_GET['modo'] ?? 'contiene'), ($_GET['insumos'] ?? '') === '1'));
+        responder(['ok' => true] + acrineoBusquedaGeneral((string) ($_GET['q'] ?? ''), (string) ($_GET['modo'] ?? 'contiene'), ($_GET['insumos'] ?? '') === '1', $usuario));
     }
 
     // ----- Tablero de Bienvenido (tarjetas de General y Proyectos) -----
@@ -94,7 +110,7 @@ try {
         if ($recurso !== '') error('Falta el presupuesto.', 400);
         switch ($metodo) {
             case 'GET':
-                responder(['ok' => true] + acrineoListar($_GET));
+                responder(['ok' => true] + acrineoListar($_GET, $usuario));
             case 'POST':
                 necesita($puede, 'presupuestos.crear');
                 $p = acrineoGuardar(null, entrada(), $usuario);

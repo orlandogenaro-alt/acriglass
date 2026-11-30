@@ -157,12 +157,28 @@ require_once __DIR__ . '/campos.php';
     <div class="an-cuerpo">
         <p style="margin-bottom:8px">Enlace directo al presupuesto <b id="anCompartirNombre"></b>. Quien lo abra necesita iniciar sesión
             y tener permiso para consultar presupuestos de ACRINEO.</p>
-        <input type="text" id="anCompartirUrl" readonly aria-label="Enlace del presupuesto">
+        <div style="display:flex;gap:6px"><input type="text" id="anCompartirUrl" readonly aria-label="Enlace del presupuesto" style="flex:1">
+            <button type="button" class="an-btn" id="anCompartirCopiar">Copiar enlace</button></div>
+        <h3 class="an-comp-sub">Compartido con</h3>
+        <p class="an-ayuda" id="anCompartirNota">Sin usuarios: el presupuesto lo ven todos los que tienen permiso de ACRINEO. Si lo compartes con alguien,
+            solo lo verán su propietario, los administradores y los usuarios de esta lista (mientras su vigencia no venza).</p>
+        <div class="an-comp-barra">
+            <label>Compartido como <select id="anCompartirNivel"><option value="escritura">Escritura</option><option value="lectura">Lectura</option></select></label>
+            <label>Vigencia <input type="date" id="anCompartirVigencia"></label>
+            <button type="button" class="an-btn an-mini" id="anCompartirAgregar"><?= anIcono('nuevo') ?>Agregar usuario…</button>
+            <button type="button" class="an-btn an-mini" id="anCompartirAsignar" title="Pone el nivel y la vigencia de arriba a los usuarios marcados">Asignar a marcados</button>
+        </div>
+        <div class="an-tabla-cont" style="max-height:240px">
+            <table class="an-tabla"><thead><tr><th class="an-col-sel"><div class="an-th"></div></th><th><div class="an-th"><span>Usuario</span></div></th>
+                <th><div class="an-th"><span>Compartido como</span></div></th><th><div class="an-th"><span>Fecha de vigencia</span></div></th><th><div class="an-th"></div></th></tr></thead>
+                <tbody id="anCompartirFilas"></tbody></table>
+        </div>
     </div>
     <div class="an-botonera">
         <span class="an-estado" id="anCompartirEstado" role="status"></span>
+        <span class="an-flex"></span>
         <button type="button" class="an-btn" data-cerrar>Cerrar</button>
-        <button type="button" class="an-btn an-primario" id="anCompartirCopiar">Copiar enlace</button>
+        <button type="button" class="an-btn an-primario" id="anCompartirGuardar">Guardar</button>
     </div>
 </dialog>
 

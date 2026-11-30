@@ -35,10 +35,15 @@ function acrineoDisponible(): bool
 
 // ---------- Catálogo ----------
 
-function acrineoListar(array $f): array
+function acrineoListar(array $f, ?string $usuario = null): array
 {
     $where = ['p.deleted_at is null'];
     $params = [];
+    // Compartidos (migración 041): un presupuesto compartido solo con algunos no se ve para los demás
+    if ($usuario !== null && function_exists('acrineoWhereAcceso')) {
+        [$wa, $pa] = acrineoWhereAcceso($usuario);
+        if ($wa !== '') { $where[] = $wa; array_push($params, ...$pa); }
+    }
     $q = trim((string) ($f['q'] ?? ''));
     if ($q !== '') {
         $cols = ['p.codigo', 'p.nombre', 'p.descripcion', 'p.organizacion', 'p.propietario', 'p.tipo', 'p.agrupador', 'c.nombre'];

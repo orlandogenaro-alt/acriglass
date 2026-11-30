@@ -39,6 +39,7 @@ require __DIR__ . '/../../includes/acrineo/pegado.php';
 require __DIR__ . '/../../includes/acrineo/completo.php';
 require __DIR__ . '/../../includes/acrineo/sobrecosto.php';
 require __DIR__ . '/../../includes/acrineo/opciones.php';
+require __DIR__ . '/../../includes/acrineo/compartir.php';
 
 acrineoExigir('presupuestos.ver');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -53,6 +54,8 @@ try {
     if (!acrineoHojaDisponible()) error('Faltan las migraciones de la hoja (025, 026 y 027).', 503);
     if (!$id) error('Falta el presupuesto.', 400);
     $ctx = acrineoHojaContexto($id);
+    // Compartido solo con algunos (migración 041): consultar pide Lectura; cambiar, Escritura
+    acrineoExigirAcceso($id, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
 
     if ($metodo === 'GET') {
         switch ($_GET['recurso'] ?? '') {
@@ -147,6 +150,7 @@ try {
             $extra['copiados'] = acrineoCopiarConceptos($ctx, $partida, is_array($in['conceptos'] ?? null) ? $in['conceptos'] : [], $usuario);
             break;
         case 'copiar_maestro':
+            acrineoExigirAcceso((int) ($in['origen_id'] ?? 0), $usuario, 'lectura');
             $extra['copiados'] = acrineoCopiarDeMaestro($ctx, $partida, (int) ($in['origen_id'] ?? 0), is_array($in['conceptos'] ?? null) ? $in['conceptos'] : [], $usuario);
             break;
         case 'concepto_eliminar':

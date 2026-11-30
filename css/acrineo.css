@@ -379,6 +379,9 @@ svg.i { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentCo
 .an-historial td { white-space: normal; max-width: 260px; overflow-wrap: anywhere; }
 .an-busqueda-general { width: min(1180px, 96vw); }
 .an-opc-generales { width: min(560px, 96vw); }
+.an-compartir { width: min(720px, 96vw); }
+.an-comp-sub { margin: 14px 0 4px; font-size: 13px; }
+.an-comp-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .an-og-grupo { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
 .an-og-grupo legend { padding: 0 6px; font-weight: 700; }
 .an-og-logo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

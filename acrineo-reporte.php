@@ -7,6 +7,7 @@ require_once __DIR__ . '/includes/bd.php';
 require __DIR__ . '/includes/acrineo/permisos.php';
 acrineoExigir('presupuestos.ver');
 require __DIR__ . '/includes/acrineo/reportes.php';
+require __DIR__ . '/includes/acrineo/compartir.php';
 require __DIR__ . '/includes/membrete.php';
 
 $id = max(0, (int) ($_GET['id'] ?? 0));
@@ -15,6 +16,7 @@ $marcados = array_values(array_filter(array_map('intval', explode(',', (string) 
 $r = null;
 $aviso = '';
 try {
+    acrineoExigirAcceso($id, (string) $usuarioSesion, 'lectura');
     $r = acrineoReporte(acrineoHojaContexto($id), $tipo, $marcados);
 } catch (AcrineoError $e) {
     $aviso = $e->getMessage();

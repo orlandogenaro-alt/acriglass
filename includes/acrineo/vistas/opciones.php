@@ -22,6 +22,7 @@ require_once __DIR__ . '/campos.php';
             <select id="anCatPptoOperacion" aria-label="Operación"><option value="multiplicar">×</option><option value="dividir">÷</option></select>
             <button type="button" class="an-btn an-mini an-primario" id="anCatPptoAplicar">Aplicar</button>
         </span>
+        <button type="button" class="an-btn an-mini" id="anCatPptoMatriz" title="Envía los insumos marcados a la matriz que está abierta (quedan en edición para revisar y GUARDAR)"><?= anIcono('enviar') ?>Enviar a matriz activa</button>
         <button type="button" class="an-btn an-mini" id="anCatPptoDepurar" title="Quita los conceptos sin uso y los insumos sin participación">Depurar</button>
         <button type="button" class="an-btn an-mini" id="anCatPptoExcel"><?= anIcono('descargar') ?>Excel</button>
     </div>

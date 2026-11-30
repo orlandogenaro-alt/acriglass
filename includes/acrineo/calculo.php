@@ -247,7 +247,7 @@ function acrineoExplosionAcoplada(array $ctx, string $q, string $modo = 'contien
                 if (!isset($mapa[$k])) {
                     $mapa[$k] = ['clave' => $k, 'clase' => 'insumo', 'insumo_id' => $f['insumo_id'], 'codigo' => $f['codigo'], 'descripcion' => $f['descripcion'],
                                  'unidad' => $f['base'] ? '%' : $f['unidad'], 'tipo' => $f['tipo'], 'costo' => (float) $f['costo'], 'cantidad' => 0.0, 'importe' => 0.0,
-                                 'n' => 0, 'pct' => (bool) $f['base'], 'matrices' => []];
+                                 'n' => 0, 'pct' => (bool) $f['base'], 'base' => $f['base'] ?: null, 'matrices' => []];
                 }
                 $m = &$mapa[$k];
                 $m['n'] = max($m['n'], $nivel($niveles, $f['matriz_id']));

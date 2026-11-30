@@ -1052,7 +1052,18 @@
     }
 
     // abierta() = la matriz tiene cambios sin guardar (la hoja pregunta antes de cerrar la pestaña del navegador)
-    AN.hojaMatriz = { abrir: abrir, abierta: function () { return sucio(); } };
+    AN.hojaMatriz = {
+        abrir: abrir,
+        abierta: function () { return sucio(); },
+        // «Enviar a matriz activa» del Catálogo general: agrega los renglones (en edición) a la matriz abierta; regresa cuántos
+        recibir: function (filas) {
+            if (!H.puede || !st.concepto || !filas || !filas.length) return 0;
+            verPestana(true);
+            agregarFilas(filas);
+            estado(filas.length + ' insumo(s) enviados del Catálogo general. Revisa la cantidad y GUARDA.', 'info');
+            return filas.length;
+        }
+    };
 
     // acrineo-hoja.php?id=…&matriz=concepto_id (Búsqueda general › Matriz): abre esa matriz en cuanto carga la hoja
     var matrizInicial = +new URLSearchParams(location.search).get('matriz') || 0;

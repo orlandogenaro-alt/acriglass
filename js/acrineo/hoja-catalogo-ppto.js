@@ -227,6 +227,20 @@
         var f = st.vistos[+tr.dataset.i];
         if (f && f.clase === 'concepto' && AN.hojaMatriz && AN.hojaMatriz.abrir) { dlg.close(); AN.hojaMatriz.abrir(f.id); }
     });
+    // «Enviar a matriz activa» (como Neodata): los insumos marcados entran a la matriz abierta, en edición, con cantidad 1
+    // (en los de %, 1 %); se revisan y se GUARDA en la matriz
+    $('anCatPptoMatriz').addEventListener('click', function () {
+        var filas = st.datos ? st.datos.insumos.filter(function (i) { return st.marcados.has(i.clave); }) : [];
+        if (!filas.length) { estado('Marca los insumos que quieres enviar a la matriz.', 'error'); return; }
+        if (!AN.hojaMatriz || !AN.hojaMatriz.recibir) return;
+        var n = AN.hojaMatriz.recibir(filas.map(function (i) {
+            return { insumo_id: i.insumo_id || null, tipo: i.tipo, codigo: i.codigo, descripcion: i.descripcion, unidad: i.pct ? '%' : i.unidad,
+                     base: i.base || '', costo: i.pct ? 0 : i.costo, cantidad: '1', desperdicio_pct: '0' };
+        }));
+        if (!n) { estado('Abre primero la matriz de un concepto (doble clic en el concepto o su botón P.U.); el catálogo envía a la matriz activa.', 'error'); return; }
+        st.marcados.clear();
+        dlg.close();
+    });
     $('anCatPptoAplicar').addEventListener('click', aplicarFactor);
     $('anCatPptoExcel').addEventListener('click', exportar);
     $('anCatPptoDepurar').addEventListener('click', async function () {

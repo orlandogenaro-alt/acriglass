@@ -127,6 +127,31 @@ require_once __DIR__ . '/campos.php';
     </div>
 </dialog>
 
+<!-- Configuración Shift+H (js/acrineo/opciones-generales.js): de cada usuario, se recuerda en este navegador -->
+<dialog class="an-dialogo an-chico an-configuracion" id="anConfiguracion" aria-labelledby="anCfgTitulo">
+    <div class="an-titulo-barra">
+        <h2 id="anCfgTitulo">Configuración (Shift + H)</h2>
+        <button type="button" class="an-cerrar" data-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button>
+    </div>
+    <div class="an-cuerpo">
+        <div class="an-campo"><label for="anCfgIdioma">Idioma</label>
+            <select id="anCfgIdioma" disabled><option>ES · Español</option></select>
+            <small class="an-ayuda">ACRINEO está solo en español.</small></div>
+        <fieldset class="an-og-grupo"><legend>Tema</legend>
+            <div class="an-cfg-temas" role="radiogroup" aria-label="Tema">
+                <label class="an-check"><input type="radio" name="anCfgTema" value="claro"> Claro</label>
+                <label class="an-check"><input type="radio" name="anCfgTema" value="oscuro"> Oscuro</label>
+                <label class="an-check"><input type="radio" name="anCfgTema" value="auto"> Automático (el del sistema)</label>
+            </div>
+        </fieldset>
+        <label class="an-check" style="margin-top:10px"><input type="checkbox" id="anCfgAcoplador"> Mostrar Exp. Ins. acoplada por default</label>
+        <small class="an-ayuda" style="display:block">La explosión de insumos (abajo de los conceptos) se muestra al abrir un presupuesto.</small>
+    </div>
+    <div class="an-botonera"><span class="an-flex"></span>
+        <button type="button" class="an-btn" data-cerrar>Cancelar</button>
+        <button type="button" class="an-btn an-primario" id="anCfgAceptar">Aceptar</button></div>
+</dialog>
+
 <!-- Historial -->
 <dialog class="an-dialogo an-historial" id="anHistorial" aria-labelledby="anHistorialTitulo">
     <div class="an-titulo-barra">

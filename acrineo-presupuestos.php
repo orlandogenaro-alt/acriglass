@@ -72,6 +72,7 @@ $cfgCliente = [
             <button type="button" class="an-btn" id="anImportarNeodata" title="Trae tus obras de Neodata PU Win+ desde sus archivos de intercambio"><?= anIcono('subir') ?>Importar de Neodata</button>
             <?php endif; ?>
             <button type="button" class="an-btn" id="anOpcGeneralesBoton" title="Opciones generales (F11): tipos y unidades por omisión, logotipo y código consecutivo"><?= anIcono('config') ?>Opciones generales</button>
+            <button type="button" class="an-btn" id="anConfiguracionBoton" title="Configuración (Shift+H): tema y acoplador de insumos">Configuración</button>
             <button type="button" class="an-btn" id="anBusquedaGeneralBoton" title="Busca un concepto o insumo en todos los presupuestos (F8)"><?= anIcono('buscar') ?>Búsqueda general</button>
             <?php if ($puede['presupuestos.compartir']): ?>
             <button type="button" class="an-btn" id="anCompartir" disabled title="Selecciona un presupuesto"><?= anIcono('compartir') ?>Compartir</button>

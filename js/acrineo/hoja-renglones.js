@@ -524,6 +524,12 @@
         try { v = localStorage.getItem('acrineo.hoja.' + a); } catch (e) { /* sin memoria */ }
         if (v === '0') verArea(a, false);
     });
+    // Configuración (Shift+H) › «Mostrar Exp. Ins. acoplada por default»: manda sobre lo último que se dejó
+    (function () {
+        var d = null;
+        try { d = localStorage.getItem('acrineo.config.acoplador'); } catch (e) { /* sin memoria */ }
+        if (d === '1' || d === '0') verArea('catalogo', d === '1');
+    })();
 
     function opcionesPartida() {
         var p = H.partida(), op = [];

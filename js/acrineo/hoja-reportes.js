@@ -48,7 +48,7 @@
     dlg.querySelectorAll('[data-rp-cerrar]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
     // Ctrl+P en la hoja abre los reportes (la hoja de trabajo no se imprime)
     document.addEventListener('keydown', function (e) {
-        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p' && !document.querySelector('dialog[open]')) { e.preventDefault(); abrir(); }
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p' && !document.querySelector('dialog[open]')) { e.preventDefault(); abrir(); }   // Ctrl+P o Ctrl+Shift+P (Neodata)
     });
     // Botón «Imprimir ▾» junto a «Facturas y Easy-Glass»: el presupuesto (formato PRESUPUESTO DE OBRA) a la
     // impresora / PDF o a Excel, sin pasar por la ventana de reportes

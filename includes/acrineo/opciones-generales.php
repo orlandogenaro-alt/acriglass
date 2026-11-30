@@ -3,7 +3,7 @@
 // (migración 040, tabla acrineo_opciones_generales). Sin la migración se usan los valores por omisión.
 //   Parámetros:     tipo predeterminado de conceptos y de insumos de matriz, unidades por omisión del costo horario
 //   Parámetros (2): logotipo (el de la Hoja Membretada) y caracteres del código consecutivo de conceptos nuevos
-//   Configuración:  mostrar el acoplador de explosión de insumos por omisión
+//   (Configuración Shift+H —idioma, tema y acoplador— es de cada usuario: js/acrineo/opciones-generales.js)
 require_once __DIR__ . '/presupuestos.php';
 
 const ACRINEO_OPC_DEFAULT = [
@@ -17,7 +17,6 @@ const ACRINEO_OPC_DEFAULT = [
     'unidad_adquisicion'  => 'PZA',
     'unidad_potencia'     => 'HP',
     'digitos_codigo'      => 6,       // código consecutivo de conceptos nuevos (2 a 20)
-    'acoplador_default'   => true,    // mostrar la explosión de insumos acoplada al abrir la hoja
 ];
 const ACRINEO_OPC_TIPOS_MATRIZ = ['MAT', 'MO', 'EQ', 'HER', 'BAS', 'OTR'];
 
@@ -53,8 +52,6 @@ function acrineoOpcGeneralesGuardar(array $in, string $usuario): array
             if (!in_array($v, ACRINEO_OPC_TIPOS_MATRIZ, true)) $errores[$k] = 'Tipo no válido.'; else $nuevo[$k] = $v;
         } elseif ($k === 'digitos_codigo') {
             if (!is_numeric($v) || (int) $v < 2 || (int) $v > 20) $errores[$k] = 'Mínimo 2, máximo 20.'; else $nuevo[$k] = (int) $v;
-        } elseif ($k === 'acoplador_default') {
-            $nuevo[$k] = in_array($v, [true, 1, '1', 'true'], true);
         } else {
             $v = mb_strtoupper(trim((string) $v));
             if ($v === '' || mb_strlen($v) > 20) $errores[$k] = 'De 1 a 20 caracteres.'; else $nuevo[$k] = $v;

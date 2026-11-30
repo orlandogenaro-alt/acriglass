@@ -20,7 +20,37 @@
         return AN.api.get(AN.api.url(API, { recurso: 'codigo', id: presupuestoId })).then(function (r) { return r.codigo; });
     }
 
-    AN.opcGenerales = { datos: datos, codigoConsecutivo: codigoConsecutivo, abrir: function () {} };
+    AN.opcGenerales = { datos: datos, codigoConsecutivo: codigoConsecutivo, abrir: function () {}, configuracion: function () {} };
+
+    // ---------- Configuración (Shift+H): idioma, tema y acoplador; de cada usuario en este navegador ----------
+    var cfgDlg = $('anConfiguracion');
+    if (cfgDlg) {
+        AN.ui.cerrables(cfgDlg);
+        var leerLS = function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        var configuracion = function () {
+            var t = leerLS('acri-tema', 'auto');
+            cfgDlg.querySelectorAll('[name="anCfgTema"]').forEach(function (r) { r.checked = r.value === t; });
+            $('anCfgAcoplador').checked = leerLS('acrineo.config.acoplador', '1') !== '0';
+            if (!cfgDlg.open) cfgDlg.showModal();
+        };
+        $('anCfgAceptar').addEventListener('click', function () {
+            var sel = cfgDlg.querySelector('[name="anCfgTema"]:checked'), t = sel ? sel.value : 'auto';
+            try { localStorage.setItem('acri-tema', t); localStorage.setItem('acrineo.config.acoplador', $('anCfgAcoplador').checked ? '1' : '0'); } catch (e) { /* sin memoria */ }
+            // Mismo efecto que el botón de tema (js/tema.js)
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t === 'oscuro' ? 'dark' : 'light');
+            document.querySelectorAll('[data-tema]').forEach(function (b) { b.dataset.tema = t; });
+            cfgDlg.close();
+            AN.ui.aviso('Configuración guardada. El acoplador se aplica al abrir un presupuesto.', 'ok');
+        });
+        document.addEventListener('keydown', function (e) {
+            var en = document.activeElement, escribe = en && (/^(INPUT|TEXTAREA|SELECT)$/.test(en.tagName) || en.isContentEditable);
+            if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'H' || e.key === 'h') && !escribe && !document.querySelector('dialog[open]')) { e.preventDefault(); configuracion(); }
+        });
+        var btnCfg = $('anConfiguracionBoton');
+        if (btnCfg) btnCfg.addEventListener('click', configuracion);
+        AN.opcGenerales.configuracion = configuracion;
+    }
     if (!dlg) return;
     AN.ui.cerrables(dlg);
     var form = $('anOgForm'), estado = $('anOgEstado');

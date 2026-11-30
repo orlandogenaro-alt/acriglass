@@ -22,6 +22,20 @@ require_once __DIR__ . '/campos.php';
             <select id="anCatPptoOperacion" aria-label="Operación"><option value="multiplicar">×</option><option value="dividir">÷</option></select>
             <button type="button" class="an-btn an-mini an-primario" id="anCatPptoAplicar">Aplicar</button>
         </span>
+        <span class="an-menu-cont">
+            <button type="button" class="an-btn an-mini" id="anCatPptoAcciones" aria-haspopup="menu" aria-expanded="false" title="Acciones sobre los insumos marcados (también con clic derecho)">Acciones ▾</button>
+            <div class="an-menu an-menu-izq" id="anCatPptoAccionesMenu" role="menu" hidden>
+                <small class="an-ayuda" style="padding:4px 10px;display:block">Cambiar propiedades tipo</small>
+                <button type="button" role="menuitem" data-catppto-acc="base:">Cantidad × costo</button>
+                <button type="button" role="menuitem" data-catppto-acc="base:pct_mo">% de la mano de obra</button>
+                <button type="button" role="menuitem" data-catppto-acc="base:pct_mat">% de los materiales</button>
+                <div class="an-sep"></div>
+                <button type="button" role="menuitem" data-catppto-acc="asignar:familia">Asignar familia…</button>
+                <button type="button" role="menuitem" data-catppto-acc="quitar:familia">Quitar familia</button>
+                <button type="button" role="menuitem" data-catppto-acc="asignar:proveedor">Asignar proveedor…</button>
+                <button type="button" role="menuitem" data-catppto-acc="quitar:proveedor">Quitar proveedor</button>
+            </div>
+        </span>
         <button type="button" class="an-btn an-mini" id="anCatPptoMatriz" title="Envía los insumos marcados a la matriz que está abierta (quedan en edición para revisar y GUARDAR)"><?= anIcono('enviar') ?>Enviar a matriz activa</button>
         <button type="button" class="an-btn an-mini" id="anCatPptoDepurar" title="Quita los conceptos sin uso y los insumos sin participación">Depurar</button>
         <button type="button" class="an-btn an-mini" id="anCatPptoExcel"><?= anIcono('descargar') ?>Excel</button>

@@ -249,6 +249,71 @@ function acrineoInsumosFactor(array $ctx, array $claves, $factor, string $operac
     });
 }
 
+// Menú del Catálogo general › Asignar / Quitar familia o proveedor a los insumos marcados (como Neodata). Se guarda en
+// los datos del insumo DENTRO del presupuesto. $valor null = quitar. Regresa cuántos insumos cambiaron.
+function acrineoInsumosAsignar(array $ctx, array $claves, string $campo, ?string $valor, string $usuario): int
+{
+    acrineoOpcionesExigir();
+    if (!in_array($campo, ['familia', 'proveedor'], true)) throw new AcrineoError('Dato no válido.', 422);
+    $valor = $valor === null ? null : trim($valor);
+    if ($valor === '') $valor = null;
+    if ($valor !== null) {
+        [$tabla, $col, $nombre] = $campo === 'familia' ? ['acrineo_familias', 'familia', 'La familia'] : ['acrineo_proveedores', 'proveedor', 'El proveedor'];
+        if (bd_tiene_tabla('AW', $tabla) && !bd_valor('AW', "select 1 from $tabla where upper($col) = upper(?)", [$valor])) {
+            throw new AcrineoError("$nombre «{$valor}» no está en su catálogo (Catálogos generales).", 422);
+        }
+        $valor = mb_substr($valor, 0, 150);
+    }
+    $lista = acrineoInsumosPorClave($ctx);
+    $datos = acrineoInsumosDatos($ctx['id']);
+    $claves = array_values(array_filter(array_unique(array_map('strval', $claves)), fn($k) => isset($lista[$k])));
+    if (!$claves) throw new AcrineoError('Marca los insumos (casilla de la izquierda).', 422);
+    return acrineoTransaccion(function () use ($ctx, $claves, $campo, $valor, $lista, $datos, $usuario) {
+        foreach ($claves as $k) {
+            $d = $datos[$k]['datos'] ?? [];
+            if ($valor === null) unset($d[$campo]); else $d[$campo] = $valor;
+            acrineoInsumoDatosEscribir($ctx['id'], $k, $lista[$k]['tipo'], $d);
+        }
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [[($valor === null ? 'Quitó ' : 'Asignó ') . $campo . ' a ' . count($claves) . ' insumo(s)', null, $valor]]);
+        return count($claves);
+    });
+}
+
+// Menú del Catálogo general › Cambiar propiedades tipo: si el insumo es cantidad × costo, «% de la mano de obra» o
+// «% de los materiales» (en Neodata: el tipo 3 es matriz o porcentaje). Cambia TODOS sus renglones en las matrices del
+// presupuesto (la cantidad pasa a ser el %, o al revés) y recalcula. $base: '' | pct_mo | pct_mat
+function acrineoInsumosCambiarBase(array $ctx, array $claves, string $base, string $usuario): array
+{
+    if (!in_array($base, ['', 'pct_mo', 'pct_mat'], true)) throw new AcrineoError('Propiedad no válida.', 422);
+    $set = array_flip(array_map('strval', $claves));
+    if (!$set) throw new AcrineoError('Marca los insumos (casilla de la izquierda).', 422);
+    return acrineoTransaccion(function () use ($ctx, $set, $base, $usuario) {
+        $matrices = acrineoCalculoMatrices($ctx);
+        $hijos = [];
+        foreach ($matrices as $niveles) foreach ($niveles as $padre => $_) $hijos[$padre] = true;
+        $renglones = 0;
+        foreach ($matrices as &$niveles) {
+            foreach ($niveles as &$filas) {
+                foreach ($filas as &$f) {
+                    if (isset($hijos[$f['matriz_id']]) || !isset($set[acrineoClaveInsumo($f)]) || (string) $f['base'] === $base) continue;
+                    $f['base'] = $base ?: null;
+                    bd_ejecutar('AW', 'update acrineo_matriz set base = ? where matriz_id = ?', [$base ?: null, $f['matriz_id']]);
+                    $renglones++;
+                }
+                unset($f);
+            }
+            unset($filas);
+        }
+        unset($niveles);
+        if (!$renglones) throw new AcrineoError('Los insumos marcados ya tienen esa propiedad (o su costo sale de una submatriz).', 422);
+        $recalculados = acrineoRecalcularMatrices($ctx, $matrices);
+        acrineoActualizarTotales($ctx['id']);
+        $texto = ['' => 'cantidad × costo', 'pct_mo' => '% de la mano de obra', 'pct_mat' => '% de los materiales'][$base];
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [['Cambió propiedades tipo de ' . count($set) . ' insumo(s)', null, "$texto ($renglones renglón(es) de matriz)"]]);
+        return ['renglones' => $renglones, 'recalculados' => $recalculados];
+    });
+}
+
 // ---------- Depurar presupuesto ----------
 
 // Lo que se quitaría: conceptos que ninguna partida usa (con su matriz) y renglones de matriz con cantidad cero

@@ -175,6 +175,13 @@ try {
         case 'insumo_guardar':
             $extra['insumo'] = acrineoInsumoGuardar($ctx, $in, $usuario);
             break;
+        case 'insumos_asignar':
+            $extra['asignados'] = acrineoInsumosAsignar($ctx, is_array($in['claves'] ?? null) ? $in['claves'] : [], (string) ($in['campo'] ?? ''),
+                isset($in['valor']) ? (string) $in['valor'] : null, $usuario);
+            break;
+        case 'insumos_base':
+            $extra['base'] = acrineoInsumosCambiarBase($ctx, is_array($in['claves'] ?? null) ? $in['claves'] : [], (string) ($in['base'] ?? ''), $usuario);
+            break;
         case 'insumos_factor':
             $extra['factor'] = acrineoInsumosFactor($ctx, is_array($in['claves'] ?? null) ? $in['claves'] : [], $in['factor'] ?? null, (string) ($in['operacion'] ?? ''), $usuario);
             break;

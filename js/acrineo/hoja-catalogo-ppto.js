@@ -33,6 +33,8 @@
             { k: 'vida_piezas', t: 'Vida económica piezas (h)', f: 'num', edit: 'dato' }, { k: 'potencia', t: 'Potencia', f: 'texto', edit: 'dato' },
             { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }])
     };
+    // Familia y proveedor (menú Acciones › Asignar…) en todos los catálogos
+    Object.keys(COLUMNAS).forEach(function (t) { COLUMNAS[t] = COLUMNAS[t].concat([{ k: 'familia', t: 'Familia', dato: true }, { k: 'proveedor', t: 'Proveedor', dato: true }]); });
 
     var st = { tipo: 'general', ver: 'todos', datos: null, marcados: new Set(), vistos: [], q: '', guardando: false };
 
@@ -41,7 +43,7 @@
     function valor(c, f) {
         if (c.k === 'tipo') return f.clase === 'concepto' ? 'Concepto' : ((st.datos.tipos || {})[f.tipo] || f.tipo);
         if (c.k === 'p') return f.participa;
-        if (c.edit === 'dato') return f.datos ? f.datos[c.k] : null;
+        if (c.edit === 'dato' || c.dato) return f.datos ? f.datos[c.k] : null;
         if (c.k === 'fasar') return f.fasar_efectivo;
         return f[c.k];
     }
@@ -240,6 +242,53 @@
         if (!n) { estado('Abre primero la matriz de un concepto (doble clic en el concepto o su botón P.U.); el catálogo envía a la matriz activa.', 'error'); return; }
         st.marcados.clear();
         dlg.close();
+    });
+    // ---------- Menú Acciones (y clic derecho): Cambiar propiedades tipo, Asignar / Quitar familia o proveedor ----------
+    var btnAcc = $('anCatPptoAcciones'), menuAcc = $('anCatPptoAccionesMenu');
+    function menuAcciones(abierto) {
+        menuAcc.hidden = !abierto;
+        btnAcc.setAttribute('aria-expanded', String(abierto));
+        if (abierto) menuAcc.querySelectorAll('[data-catppto-acc]').forEach(function (b) { b.disabled = !H.puede || !st.marcados.size; });
+    }
+    btnAcc.addEventListener('click', function (e) { e.stopPropagation(); menuAcciones(menuAcc.hidden); });
+    dlg.addEventListener('click', function (e) { if (!menuAcc.hidden && !e.target.closest('#anCatPptoAccionesMenu')) menuAcciones(false); });
+    $('anCatPptoTabla').addEventListener('contextmenu', function (e) {
+        var tr = e.target.closest('tr[data-i]');
+        if (!tr || e.target.closest('input')) return;
+        var f = st.vistos[+tr.dataset.i];
+        if (!f || f.clase === 'concepto') return;
+        e.preventDefault();
+        if (!st.marcados.has(f.clave)) { st.marcados.add(f.clave); pintar(); }
+        menuAcciones(true);
+    });
+    menuAcc.addEventListener('click', async function (e) {
+        var b = e.target.closest('[data-catppto-acc]');
+        if (!b || b.disabled) return;
+        menuAcciones(false);
+        var partes = b.dataset.catpptoAcc.split(':'), accion = partes[0], que = partes[1];
+        var claves = Array.from(st.marcados), cuerpo;
+        if (!claves.length) { estado('Marca los insumos (casilla de la izquierda).', 'error'); return; }
+        if (accion === 'base') {
+            var nombres = { '': 'cantidad × costo', pct_mo: '% de la mano de obra', pct_mat: '% de los materiales' };
+            if (!(await AN.ui.confirmar({ titulo: 'Cambiar propiedades tipo', mensaje: '¿Calcular ' + claves.length + ' insumo(s) como «' + nombres[que] + '» en TODAS las matrices del presupuesto? '
+                + (que ? 'Su cantidad pasa a ser el porcentaje.' : 'Su cantidad deja de ser porcentaje y se multiplica por el costo.') + ' Se recalcula el presupuesto.', aceptar: 'Cambiar' }))) return;
+            cuerpo = { accion: 'insumos_base', claves: claves, base: que };
+        } else if (accion === 'asignar') {
+            var elegido = await AN.buscador.abrir(que === 'familia' ? 'familias' : 'proveedores');
+            if (!elegido) return;
+            cuerpo = { accion: 'insumos_asignar', claves: claves, campo: que, valor: elegido.nombre };
+        } else {
+            cuerpo = { accion: 'insumos_asignar', claves: claves, campo: que, valor: null };
+        }
+        cuerpo.partida_id = H.sel || 0;
+        estado('Guardando…', 'info');
+        try {
+            var r = await AN.api.post(H.url(), cuerpo);
+            H.aplicar(r);
+            await cargar();
+            estado(accion === 'base' ? r.base.renglones + ' renglón(es) de matriz cambiados; ' + r.base.recalculados + ' concepto(s) cambiaron de costo.'
+                : (accion === 'asignar' ? 'Se asignó ' : 'Se quitó ') + 'el ' + que + ' a ' + r.asignados + ' insumo(s).', 'ok');
+        } catch (err) { estado(err.message, 'error'); }
     });
     $('anCatPptoAplicar').addEventListener('click', aplicarFactor);
     $('anCatPptoExcel').addEventListener('click', exportar);

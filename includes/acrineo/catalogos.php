@@ -19,6 +19,11 @@ const ACRINEO_CATALOGOS = [
                      'extra' => null, 'extra_titulo' => '', 'activos' => "coalesce(estatus, 'A') = 'A'"],
     'regiones'   => ['titulo' => 'Regiones', 'tabla' => 'zonas_clientes', 'id' => 'zona_cliente_id', 'nombre' => 'nombre',
                      'extra' => null, 'extra_titulo' => '', 'activos' => ''],
+    // Asignar familia / proveedor a insumos (Catálogo general del presupuesto); catálogos de la migración 035
+    'familias'   => ['titulo' => 'Familias', 'tabla' => 'acrineo_familias', 'id' => 'familia_id', 'nombre' => 'familia',
+                     'extra' => 'descripcion', 'extra_titulo' => 'Descripción', 'activos' => ''],
+    'proveedores' => ['titulo' => 'Proveedores', 'tabla' => 'acrineo_proveedores', 'id' => 'proveedor_id', 'nombre' => 'proveedor',
+                     'extra' => 'razon_social', 'extra_titulo' => 'Razón social', 'activos' => ''],
     // Para elegir el presupuesto «maestro» de la hoja (copiar sus conceptos con su matriz)
     'presupuestos' => ['titulo' => 'Presupuesto maestro', 'tabla' => 'acrineo_presupuestos', 'id' => 'presupuesto_id',
                      'nombre' => "codigo || ' · ' || nombre", 'extra' => 'propietario', 'extra_titulo' => 'Propietario',

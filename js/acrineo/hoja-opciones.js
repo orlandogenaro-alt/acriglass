@@ -12,6 +12,7 @@
     var ACCIONES = {
         completo: function () { if (AN.hojaCompleto) AN.hojaCompleto.abrir(); },
         busqueda: function () { if (AN.busquedaGeneral) AN.busquedaGeneral.abrir(); },
+        unir: function () { if (AN.hojaProcesos) AN.hojaProcesos.recibir(); },
         opc_generales: function () { if (AN.opcGenerales) AN.opcGenerales.abrir(); },
         calculo: function () { var b = $('anCalculoBoton'); if (b) b.click(); },
         detalle: function () { var b = $('anHojaDetalle'); if (b) b.click(); },

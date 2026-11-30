@@ -83,6 +83,7 @@
                 + '<button type="button" class="an-btn an-mini an-texto" data-quitar-archivo="' + i + '" title="Quitar" aria-label="Quitar ' + esc(f.name) + '">×</button></li>';
         }).join('');
         $('anRecibirAceptar').disabled = !recibidos.length || recibiendo;
+        $('anRecibirUnir').disabled = recibidos.length < 2 || recibidos.length > 6 || recibiendo;
     }
     function agregarRecibidos(files) {
         var malos = [];
@@ -150,7 +151,62 @@
         }
     }
 
+    // «Unir archivo intercambio» (como Neodata): de 2 a 6 archivos en UN presupuesto nuevo. Cada archivo queda como una
+    // partida raíz (WBS 1, 2, 3…) con su árbol debajo; el catálogo se junta por código (manda el primero que lo trae) y la
+    // matriz de cada código se toma del primer archivo que la tiene (para no duplicar renglones).
+    function unirDatos(lista) {
+        var base = lista[0], cat = {}, matDe = {}, partidas = [], conceptos = [], matrices = [], nombres = [];
+        lista.forEach(function (d, k) {
+            var raiz = String(k + 1);
+            nombres.push(d.nombre);
+            partidas.push({ padre_wbs: '', wbs: raiz, codigo: String(d.nombre || ('ARCHIVO ' + raiz)).slice(0, 30), renglon: k + 1,
+                            descripcion: String(d.descripcion || d.nombre || '').slice(0, 40), descripcion_larga: d.descripcion || d.nombre || '' });
+            (d.partidas || []).forEach(function (p) {
+                partidas.push(Object.assign({}, p, { wbs: raiz + '.' + (p.wbs || p.codigo), padre_wbs: p.padre_wbs ? raiz + '.' + p.padre_wbs : raiz }));
+            });
+            (d.conceptos || []).forEach(function (c) { conceptos.push(Object.assign({}, c, { wbs: c.wbs ? raiz + '.' + c.wbs : raiz })); });
+            (d.catalogo || []).forEach(function (c) { var key = String(c.codigo).toUpperCase(); if (!cat[key]) cat[key] = c; });
+            var propias = {};
+            (d.matrices || []).forEach(function (m) { var key = String(m.m).toUpperCase(); if (matDe[key] === undefined) propias[key] = true; });
+            (d.matrices || []).forEach(function (m) { var key = String(m.m).toUpperCase(); if (propias[key]) matrices.push(m); });
+            Object.keys(propias).forEach(function (key) { matDe[key] = k; });
+        });
+        var hoy = new Date();
+        return Object.assign({}, base, {
+            archivo: lista.map(function (d) { return d.archivo; }).join(' + '),
+            nombre: 'UNION-' + hoy.getFullYear() + String(hoy.getMonth() + 1).padStart(2, '0') + String(hoy.getDate()).padStart(2, '0'),
+            obra: 'UnionPresupuesto',
+            descripcion: 'Unión de ' + nombres.join(', '),
+            catalogo: Object.keys(cat).map(function (k) { return cat[k]; }), partidas: partidas, conceptos: conceptos, matrices: matrices,
+            version_fecha: null
+        });
+    }
+    async function unirArchivos() {
+        if (recibiendo || recibidos.length < 2 || recibidos.length > 6) return;
+        recibiendo = true;
+        pintarRecibidos();
+        try {
+            var lista = [];
+            for (var i = 0; i < recibidos.length; i++) {
+                estadoR('Leyendo ' + recibidos[i].name + ' (' + (i + 1) + ' de ' + recibidos.length + ')…', 'info');
+                lista.push(await AN.neodataArchivo.datosObra(recibidos[i]));
+            }
+            estadoR('Uniendo ' + lista.length + ' archivos y creando el presupuesto…', 'info');
+            var r = await AN.api.post(AN.api.url(AN.api.PRESUPUESTOS, { recurso: 'neodata' }), unirDatos(lista));
+            recibiendo = false;
+            recibidos = [];
+            dlgR.close();
+            if (await AN.ui.confirmar({ titulo: 'Archivos unidos', mensaje: 'Se creó el presupuesto ' + r.importado.codigo + ' con ' + lista.length + ' archivos (cada uno es una partida raíz). ¿Abrirlo ahora?',
+                aceptar: 'Abrir ' + r.importado.codigo, cancelar: 'Quedarme aquí' })) location.href = 'acrineo-hoja.php?id=' + r.importado.id;
+        } catch (err) {
+            recibiendo = false;
+            pintarRecibidos();
+            estadoR(err.message || 'No se pudieron unir los archivos.', 'error');
+        }
+    }
+
     if (dlgR) {
+        $('anRecibirUnir').addEventListener('click', unirArchivos);
         $('anRecibirArchivo').addEventListener('change', function () { agregarRecibidos(this.files); this.value = ''; });
         $('anRecibirBuscar').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('anRecibirArchivo').click(); } });
         var zonaR = $('anRecibirZona');

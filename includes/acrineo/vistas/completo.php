@@ -63,6 +63,7 @@ require_once __DIR__ . '/campos.php';
         <h3><span class="an-op-ico"><?= anIcono('buscar') ?></span>Consultas</h3>
         <button type="button" data-opcion="completo"><span class="an-op-ico"><?= anIcono('cuadricula') ?></span><span>Presupuesto completo (F4)<small>Consultas</small></span></button>
         <button type="button" data-opcion="opc_generales"><span class="an-op-ico"><?= anIcono('config') ?></span><span>Opciones generales (F11)<small>Herramientas · de toda la organización</small></span></button>
+        <button type="button" data-opcion="unir"><span class="an-op-ico"><?= anIcono('subir') ?></span><span>Unir archivo intercambio<small>Herramientas · de 2 a 6 archivos de Neodata en un presupuesto</small></span></button>
         <button type="button" data-opcion="busqueda"><span class="an-op-ico"><?= anIcono('buscar') ?></span><span>Búsqueda general (F8)<small>Consultas · en todos los presupuestos</small></span></button>
         <h3><span class="an-op-ico"><?= anIcono('refrescar') ?></span>Procesos</h3>
         <button type="button" data-opcion="actualizar"><span class="an-op-ico"><?= anIcono('refrescar') ?></span><span>Actualizar costos y matrices (Ctrl + Shift + U)<small>Procesos</small></span></button>

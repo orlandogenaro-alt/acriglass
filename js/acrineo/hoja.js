@@ -87,10 +87,15 @@
     }
 
     // Desglose al pasar el mouse (o con el foco) sobre «Pre … / … Par … / …»: solo lo que trae la hoja (costo, sobrecosto
-    // y precio) del presupuesto y de la partida. No se calcula IVA: las cifras de la hoja van sin IVA.
+    // y precio) del presupuesto y de la partida, y debajo el IVA (el % de Detalle › Cálculo) y el total con IVA, como en el reporte.
     function desglose(p) {
         var d = AN.ui.dinero, pct = Number(H.ctx.sobrecosto_pct) || 0;
-        var col = function (costo, venta) { costo = Number(costo) || 0; venta = Number(venta) || 0; return [costo, venta - costo, venta]; };
+        var iva = H.ctx.iva == null ? 16 : Number(H.ctx.iva);
+        var col = function (costo, venta) {
+            costo = Number(costo) || 0; venta = Number(venta) || 0;
+            var i = Math.round(venta * iva) / 100;
+            return [costo, venta - costo, venta, i, Math.round((venta + i) * 100) / 100];
+        };
         var pre = col(H.ctx.costo_directo, H.ctx.precio_venta), par = p ? col(p.costo, p.venta) : null;
         var fila = function (t, i, clase) {
             return '<tr' + (clase ? ' class="' + clase + '"' : '') + '><th>' + t + '</th><td>' + d(pre[i]) + '</td>' + (par ? '<td>' + d(par[i]) + '</td>' : '') + '</tr>';
@@ -100,7 +105,9 @@
             + fila('Costo directo', 0)
             + fila('Sobrecosto ' + esc(String(pct)) + ' %', 1)
             + fila('Precio de venta', 2, 'an-desg-fuerte')
-            + '</table><small>Costo = cantidad × costo de los conceptos (lo importado). Precio = costo + % Sobrecosto. <b>Sin IVA</b>: la hoja no suma IVA.</small></span>';
+            + fila('IVA ' + esc(String(iva)) + ' %', 3)
+            + fila('Total con IVA', 4, 'an-desg-fuerte')
+            + '</table><small>Costo = cantidad × costo de los conceptos. Precio = costo + % Sobrecosto (sin IVA). El IVA es el % de Detalle › Cálculo, igual que en el reporte.</small></span>';
     }
 
     // ---------- Árbol ----------

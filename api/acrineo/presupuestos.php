@@ -180,7 +180,8 @@ try {
             if ($metodo === 'GET') {
                 if (isset($_GET['q'])) {
                     @set_time_limit(60);
-                    responder(['ok' => true, 'filas' => acrineoLigadosBuscar($id, (string) $_GET['q'])]);
+                    $filasLg = acrineoLigadosBuscar($id, (string) $_GET['q']);
+                    responder(['ok' => true, 'filas' => $filasLg, 'aviso' => $GLOBALS['easyglassAvisoCompras'] ?? null]);
                 }
                 if (!empty($_GET['precargar'])) {   // al abrir la ventana: deja listo el índice de facturas de Microsip
                     require_once __DIR__ . '/../../includes/folios-easyglass.php';

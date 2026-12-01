@@ -15,7 +15,7 @@
     var url = function (p) { return AN.api.url(URL, Object.assign({ id: H.id, recurso: 'ligados' }, p || {})); };
     var resultados = [];
     var busqueda = null;
-    var CLASE = { 'Factura Microsip': 'fac', 'Pedido Microsip': 'ped', 'Easy-Glass': 'eg' };
+    var CLASE = { 'Factura Microsip': 'fac', 'Pedido Microsip': 'ped', 'Easy-Glass': 'eg', 'Compra Microsip': 'com' };
 
     function estado(t, tipo) { var e = $('anLgEstado'); e.textContent = t || ''; e.className = 'an-estado' + (tipo ? ' ' + tipo : ''); }
     function origen(o) { return '<span class="an-lg-origen ' + (CLASE[o] || '') + '">' + esc(o) + '</span>'; }
@@ -29,7 +29,8 @@
             ['Facturado', dinero(r.facturado), 'sin IVA · ' + r.avance_pct.toFixed(1) + ' % del precio', 'fac'],
             [dif >= 0 ? 'Por facturar' : 'Facturado de más', dinero(Math.abs(dif)), 'sin IVA', dif >= 0 ? '' : 'mas'],
             ['Pedidos Microsip', dinero(r.pedidos), '', 'ped'],
-            ['Presupuestos Easy-Glass', dinero(r.easyglass), '', 'eg']
+            ['Presupuestos Easy-Glass', dinero(r.easyglass), '', 'eg'],
+            ['Comprado (Microsip)', dinero(r.comprado || 0), r.costo_directo ? ((r.comprado || 0) / r.costo_directo * 100).toFixed(1) + ' % del costo directo' : 'compras a proveedores', 'com']
         ].map(function (c) {
             return '<div class="an-lg-dato ' + (c[3] || '') + '"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b>' + (c[2] ? '<small>' + esc(c[2]) + '</small>' : '') + '</div>';
         }).join('');
@@ -57,7 +58,7 @@
 
     function pintarResultados() {
         var tb = $('anLgResultados');
-        if (!resultados.length) { tb.innerHTML = '<tr class="an-vacio"><td colspan="8">Sin coincidencias en Microsip ni en Easy-Glass.</td></tr>'; return; }
+        if (!resultados.length) { tb.innerHTML = '<tr class="an-vacio"><td colspan="8">Sin coincidencias en Microsip (facturas, pedidos y compras) ni en Easy-Glass.</td></tr>'; return; }
         tb.innerHTML = resultados.map(function (f, i) {
             var boton = f.ligado ? '<span class="an-lg-ya">Ligado</span>'
                 : puede ? '<button type="button" class="an-btn an-primario an-mini" data-ligar="' + i + '">Ligar</button>' : '';
@@ -78,7 +79,7 @@
             var r = await AN.api.get(url({ q: q }), { signal: busqueda.signal });
             resultados = r.filas;
             pintarResultados();
-            estado('');
+            estado(r.aviso || '', r.aviso ? 'error' : '');
         } catch (e) { if (e.name !== 'AbortError') estado(e.message, 'error'); }
     }, 350);
 

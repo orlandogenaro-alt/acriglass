@@ -993,6 +993,8 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-lg-origen.fac { color: var(--verde); }
 .an-lg-origen.ped { color: var(--azul); }
 .an-lg-origen.eg { color: var(--ambar); background: var(--ambar-suave); }
+.an-lg-origen.com { color: #c084fc; }
+.an-lg-dato.com b { color: #c084fc; }
 .an-lg-tambien { display: block; font-size: 11px; color: var(--ambar); font-weight: 600; }
 .an-lg-ya { font-size: 12px; font-weight: 700; color: var(--verde); }
 .an-lg-exacto td { background: var(--fila-hover); }

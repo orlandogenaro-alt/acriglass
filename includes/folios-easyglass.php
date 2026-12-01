@@ -56,7 +56,7 @@ function facturasMicrosipDescargar(): array
 // Folios que coinciden con lo escrito (folio con o sin ceros, cliente o descripción), hasta 20, el exacto primero.
 // Cada fila: folio, valor, origen (Factura Microsip | Pedido Microsip | Easy-Glass), clave?, cliente, detalle, fecha,
 // total, moneda, estatus, exacto. Lanza RuntimeException si Easy-Glass no responde.
-function easyglassBuscarFolios(string $q): array
+function easyglassBuscarFolios(string $q, bool $conCompras = false): array
 {
     $q = mb_strtoupper(trim($q));
     if (mb_strlen($q) < 2) return [];
@@ -72,6 +72,9 @@ function easyglassBuscarFolios(string $q): array
         'pedidos'      => '/microsip-pedidos?limite=10&desde=' . $desde . '&q=' . rawurlencode(ctype_digit($q) ? $num : $q),
         'presupuestos' => '/presupuestos?limite=10&desde=' . $desde . '&q=' . rawurlencode($num !== '' ? $num : $q),
     ];
+    // Compras de Microsip (solo «Facturas y Easy-Glass» de ACRINEO): por folio, proveedor o factura del proveedor
+    if ($conCompras) $rutas['compras'] = '/microsip-compras?limite=10&desde=' . $desde . '&q=' . rawurlencode(ctype_digit($q) ? $num : $q);
+    if ($conCompras && $num !== '') $rutas['compra_folio'] = '/microsip-compras?folio=' . $num;
     if ($num !== '') {
         $rutas['pedido_folio']      = '/microsip-pedidos?folio=' . $num;
         $rutas['presupuesto_folio'] = '/presupuestos?folio=' . $num;
@@ -100,6 +103,28 @@ function easyglassBuscarFolios(string $q): array
         throw new RuntimeException('No se pudo consultar la API de Easy-Glass: ' . ($r['pedidos']['error'] ?: 'sin respuesta'));
     }
     $filas = [];
+    // Compras de Microsip: el proveedor va en «cliente»; total sin IVA si la API lo trae así
+    if ($conCompras) {
+        $lista = function ($d) { $d = $d['datos']['datos'] ?? []; return is_array($d) && isset($d['folio']) ? [$d] : (array) $d; };
+        $listaCompras = array_merge($lista($r['compra_folio'] ?? []), $lista($r['compras'] ?? []));
+        // Si la API no contesta compras (ruta o permiso), se avisa en la ventana
+        $GLOBALS['easyglassAvisoCompras'] = empty($r['compras']['ok']) ? 'Compras de Microsip: ' . ($r['compras']['error'] ?: 'sin respuesta') . (($r['compras']['codigo'] ?? 0) ? " (HTTP {$r['compras']['codigo']})" : '') : null;
+        foreach ($listaCompras as $c) {
+            if (!is_array($c) || ($c['folio'] ?? '') === '') continue;
+            $fac = (string) ($c['factura'] ?? $c['folio_proveedor'] ?? $c['factura_proveedor'] ?? '');
+            $desc = trim(preg_replace('/\s+/', ' ', (string) ($c['descripcion'] ?? '')));
+            $k = 'C:' . $c['folio'];
+            if (isset($filas[$k])) continue;
+            $filas[$k] = [
+                'folio' => (string) $c['folio'], 'valor' => (string) $c['folio'], 'origen' => 'Compra Microsip',
+                'cliente' => (string) ($c['nombre_proveedor'] ?? $c['proveedor'] ?? $c['nom_proveedor'] ?? ''),
+                'detalle' => trim(($fac !== '' ? 'Factura ' . $fac : '') . ($fac !== '' && $desc !== '' ? ' · ' : '') . $desc),
+                'fecha' => (string) ($c['fecha'] ?? ''),
+                'total' => (float) ($c['importe_total'] ?? $c['total_docto'] ?? $c['importe_neto'] ?? $c['total'] ?? 0),
+                'moneda' => (string) ($c['moneda'] ?? ''), 'estatus' => (string) ($c['estatus'] ?? ''),
+            ];
+        }
+    }
     // Facturas: por folio (con o sin ceros), cliente o descripción
     $deFacturas = [];
     foreach ($facturas ?? [] as $f) {

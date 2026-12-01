@@ -4,7 +4,8 @@
 // se guarda una copia de sus datos. Ventana: includes/acrineo/vistas/ligados.php · js/acrineo/hoja-ligados.js
 require_once __DIR__ . '/historial.php';
 
-const ACRINEO_LIGADOS_ORIGENES = ['Factura Microsip', 'Pedido Microsip', 'Easy-Glass'];
+// Las compras de Microsip (migración 043) cuentan como «Comprado» (costo real), no como facturado
+const ACRINEO_LIGADOS_ORIGENES = ['Factura Microsip', 'Pedido Microsip', 'Easy-Glass', 'Compra Microsip'];
 const ACRINEO_IVA = 16.0;
 
 function acrineoLigadosDisponible(): bool
@@ -34,7 +35,7 @@ function acrineoLigadosListar(int $presupuestoId): array
                       where x.presupuesto_id <> l.presupuesto_id and x.origen = l.origen and upper(x.folio) = upper(l.folio)) as tambien_en
                from acrineo_presupuesto_ligados l
               where l.presupuesto_id = ?
-              order by case l.origen when 'Factura Microsip' then 0 when 'Pedido Microsip' then 1 else 2 end, l.fecha desc nulls last, l.folio", [$presupuestoId]);
+              order by case l.origen when 'Factura Microsip' then 0 when 'Pedido Microsip' then 1 when 'Compra Microsip' then 2 else 3 end, l.fecha desc nulls last, l.folio", [$presupuestoId]);
     }
     $suma = fn(string $origen) => round(array_sum(array_map(fn($f) => $f['origen'] === $origen ? (float) $f['total'] : 0, $filas)), 2);
     $precio = (float) $p['precio_venta'];
@@ -46,6 +47,7 @@ function acrineoLigadosListar(int $presupuestoId): array
         'resumen' => [
             'precio_venta' => $precio, 'iva_pct' => ACRINEO_IVA, 'precio_con_iva' => $conIva,
             'facturado' => $facturado, 'pedidos' => $suma('Pedido Microsip'), 'easyglass' => $suma('Easy-Glass'),
+            'comprado' => $suma('Compra Microsip'), 'costo_directo' => (float) $p['costo_directo'],
             // Las facturas de Microsip se ligan con su importe sin IVA: se comparan contra el precio sin IVA
             'por_facturar' => round($precio - $facturado, 2),
             'avance_pct' => $precio > 0 ? round($facturado / $precio * 100, 2) : 0,
@@ -92,7 +94,7 @@ function acrineoLigadosBuscar(int $presupuestoId, string $q): array
 {
     require_once __DIR__ . '/../folios-easyglass.php';
     try {
-        $filas = easyglassBuscarFolios($q);
+        $filas = easyglassBuscarFolios($q, true);
     } catch (RuntimeException $e) {
         throw new AcrineoError($e->getMessage(), 502);
     }

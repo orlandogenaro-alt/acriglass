@@ -215,4 +215,27 @@ s.text(340, 284, 'Al imprimir:  Subtotal $ 1,810,344.83  +  IVA 16 % $ 289,655.1
 s.btn(740, 308, 'Ajustar', AZ, '#fff', 70); s.btn(816, 308, 'Cancelar', B, TX, 74)
 s.num(18, 124, 1); s.num(432, 160, 2); s.num(330, 200, 3); s.num(736, 306, 4); s.num(630, 20, 5)
 s.save('ajustar-total.svg')
+# ---------------------------------------------------------------- Facturas, compras y Easy-Glass
+s = S(920, 380)
+s.rect(10, 10, 900, 34, '#1e3a8a', rx=8); s.text(26, 32, '🔗  Facturas y Easy-Glass del presupuesto', '#fff', 14, True)
+datos = [('Precio de venta', '$ 1,810,344.83', 'sin IVA', TX), ('Precio con IVA', '$ 2,100,000.00', '16 %', TX),
+         ('Facturado', '$ 0.00', 'sin IVA · 0.0 %', '#86efac'), ('Por facturar', '$ 1,810,344.83', 'sin IVA', TX),
+         ('Comprado (Microsip)', '$ 390.54', '0.0 % del costo directo', '#c084fc')]
+for i, (t, v, sub, c) in enumerate(datos):
+    x = 20 + i * 178
+    s.panel(x, 54, 170, 62); s.text(x + 10, 72, t, SU, 11); s.text(x + 10, 92, v, c, 14, True); s.text(x + 10, 108, sub, SU, 10)
+s.text(20, 138, 'Ligados a este presupuesto', '#e6ebf3', 12, True)
+s.panel(20, 146, 880, 52)
+s.table(30, 164, [('Origen', 130, 'l'), ('Folio', 90, 'l'), ('Fecha', 90, 'l'), ('Cliente / proveedor', 230, 'l'), ('Detalle', 130, 'l'), ('Total', 110, 'r')],
+        [['Compra Microsip', 'A8173', '09/03/2026', 'ROTO FRANK MEXICO S.A DE C.V', 'Factura 23940', '$ 390.54']])
+s.text(20, 222, 'Ligar una factura o folio', '#e6ebf3', 12, True)
+s.search(20, 230, 300, 'A8173')
+s.panel(20, 258, 880, 112)
+s.table(30, 276, [('Origen', 130, 'l'), ('Folio', 90, 'l'), ('Fecha', 90, 'l'), ('Cliente / proveedor', 230, 'l'), ('Detalle', 130, 'l'), ('Total', 110, 'r')],
+        [['Compra Microsip', 'A8173', '09/03/2026', 'ROTO FRANK MEXICO S.A DE C.V', 'Factura 23940', '$ 390.54'],
+         ['Easy-Glass', 'EG0008173', '23/02/2026', 'AMM GLASS', '8173', '$ 3,261.62']])
+s.p.append('<rect x="28" y="285" width="104" height="17" rx="8" fill="none" stroke="#c084fc"/>')
+s.btn(830, 280, 'Ligado', B, SU, 60); s.btn(830, 302, 'Ligar', AZ, '#fff', 60)
+s.num(14, 60, 1); s.num(14, 152, 2); s.num(330, 240, 3); s.num(822, 312, 4)
+s.save('facturas-compras.svg')
 print('listo')

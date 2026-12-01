@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-01',
+        'cambios' => [
+            ['nuevo', 'ACRINEO: Quitar IVA incluido en los costos', 'Para presupuestos capturados o copiados de un PDF con precios que YA traían el IVA (como ACN-000146): en el menú de partidas (⋮ del árbol o clic derecho) «Quitar IVA incluido en los costos» divide entre 1 + % IVA (el de Datos de cálculo, 16 % por omisión) el costo y el precio fijo de todos los conceptos sin matriz del presupuesto. El IVA ya no va dentro del precio: el reporte lo suma una sola vez en su renglón «IVA». Antes muestra el total actual y cómo queda; los conceptos con matriz no se tocan (su costo sale de sus insumos) y se avisa cuáles son. Queda en la bitácora para no aplicarlo dos veces.'],
+        ],
+    ],
+    [
         'fecha' => '2026-11-30',
         'cambios' => [
             ['nuevo', 'ACRINEO: Configuración (Shift+H) y Ctrl+Shift+P', 'Como en Neodata: Shift+H (fuera de un campo de captura), el botón «Configuración» del Catálogo de presupuestos u Opciones del presupuesto abren la Configuración de cada usuario: tema Claro, Oscuro o Automático y «Mostrar Exp. Ins. acoplada por default» (la explosión de insumos de abajo se muestra o no al abrir un presupuesto). El idioma es solo español. Imprimir reportes también abre con Ctrl+Shift+P, además de Ctrl+P.'],

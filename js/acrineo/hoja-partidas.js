@@ -228,6 +228,27 @@
     });
     dlgE.querySelectorAll('[data-ex-cerrar]').forEach(function (x) { x.addEventListener('click', function () { dlgE.close(); }); });
 
+    // ---------- Quitar IVA incluido: los costos se capturaron/importaron con IVA; se divide entre (1 + IVA) y el IVA
+    // se suma una sola vez en el renglón «IVA» de los reportes ----------
+    async function quitarIva() {
+        if (!sinPendientes()) return;
+        var iva = 16;
+        try { iva = (await AN.api.get(H.url({ recurso: 'iva' }))).iva || 16; } catch (e) { /* 16 */ }
+        var total = Number(H.ctx && H.ctx.precio_venta) || 0, f = 1 + iva / 100;
+        var sin = Math.round(total / f * 100) / 100;
+        if (!(await AN.ui.confirmar({ titulo: 'Quitar IVA incluido',
+            mensaje: 'Úsalo solo si los costos de este presupuesto YA traen el IVA (por ejemplo, copiados de un PDF con IVA).\n\n'
+                + 'Se dividirá entre ' + f + ' el costo y el precio fijo de TODOS los conceptos sin matriz.\n'
+                + 'Total actual: ' + AN.ui.dinero(total) + '\nQueda aprox.: ' + AN.ui.dinero(sin) + ' + IVA ' + iva + ' % ' + AN.ui.dinero(total - sin)
+                + ' (el IVA aparece en su renglón del reporte).\n\nNo lo apliques dos veces: queda en la bitácora.',
+            aceptar: 'Quitar IVA', peligro: true }))) return;
+        try {
+            var r = (await H.post({ accion: 'quitar_iva', iva: iva })).quitar_iva;
+            AN.ui.aviso('IVA quitado de ' + r.cambiados + ' concepto' + (r.cambiados === 1 ? '' : 's')
+                + (r.omitidos.length ? '. Sin cambiar (tienen matriz): ' + r.omitidos.slice(0, 8).join(', ') + (r.omitidos.length > 8 ? '…' : '') : '') + '.', 'ok', 8000);
+        } catch (e) { AN.ui.aviso(e.message, 'error'); }
+    }
+
     // ---------- Menús ----------
     function menu() {
         var p = H.partida(), ed = !!H.edicion, puede = H.puede;
@@ -248,6 +269,7 @@
         op.push({ texto: 'Actualizar', accion: function () { H.recargar().catch(function (e) { AN.ui.aviso(e.message, 'error'); }); } });
         if (puede) {
             op.push({ texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
+                { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
                 { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
                 null,
                 { texto: "Duplicar 'n' veces la partida " + (p ? nombre(p) : ''), accion: duplicarN, desactivado: ed || !p });
@@ -268,7 +290,8 @@
             { texto: "Duplicar 'n' veces", accion: duplicarN, desactivado: ed || !p },
             { texto: 'Regenerar WBS', accion: regenerarWbs, desactivado: ed || !H.partidas.length },
             { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
-            { texto: 'Aplicar expresión', accion: expresion, desactivado: ed }
+            { texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
+            { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length }
         ];
     }
 

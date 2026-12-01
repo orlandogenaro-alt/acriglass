@@ -580,6 +580,44 @@ function acrineoAplicarExpresion(array $ctx, ?int $partidaId, string $operacion,
     });
 }
 
+// IVA del presupuesto (Datos de cálculo); 16 si no se ha capturado
+function acrineoIvaPresupuesto(int $id): float
+{
+    $v = bd_valor('AW', 'select iva from acrineo_presupuesto_calculo where presupuesto_id = ?', [$id]);
+    return $v === null || $v === false ? 16.0 : (float) $v;
+}
+
+// Quitar IVA incluido: para presupuestos capturados (o importados) con precios que YA traían el IVA. Divide entre
+// (1 + IVA/100) el costo directo de cada concepto sin matriz y el precio fijo (P.A.) de todo el catálogo del presupuesto;
+// el IVA se vuelve a sumar una sola vez en el renglón «IVA» de los reportes. Los conceptos con matriz no se tocan (su
+// costo sale de sus insumos) y se regresan como omitidos. Si el % IVA de Datos de cálculo es 0, se deja el usado.
+function acrineoQuitarIva(array $ctx, $pct, string $usuario): array
+{
+    $v = trim(str_replace([',', '%'], '', (string) ($pct ?? '')));
+    if (!is_numeric($v) || (float) $v <= 0 || (float) $v > 100) throw new AcrineoError('Revisa el % de IVA.', 422, ['iva' => 'Un número mayor que 0 y hasta 100.']);
+    $iva = round((float) $v, 2);
+    $factor = 1 + $iva / 100;
+    $filas = bd_filas('AW', 'select concepto_id, codigo, costo, costo_origen, precio_fijo from acrineo_conceptos where presupuesto_id = ?', [$ctx['id']]);
+    return acrineoTransaccion(function () use ($ctx, $filas, $iva, $factor, $usuario) {
+        $n = 0;
+        $omitidos = [];
+        foreach ($filas as $f) {
+            $matriz = $f['costo_origen'] === 'matriz';
+            $costo = $matriz ? (float) $f['costo'] : round((float) $f['costo'] / $factor, $ctx['dec_costos']);
+            $fijo = $f['precio_fijo'] === null ? null : round((float) $f['precio_fijo'] / $factor, $ctx['dec_costos']);
+            if ($matriz && $fijo === null) { $omitidos[] = $f['codigo']; continue; }
+            bd_ejecutar('AW', 'update acrineo_conceptos set costo = ?, precio_fijo = ?, updated_at = now() where concepto_id = ?', [$costo, $fijo, (int) $f['concepto_id']]);
+            $n++;
+        }
+        $k = bd_valor('AW', 'select iva from acrineo_presupuesto_calculo where presupuesto_id = ?', [$ctx['id']]);
+        if ($k !== null && $k !== false && (float) $k == 0.0) bd_ejecutar('AW', 'update acrineo_presupuesto_calculo set iva = ? where presupuesto_id = ?', [$iva, $ctx['id']]);
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [['Quitó el IVA incluido en los costos de todo el presupuesto', null,
+            "costo ÷ $factor ($n concepto(s)" . ($omitidos ? '; sin cambiar los de matriz: ' . implode(', ', array_slice($omitidos, 0, 20)) : '') . ')']]);
+        acrineoActualizarTotales($ctx['id']);
+        return ['cambiados' => $n, 'omitidos' => $omitidos, 'iva' => $iva];
+    });
+}
+
 // ---------- Conceptos de una partida ----------
 
 // Guarda de una vez lo capturado en la cuadrícula de conceptos (modo edición):

@@ -90,6 +90,8 @@ try {
                 responder(['ok' => true] + acrineoExplosionConcepto($ctx, (int) ($_GET['concepto'] ?? 0)));
             case 'calculo':
                 responder(['ok' => true, 'opciones' => acrineoCalculoOpciones($ctx), 'monedas' => acrineoHojaMonedas($id)]);
+            case 'iva':
+                responder(['ok' => true, 'iva' => acrineoIvaPresupuesto($id)]);
             case 'filtrar':
                 responder(['ok' => true] + acrineoPartidasConConceptos($ctx, (string) ($_GET['q'] ?? ''), acrineoModoBusqueda()));
             case 'codigo':
@@ -139,6 +141,9 @@ try {
         case 'expresion':
             $extra['expresion'] = acrineoAplicarExpresion($ctx, ($in['alcance'] ?? '') === 'partida' ? ($partida ?: null) : null,
                 (string) ($in['operacion'] ?? ''), $in['valor'] ?? null, $usuario);
+            break;
+        case 'quitar_iva':
+            $extra['quitar_iva'] = acrineoQuitarIva($ctx, $in['iva'] ?? null, $usuario);
             break;
         case 'partida_mover':
             acrineoPartidaMover($ctx, $partida, (string) ($in['direccion'] ?? ''));

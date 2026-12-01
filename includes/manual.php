@@ -234,9 +234,27 @@ return [
                     'Imprime (`Ctrl+P`) para ver Subtotal, IVA y Total.',
                 ],
                 'notas' => [
+                    'Antes, **lee el PDF**: si dice «Este precio no incluye IVA», NO uses esta opción. Para llegar a un total con descuento usa **Ajustar al total**.',
                     'Divide entre 1 + % IVA (el de **Detalle › Cálculo**; 16 % si no hay). Ejemplo: $116.00 queda en $100.00 y el reporte suma $16.00 de IVA.',
                     'Es para TODO el presupuesto. Los conceptos con matriz no se tocan; al terminar se dice cuáles son.',
                     '**No lo apliques dos veces.** Queda en **Configurar ▾ › Bitácora de cambios**.',
+                ],
+            ],
+            [
+                'id' => 'ajustar-total',
+                'titulo' => 'Ajustar al total pactado (descuento)',
+                'para' => 'Cuando el cliente acordó un total distinto a la suma, por ejemplo Suma $2,135,108.13 − Descuento $35,108.13 = **$2,100,000.00** sin IVA. El presupuesto queda exacto en ese total.',
+                'pasos' => [
+                    'Abre el presupuesto. Guarda o cancela los conceptos que estén en edición.',
+                    'En el árbol de partidas abre el menú **⋮** o da **clic derecho** › **Ajustar al total (descuento)…**',
+                    'Escribe el **nuevo total sin IVA** (ej. `2100000`). Abajo ves la diferencia y el %.',
+                    'Da clic en **Ajustar** y confirma. Arriba, «Pre», debe quedar en el total que escribiste.',
+                    'Imprime (`Ctrl+P`): Subtotal = el total pactado, más su IVA.',
+                ],
+                'notas' => [
+                    'Todos los conceptos con costo directo cambian en la misma proporción; los centavos del redondeo se ponen en un concepto (de preferencia uno con cantidad 1) para que dé exacto.',
+                    'Los conceptos con matriz no cambian (su costo sale de sus insumos).',
+                    'El total es SIN IVA; el IVA se suma en su renglón del reporte. Queda en la **Bitácora de cambios**.',
                 ],
             ],
             [

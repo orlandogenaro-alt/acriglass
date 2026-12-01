@@ -53,6 +53,24 @@ require_once __DIR__ . '/campos.php';
     </div>
 </dialog>
 
+<dialog class="an-dialogo an-chico" id="anTotalDlg" aria-labelledby="anTotalTitulo">
+    <div class="an-titulo-barra"><span class="an-expresion-ico" aria-hidden="true">$</span><h2 id="anTotalTitulo">Ajustar al total</h2>
+        <button type="button" class="an-cerrar" data-tot-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button></div>
+    <div class="an-cuerpo">
+        <p>Deja el <b>precio de venta</b> del presupuesto (sin IVA) en el total que escribas, por ejemplo el total pactado con el cliente después de un descuento.</p>
+        <p class="an-ayuda">Total actual: <b id="anTotActual">$ 0.00</b></p>
+        <label class="an-ajuste-fila"><span>Nuevo total</span>
+            <input type="text" id="anTotValor" inputmode="decimal" aria-label="Nuevo total"></label>
+        <p class="an-ayuda" id="anTotEjemplo"></p>
+        <p class="an-ayuda">Todos los conceptos con costo directo se multiplican por el mismo factor; los centavos del redondeo se acomodan en un concepto para que dé exacto. Los conceptos con matriz no cambian.</p>
+    </div>
+    <div class="an-botonera">
+        <span class="an-estado" id="anTotEstado" role="status"></span>
+        <button type="button" class="an-btn an-primario" id="anTotAceptar">Ajustar</button>
+        <button type="button" class="an-btn an-texto" data-tot-cerrar>Cancelar</button>
+    </div>
+</dialog>
+
 <dialog class="an-dialogo an-chico" id="anExpresionDlg" aria-labelledby="anExpresionTitulo">
     <div class="an-titulo-barra"><span class="an-expresion-ico" aria-hidden="true">Σ</span><h2 id="anExpresionTitulo">Aplicar expresión</h2>
         <button type="button" class="an-cerrar" data-ex-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button></div>

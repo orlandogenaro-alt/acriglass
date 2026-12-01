@@ -618,6 +618,85 @@ function acrineoQuitarIva(array $ctx, $pct, string $usuario): array
     });
 }
 
+// Ajustar al total: el precio de venta del presupuesto (sin IVA) queda exactamente en $total.
+// Multiplica por el mismo factor el costo y el precio fijo de los conceptos sin matriz (y el precio fijo de los de matriz
+// con P.A.); lo de matriz sin P.A. no se toca. Los centavos que deja el redondeo se ajustan en un concepto (de preferencia
+// uno con cantidad 1) para que la suma dé exacto. Sirve, por ejemplo, para meter un descuento o un total pactado.
+function acrineoAjustarTotal(array $ctx, $total, string $usuario): array
+{
+    $v = trim(str_replace([',', '$', ' '], '', (string) ($total ?? '')));
+    if (!is_numeric($v) || (float) $v <= 0 || (float) $v > 1e12) throw new AcrineoError('Revisa el total.', 422, ['total' => 'Un importe mayor que 0.']);
+    $T = round((float) $v, 2);
+    $dec = (int) $ctx['dec_costos'];
+    $id = (int) $ctx['id'];
+    return acrineoTransaccion(function () use ($ctx, $T, $dec, $id, $usuario) {
+        $todos = function () use ($ctx, $id) { return acrineoRenglonesDe($ctx, 'p.presupuesto_id = ?', [$id]); };
+        $suma = function (array $rs) { $s = 0.0; foreach ($rs as $r) $s += $r['importe']; return round($s, 2); };
+        $ajustable = function (array $r) { return !$r['matriz'] || $r['precio_alzado']; };
+        $rs = $todos();
+        if (!$rs) throw new AcrineoError('El presupuesto no tiene conceptos.', 422);
+        $antes = $suma($rs);
+        $fijo = 0.0;
+        foreach ($rs as $r) if (!$ajustable($r)) $fijo += $r['importe'];
+        $base = $antes - $fijo;
+        if ($base <= 0) throw new AcrineoError('No hay conceptos que se puedan ajustar (todos tienen su costo de la matriz).', 422);
+        $f = ($T - $fijo) / $base;
+        if ($f <= 0) throw new AcrineoError('El total es menor que lo que suman los conceptos con matriz, que no se ajustan.', 422, ['total' => 'Muy bajo.']);
+
+        $n = 0;
+        $omitidos = [];
+        foreach (bd_filas('AW', 'select concepto_id, codigo, costo, costo_origen, precio_alzado, precio_fijo from acrineo_conceptos where presupuesto_id = ?', [$id]) as $c) {
+            $matriz = $c['costo_origen'] === 'matriz';
+            $alzado = in_array($c['precio_alzado'], [true, 't', 1, '1'], true);
+            if ($matriz && !$alzado) { $omitidos[] = $c['codigo']; continue; }
+            $costo = $matriz ? (float) $c['costo'] : round((float) $c['costo'] * $f, $dec);
+            $pf = $c['precio_fijo'] === null ? null : round((float) $c['precio_fijo'] * $f, $dec);
+            bd_ejecutar('AW', 'update acrineo_conceptos set costo = ?, precio_fijo = ?, updated_at = now() where concepto_id = ?', [$costo, $pf, (int) $c['concepto_id']]);
+            $n++;
+        }
+
+        // Centavos del redondeo: se ponen en un concepto (cantidad total 1 si hay; si no, el de mayor importe)
+        $descartados = [];
+        for ($i = 0; $i < 8; $i++) {
+            $rs = $todos();
+            $dif = round($T - $suma($rs), 2);
+            if (abs($dif) < 0.005) break;
+            $grupos = [];
+            foreach ($rs as $r) {
+                if (!$ajustable($r) || isset($descartados[$r['concepto_id']])) continue;
+                $g = &$grupos[$r['concepto_id']];
+                $g = $g ?? ['q' => 0.0, 'imp' => 0.0, 'r' => $r];
+                $g['q'] += $r['cantidad'];
+                $g['imp'] += $r['importe'];
+                unset($g);
+            }
+            $grupos = array_filter($grupos, function ($g) { return $g['q'] > 0; });
+            if (!$grupos) break;
+            uasort($grupos, function ($a, $b) {
+                $ua = abs($a['q'] - 1) < 1e-9; $ub = abs($b['q'] - 1) < 1e-9;
+                return $ua !== $ub ? ($ua ? -1 : 1) : ($b['imp'] <=> $a['imp']);
+            });
+            $cid = array_key_first($grupos);
+            $g = $grupos[$cid];
+            $r = $g['r'];
+            if ($r['precio_alzado']) {
+                $delta = round($dif / $g['q'], $dec);
+                if ($delta == 0.0) { $descartados[$cid] = true; continue; }
+                bd_ejecutar('AW', 'update acrineo_conceptos set precio_fijo = ?, updated_at = now() where concepto_id = ?', [round($r['precio_fijo'] + $delta, $dec), $cid]);
+            } else {
+                $delta = round($dif / $g['q'] / (1 + $r['sobrecosto_pct'] / 100), $dec);
+                if ($delta == 0.0) { $descartados[$cid] = true; continue; }
+                bd_ejecutar('AW', 'update acrineo_conceptos set costo = ?, updated_at = now() where concepto_id = ?', [round($r['costo'] + $delta, $dec), $cid]);
+            }
+        }
+        $despues = $suma($todos());
+        acrineoRegistrar($id, $usuario, 'HOJA', [['Ajustó el precio de venta del presupuesto al total', acrineoTextoValor($antes), acrineoTextoValor($despues)
+            . " (factor " . round($f, 6) . ", $n concepto(s)" . ($omitidos ? '; sin cambiar los de matriz: ' . implode(', ', array_slice($omitidos, 0, 20)) : '') . ')']]);
+        acrineoActualizarTotales($id);
+        return ['antes' => $antes, 'total' => $despues, 'diferencia' => round($T - $despues, 2), 'factor' => round($f, 6), 'cambiados' => $n, 'omitidos' => $omitidos];
+    });
+}
+
 // ---------- Conceptos de una partida ----------
 
 // Guarda de una vez lo capturado en la cuadrícula de conceptos (modo edición):

@@ -249,6 +249,50 @@
         } catch (e) { AN.ui.aviso(e.message, 'error'); }
     }
 
+    // ---------- Ajustar al total: el precio de venta (sin IVA) queda exacto en el total pactado (p. ej. con descuento) ----------
+    var dlgT = $('anTotalDlg');
+    function totalActual() { return Number(H.ctx && H.ctx.precio_venta) || 0; }
+    function leerTotal() { var v = String($('anTotValor').value).trim().replace(/[$,\s]/g, ''); return v === '' || !isFinite(Number(v)) ? null : Number(v); }
+    function ejemploTotal() {
+        var t = leerTotal(), a = totalActual();
+        $('anTotEjemplo').textContent = t && t > 0 && a > 0
+            ? 'Diferencia: ' + AN.ui.dinero(t - a) + ' (' + (((t / a) - 1) * 100).toFixed(2) + ' %). Con IVA aparte en el reporte.'
+            : '';
+    }
+    function ajustarTotal() {
+        if (!sinPendientes()) return;
+        $('anTotActual').textContent = AN.ui.dinero(totalActual());
+        $('anTotValor').value = totalActual().toFixed(2);
+        $('anTotValor').classList.remove('invalido');
+        estado('anTotEstado', '');
+        ejemploTotal();
+        dlgT.showModal();
+        $('anTotValor').select();
+    }
+    $('anTotValor').addEventListener('input', ejemploTotal);
+    $('anTotValor').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('anTotAceptar').click(); } });
+    $('anTotAceptar').addEventListener('click', async function () {
+        var t = leerTotal();
+        if (!t || t <= 0) { $('anTotValor').classList.add('invalido'); estado('anTotEstado', 'Escribe el total.', 'error'); return; }
+        if (!(await AN.ui.confirmar({ titulo: 'Ajustar al total',
+            mensaje: 'El precio de venta pasará de ' + AN.ui.dinero(totalActual()) + ' a ' + AN.ui.dinero(t) + ' (sin IVA).\n'
+                + 'Los precios de los conceptos cambian en la misma proporción. Queda en la bitácora.',
+            aceptar: 'Ajustar' }))) return;
+        var b = this;
+        b.disabled = true;
+        try {
+            var r = (await H.post({ accion: 'ajustar_total', total: t })).ajustar_total;
+            dlgT.close();
+            AN.ui.aviso('Precio de venta: ' + AN.ui.dinero(r.total) + (Math.abs(r.diferencia) >= 0.005 ? ' (faltaron ' + AN.ui.dinero(r.diferencia) + ' por redondeo)' : ' exacto')
+                + '. ' + r.cambiados + ' concepto' + (r.cambiados === 1 ? '' : 's') + ' ajustado' + (r.cambiados === 1 ? '' : 's')
+                + (r.omitidos.length ? '; sin cambiar (tienen matriz): ' + r.omitidos.slice(0, 8).join(', ') : '') + '.', 'ok', 9000);
+        } catch (e) {
+            if (e.errores && e.errores.total) $('anTotValor').classList.add('invalido');
+            estado('anTotEstado', (e.errores && e.errores.total) || e.message, 'error');
+        } finally { b.disabled = false; }
+    });
+    dlgT.querySelectorAll('[data-tot-cerrar]').forEach(function (x) { x.addEventListener('click', function () { dlgT.close(); }); });
+
     // ---------- Menús ----------
     function menu() {
         var p = H.partida(), ed = !!H.edicion, puede = H.puede;
@@ -270,6 +314,7 @@
         if (puede) {
             op.push({ texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
                 { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
+                { texto: 'Ajustar al total (descuento)…', accion: ajustarTotal, desactivado: ed || !H.partidas.length },
                 { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
                 null,
                 { texto: "Duplicar 'n' veces la partida " + (p ? nombre(p) : ''), accion: duplicarN, desactivado: ed || !p });
@@ -291,7 +336,8 @@
             { texto: 'Regenerar WBS', accion: regenerarWbs, desactivado: ed || !H.partidas.length },
             { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
             { texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
-            { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length }
+            { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
+            { texto: 'Ajustar al total (descuento)…', accion: ajustarTotal, desactivado: ed || !H.partidas.length }
         ];
     }
 

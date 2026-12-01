@@ -145,6 +145,9 @@ try {
         case 'quitar_iva':
             $extra['quitar_iva'] = acrineoQuitarIva($ctx, $in['iva'] ?? null, $usuario);
             break;
+        case 'ajustar_total':
+            $extra['ajustar_total'] = acrineoAjustarTotal($ctx, $in['total'] ?? null, $usuario);
+            break;
         case 'partida_mover':
             acrineoPartidaMover($ctx, $partida, (string) ($in['direccion'] ?? ''));
             break;

@@ -1,5 +1,6 @@
 <?php
-// Manual de usuario (Ayuda › Manual de usuario, manual.php). Cada tema es un paso a paso.
+// Manual de usuario (Ayuda › Manual de usuario, manual.php). Sigue los capítulos del manual de Neodata PU Nube+ y
+// solo describe lo que YA funciona en ACRINEO. Cada tema es un paso a paso.
 // Para agregar un tema: un arreglo más en su capítulo. **texto** sale en negritas y `tecla` como tecla.
 //   id      ancla del tema (manual.php#id)
 //   titulo  lo que se busca hacer
@@ -7,51 +8,204 @@
 //   pasos   lista de pasos
 //   notas   cuidados y aclaraciones (opcional)
 return [
+    // ------------------------------------------------------------------ 1
     [
-        'capitulo' => 'ACRINEO · Hoja del presupuesto',
+        'capitulo' => '1 · Catálogo de presupuestos',
         'temas' => [
             [
-                'id' => 'quitar-iva',
-                'titulo' => 'Quitar el IVA que venía incluido en los precios',
-                'para' => 'Cuando un presupuesto se capturó o se copió de un PDF con precios que YA traían el IVA. Así el precio queda sin IVA y el reporte suma el IVA una sola vez, en su renglón «IVA» abajo del subtotal.',
+                'id' => 'catalogo',
+                'titulo' => 'Buscar, filtrar y ordenar presupuestos',
+                'para' => 'Encontrar rápido un presupuesto en la lista de ACRINEO › Presupuestos.',
                 'pasos' => [
-                    'Abre el presupuesto desde el **Catálogo de presupuestos** (doble clic).',
-                    'Revisa que no haya conceptos en edición (lápiz): guarda o cancela antes.',
-                    'En el árbol de partidas (izquierda) abre el menú **⋮** o da **clic derecho** sobre una partida.',
-                    'Elige **Quitar IVA incluido en los costos**.',
-                    'Lee el aviso: muestra el **total actual** y cómo **queda** (subtotal sin IVA + IVA). Si es correcto, da clic en **Quitar IVA**.',
-                    'Al terminar sale cuántos conceptos se corrigieron. Los totales del presupuesto se actualizan solos.',
-                    'Imprime con **Imprimir ▾** (o `Ctrl+P`) para ver el reporte: Subtotal, IVA y Total.',
+                    'Escribe en el buscador de arriba (código, nombre, cliente…). El botón de la izquierda cambia entre **Contiene** y **Comienza con**.',
+                    'Para filtrar una sola columna usa el **embudo** de su encabezado.',
+                    'Clic en el encabezado ordena ascendente / descendente.',
+                    'Arrastra un encabezado a la franja «Arrastre un encabezado…» para **agrupar** por esa columna (por ejemplo, Tipo o Ciudad). La × quita la agrupación.',
+                    'Arrastra un encabezado a otro lugar para **mover la columna**.',
+                    'Con los botones de **ojo** y **chincheta** ocultas o fijas columnas; el número dice cuántas hay.',
+                    '**⋮ › Quitar filtros** limpia todo; **Refrescar** vuelve a leer la lista.',
+                ],
+                'notas' => ['Lo que acomodas (columnas, orden, agrupación) se recuerda en tu navegador. «Restablecer config. grid» lo regresa a como venía.'],
+            ],
+            [
+                'id' => 'nuevo-presupuesto',
+                'titulo' => 'Crear un presupuesto nuevo',
+                'pasos' => [
+                    'En el Catálogo de presupuestos da clic en **Nuevo**.',
+                    'Llena la pestaña **Presupuesto** (nombre y descripción son obligatorios).',
+                    'Completa las demás pestañas si las necesitas: Generales, Documentos, Licitación, C.H, Cálculo y Otros.',
+                    '**Aplicar** guarda sin cerrar; **Aceptar** guarda y cierra.',
+                    'Abre el presupuesto con **doble clic** en su renglón.',
+                ],
+            ],
+            [
+                'id' => 'detalle-presupuesto',
+                'titulo' => 'Detalle del presupuesto (F12)',
+                'para' => 'Consultar o cambiar los datos generales: cliente, responsable, licitación, % de IVA, decimales, monedas, libros, etc.',
+                'pasos' => [
+                    'Desde el catálogo: selecciona el presupuesto › **⋮ › Abrir detalle**. Dentro del presupuesto: botón **Detalle** o `F12`.',
+                    '**Presupuesto**: nombre, descripción, dirección, ciudad, observaciones.',
+                    '**Generales**: responsable, empresa, cliente, contacto, vendedor y región (con su lupa para elegir del catálogo).',
+                    '**Documentos**: sube, descarga o ve los libros de C.H., FASAR y pie de indirectos (moneda 1 y 2).',
+                    '**Licitación**: fecha, número, lugar, convocatoria, tipo y duración de la obra (los días calculan la fecha de terminación).',
+                    '**C.H**: % de espera y reserva, factores de lubricante y combustible, indicadores.',
+                    '**Cálculo**: **% IVA** y decimales de costos, cantidades y explosión.',
+                    '**Otros**: monedas y tipo de cambio, separador de partidas para Excel y URL.',
+                    '**Aplicar** o **Aceptar** para guardar.',
+                ],
+                'notas' => ['El % de IVA de **Cálculo** es el que suman los reportes en su renglón «IVA».'],
+            ],
+            [
+                'id' => 'anclar',
+                'titulo' => 'Anclar presupuestos arriba de la lista',
+                'para' => 'Tener a la mano los presupuestos en los que trabajas.',
+                'pasos' => ['Da clic en la **chincheta** del renglón. Para desanclar, el mismo botón.'],
+                'notas' => ['Cada usuario ancla hasta 3; para anclar otro hay que desanclar uno.'],
+            ],
+            [
+                'id' => 'compartir',
+                'titulo' => 'Compartir un presupuesto con permisos',
+                'para' => 'Que otros usuarios lo vean (Lectura) o lo editen (Escritura), con fecha de vigencia.',
+                'pasos' => [
+                    'Selecciona el presupuesto y da clic en **Compartir**.',
+                    '**Agregar usuario…**, elige el nivel (Lectura o Escritura) y la vigencia.',
+                    'Para cambiar varios a la vez, márcalos y usa **Asignar a marcados**.',
+                    'También puedes **copiar la liga** del presupuesto.',
                 ],
                 'notas' => [
-                    'Se divide entre 1 + % IVA (el de **Detalle › Datos de cálculo**; 16 % si no se capturó). Ejemplo: $116.00 queda en $100.00 y el reporte suma $16.00 de IVA.',
-                    'Es para TODO el presupuesto: un concepto tiene un solo costo aunque esté en varias partidas.',
-                    'Los conceptos con **matriz** (análisis con insumos) no se tocan, porque su costo sale de sus insumos; al terminar se dice cuáles son.',
-                    '**No lo apliques dos veces**: quitaría el IVA otra vez. Queda anotado en **Configurar ▾ › Bitácora de cambios** para revisar si ya se hizo.',
-                    'El total con IVA puede variar unos centavos porque cada precio unitario se redondea a 2 decimales.',
+                    'Sin usuarios en la lista, el presupuesto sigue abierto como siempre. Compartido con alguien, solo lo ven su propietario, los administradores y los de la lista.',
+                    'Solo el propietario o un administrador cambia la lista. Por ahora no se manda correo de aviso.',
+                ],
+            ],
+            [
+                'id' => 'respaldar',
+                'titulo' => 'Respaldar presupuestos',
+                'pasos' => [
+                    'Marca uno o varios presupuestos en el catálogo.',
+                    'Da clic en **Respaldar**: se descarga un archivo `.json` con todo (partidas, conceptos y matrices).',
+                    'Guárdalo en un lugar seguro.',
+                ],
+                'notas' => ['El respaldo no se manda por correo; queda en tus Descargas.'],
+            ],
+            [
+                'id' => 'eliminar-presupuesto',
+                'titulo' => 'Eliminar presupuestos',
+                'pasos' => [
+                    'Marca el o los presupuestos.',
+                    '**⋮ › Eliminar seleccionados** y confirma.',
+                ],
+                'notas' => ['Queda registrado en el historial. Conviene **Respaldar** antes.'],
+            ],
+            [
+                'id' => 'importar-neodata',
+                'titulo' => 'Importar presupuestos de Neodata PU Win+',
+                'para' => 'Traer tus obras de Neodata desde sus archivos de intercambio.',
+                'pasos' => [
+                    'En el catálogo da clic en **Importar de Neodata** (o en el Panel de usuario › Importar mis presupuestos de Neodata).',
+                    'Elige la carpeta `C:\NEODATAWinPlus\Archivos Intercambio` o los `.zip`.',
+                    'Se muestra una obra por renglón con su respaldo más reciente; marca las que quieras y da **Importar**.',
+                ],
+                'notas' => ['La carpeta elegida se recuerda en tu navegador.'],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 2
+    [
+        'capitulo' => '2 · Partidas',
+        'temas' => [
+            [
+                'id' => 'partidas',
+                'titulo' => 'Crear, editar, mover y eliminar partidas',
+                'pasos' => [
+                    'Botón **+**: nueva partida en la raíz. Botón **⊞**: subpartida dentro de la seleccionada.',
+                    'Captura código y descripción en la misma fila: **Enter** o **Aplicar** guarda, **Esc** cancela.',
+                    'El lápiz edita la partida seleccionada; la papelera la elimina con sus subpartidas y conceptos (pide confirmación).',
+                    'Las flechas de abajo **◀ ▶** cambian el nivel; **▲ ▼** la suben o bajan dentro de su nivel.',
+                ],
+            ],
+            [
+                'id' => 'menu-partidas',
+                'titulo' => 'Menú de partidas (clic derecho o ⋮)',
+                'pasos' => [
+                    '**Nueva partida ›** en la seleccionada, en la raíz, o **Agregar ’n’ partidas** de golpe.',
+                    '**Regenerar WBS**: vuelve a numerar el WBS según el árbol.',
+                    '**Detalle**: descripción corta y completa, partida auxiliar, renglón, costos, precios y m².',
+                    '**Pegado especial**: partidas y conceptos copiados de Excel (ver tema «Pegado especial»).',
+                    '**Aplicar expresión**, **Renumerar renglón** y **Duplicar ’n’ veces la partida**.',
+                    '**Expandir todo / Colapsar todo**.',
                 ],
             ],
             [
                 'id' => 'aplicar-expresion',
                 'titulo' => 'Cambiar de golpe las cantidades (Aplicar expresión)',
-                'para' => 'Multiplicar, dividir, sumar, restar o igualar las cantidades de muchos conceptos a la vez (por ejemplo, duplicar una partida para dos niveles).',
+                'para' => 'Multiplicar, dividir, sumar, restar o igualar las cantidades de muchos conceptos a la vez.',
                 'pasos' => [
-                    'En el árbol de partidas, selecciona la partida (o ninguna, para todo el presupuesto).',
+                    'Selecciona la partida (o ninguna, para todo el presupuesto).',
                     'Menú **⋮** o clic derecho › **Aplicar expresión**.',
                     'Elige **De la partida seleccionada y sus subpartidas** o **De todo el presupuesto**.',
-                    'Elige la operación (× ÷ + − =) y escribe el valor. Abajo se ve un ejemplo del resultado.',
+                    'Elige la operación (× ÷ + − =) y escribe el valor. Abajo se ve un ejemplo.',
                     'Da clic en **Aceptar** y confirma.',
                 ],
                 'notas' => ['Solo cambia cantidades; los costos y precios unitarios no cambian.'],
             ],
             [
+                'id' => 'duplicar-partida',
+                'titulo' => 'Duplicar una partida varias veces',
+                'pasos' => [
+                    'Selecciona la partida.',
+                    'Menú **⋮** › **Duplicar ’n’ veces la partida** y escribe cuántas copias.',
+                    'Cada copia lleva sus subpartidas y conceptos con sus cantidades.',
+                ],
+            ],
+            [
+                'id' => 'pegado-especial',
+                'titulo' => 'Pegado especial (partidas y conceptos desde Excel)',
+                'pasos' => [
+                    'En Excel copia (`Ctrl+C`) las columnas Partida, Código, Descripción, Cantidad y Unidad (con encabezado).',
+                    'En la hoja, botón de **portapapeles** de las partidas (o menú › Pegado especial).',
+                    'Pega (`Ctrl+V`) o sube el `.xlsx`. Revisa la vista previa.',
+                    'Da clic en **Pegar**.',
+                ],
+                'notas' => ['El separador de partidas (por ejemplo «.») se define en **Detalle › Otros**.'],
+            ],
+            [
+                'id' => 'filtrar-presupuesto',
+                'titulo' => 'Buscar conceptos en todo el presupuesto',
+                'pasos' => [
+                    'Escribe en «Conceptos a filtrar en todo el presupuesto» (arriba de las partidas).',
+                    'El botón de la izquierda cambia entre **Contiene** y **Comienza**.',
+                    'Deja marcada **Todo el presupuesto** para buscar en todas las partidas.',
+                    'Da **Enter** o el embudo: solo quedan las partidas con conceptos que coinciden.',
+                ],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 3
+    [
+        'capitulo' => '3 · Conceptos',
+        'temas' => [
+            [
+                'id' => 'conceptos',
+                'titulo' => 'Capturar conceptos en una partida',
+                'pasos' => [
+                    'Selecciona la partida en el árbol.',
+                    'Da clic en el **lápiz** de los conceptos (o `F2`) para entrar a edición.',
+                    '**Agregar registro**: escribe Código, Descripción, Unidad, Cantidad y Costo. Si el código ya existe en el presupuesto, se llenan sus datos.',
+                    '↶ / ↷ (`Ctrl+Z` / `Ctrl+Y`) deshacen y rehacen.',
+                    '**Guardar** (disco) guarda todo; **Cancelar** descarta.',
+                ],
+                'notas' => [
+                    'Precio = costo × (1 + % sobrecosto), o el precio fijo si el concepto es P.A.',
+                    'Si el concepto tiene matriz (botón P.U.), su costo sale de ella y no se captura aquí.',
+                ],
+            ],
+            [
                 'id' => 'indirecto-especial',
                 'titulo' => 'Ponerle a un concepto su propio % de sobrecosto (indirecto especial)',
-                'para' => 'Cuando un concepto debe llevar un % distinto al general del presupuesto, sin fijar el precio a mano.',
                 'pasos' => [
-                    'Selecciona la partida y entra a editar los conceptos con el **lápiz**.',
+                    'Entra a editar los conceptos con el **lápiz**.',
                     'En la columna **% Ind. esp.** escribe el % de ese concepto (vacía = usa el general).',
-                    'Guarda con el botón de **disco**.',
+                    'Guarda.',
                 ],
                 'notas' => ['El Análisis de precios unitarios lo imprime como «Sobrecosto (indirecto especial)».'],
             ],
@@ -60,101 +214,297 @@ return [
                 'titulo' => 'Aviso rojo «Bajo costo»',
                 'para' => 'Avisa que un concepto con precio fijo (P.A.) se está vendiendo por debajo de su costo directo.',
                 'pasos' => [
-                    'Si ves un precio en rojo con la insignia **Bajo costo**, abre la matriz o el concepto.',
+                    'Si ves un precio en rojo con la insignia **Bajo costo**, revisa el concepto.',
                     'Corrige el precio fijo, o quítalo para que el precio salga del costo + % de sobrecosto.',
+                ],
+            ],
+            [
+                'id' => 'quitar-iva',
+                'titulo' => 'Quitar el IVA que venía incluido en los precios',
+                'para' => 'Cuando un presupuesto se capturó o se copió de un PDF con precios que YA traían el IVA. Así el precio queda sin IVA y el reporte suma el IVA una sola vez.',
+                'pasos' => [
+                    'Abre el presupuesto. Guarda o cancela los conceptos que estén en edición.',
+                    'En el árbol de partidas abre el menú **⋮** o da **clic derecho**.',
+                    'Elige **Quitar IVA incluido en los costos**.',
+                    'Revisa el aviso: **total actual** y cómo **queda** (subtotal sin IVA + IVA). Da clic en **Quitar IVA**.',
+                    'Imprime (`Ctrl+P`) para ver Subtotal, IVA y Total.',
+                ],
+                'notas' => [
+                    'Divide entre 1 + % IVA (el de **Detalle › Cálculo**; 16 % si no hay). Ejemplo: $116.00 queda en $100.00 y el reporte suma $16.00 de IVA.',
+                    'Es para TODO el presupuesto. Los conceptos con matriz no se tocan; al terminar se dice cuáles son.',
+                    '**No lo apliques dos veces.** Queda en **Configurar ▾ › Bitácora de cambios**.',
+                ],
+            ],
+            [
+                'id' => 'catalogo-conceptos',
+                'titulo' => 'Copiar conceptos del catálogo de abajo (explosión acoplada)',
+                'para' => 'Reusar un concepto que ya está en el presupuesto en otra partida.',
+                'pasos' => [
+                    'Selecciona la partida destino en el árbol.',
+                    'En el panel de abajo filtra el concepto y escribe la **Cantidad a copiar**.',
+                    'Márcalo y da clic en **➤**.',
+                ],
+                'notas' => [
+                    'Si ya estaba en esa partida, se suma la cantidad.',
+                    'El icono de gráfica muestra la explosión de insumos en columnas o barras.',
+                    'Mostrarlo u ocultarlo al abrir se elige en **Configuración (Shift+H)**.',
                 ],
             ],
             [
                 'id' => 'maestro',
                 'titulo' => 'Copiar conceptos de otro presupuesto (Maestro)',
-                'para' => 'Reusar conceptos ya analizados de otro presupuesto, con toda su matriz.',
                 'pasos' => [
-                    'En el panel de abajo de la hoja, **Ver › Maestro (otro presupuesto)…** y elige el presupuesto.',
+                    'En el panel de abajo, **Ver › Maestro (otro presupuesto)…** y elige el presupuesto.',
                     'Marca los conceptos y escribe la cantidad a copiar.',
                     'Selecciona la partida destino y da clic en **➤**.',
                 ],
-                'notas' => ['Si el código ya existe en tu presupuesto, no se cambia su matriz: solo se suma la cantidad.'],
+                'notas' => ['Se copian CON su matriz. Si el código ya existe en tu presupuesto, no se cambia su matriz: solo se suma la cantidad.'],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 4
+    [
+        'capitulo' => '4 · Matriz (análisis de precio unitario)',
+        'temas' => [
+            [
+                'id' => 'matriz',
+                'titulo' => 'Capturar la matriz de un concepto',
+                'pasos' => [
+                    'Doble clic en el concepto (o su botón **P.U.**): se abre la pestaña **Matriz**.',
+                    'Da clic en el **lápiz** para editar.',
+                    'Agrega insumos: escribe el código (o búscalo con la lupa), o cópialos del catálogo de abajo con su cantidad.',
+                    'Para herramienta menor, seguridad, etc. usa **% de M.O.** o **% de materiales**.',
+                    '**Guardar**: el costo directo del concepto queda igual al total de la matriz, en todas sus partidas.',
+                ],
+                'notas' => [
+                    'Doble clic en un básico abre su submatriz; arriba se ve la cascada de códigos y **Regresar** sube un nivel.',
+                    '**Anterior / Siguiente** pasan a la matriz de otro concepto.',
+                    'La casilla **Pendiente de analizar** marca el concepto como P.A.',
+                ],
             ],
             [
-                'id' => 'imprimir',
-                'titulo' => 'Imprimir reportes',
-                'para' => 'Sacar el Presupuesto, el Análisis de precios unitarios o la Explosión de insumos en PDF.',
+                'id' => 'participa',
+                'titulo' => 'Ver en qué conceptos participa un insumo',
+                'pasos' => ['En la matriz o el Catálogo general, clic derecho en el insumo › **Participa**.'],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 5
+    [
+        'capitulo' => '5 · Opciones del presupuesto',
+        'temas' => [
+            [
+                'id' => 'opciones',
+                'titulo' => 'Abrir las Opciones del presupuesto',
                 'pasos' => [
-                    'Dentro del presupuesto, **Imprimir ▾** o `Ctrl+P` / `Ctrl+Shift+P`.',
-                    'Elige el reporte y, si aplica, los conceptos marcados.',
-                    'Se abre la vista para imprimir o guardar como PDF.',
+                    'Da clic en la pestaña vertical **Opciones del presupuesto** (a la izquierda de la hoja).',
+                    'Usa **Buscar opción** para filtrar la lista.',
+                    'Teclas: `F4` Presupuesto completo · `F9` Catálogo general · `F10` Cálculo · `F12` Detalle · `Ctrl+Shift+U` Actualizar costos · `Ctrl+Shift+F` FASAR · `Ctrl+Shift+S` Sobrecosto · `Ctrl+P` Imprimir.',
+                ],
+            ],
+            [
+                'id' => 'catalogo-general',
+                'titulo' => 'Catálogo general (F9), Materiales, Mano de obra y Maquinaria',
+                'para' => 'Ver y cambiar los insumos que participan en las matrices del presupuesto.',
+                'pasos' => [
+                    'Opciones del presupuesto › **Catálogo general** (`F9`), o Materiales / Mano de obra / Maquinaria.',
+                    'Filtra con **Todos / Solo explosión / Conceptos del presupuesto / Básicos / Solo los marcados**.',
+                    'Cambia un costo en la celda y da **Enter**: se guarda en TODAS las matrices donde está ese insumo y se recalcula.',
+                    '**Factor**: multiplica o divide el costo de los marcados (o de todos los que se ven) y da **Aplicar**.',
+                    '**Acciones ▾** (o clic derecho): Cambiar propiedades tipo, Asignar familia, Asignar proveedor o Quitar.',
+                    '**Enviar a matriz activa** manda los marcados a la matriz abierta.',
+                ],
+            ],
+            [
+                'id' => 'presupuesto-completo',
+                'titulo' => 'Presupuesto completo (F4)',
+                'para' => 'Ver todos los conceptos en orden, sin el árbol, con su % de participación y el acumulado.',
+                'pasos' => [
+                    'Opciones del presupuesto › **Presupuesto completo** o `F4`.',
+                    'Cambia **cantidad** o **costo** en la misma celda (Enter o al salir del campo).',
+                    'La marca **M** sirve para el Cálculo «Sólo conceptos marcados».',
+                    'Doble clic abre la matriz del concepto.',
+                ],
+            ],
+            [
+                'id' => 'calculo',
+                'titulo' => 'Cálculo (F10)',
+                'pasos' => [
+                    'Opciones del presupuesto › **Cálculo** o `F10`.',
+                    'Elige el tipo de explosión: **De todo el presupuesto**, **Sólo conceptos marcados** o **No explotar insumos**.',
+                    'Marca **Mostrar errores potenciales** (recomendado) y, si la quieres, **Explosión de insumos x concepto**.',
+                    'Elige la moneda y los decimales.',
+                    '**Aceptar**: recalcula matrices y totales y muestra el resultado y los errores.',
+                ],
+            ],
+            [
+                'id' => 'actualizar-costos',
+                'titulo' => 'Actualizar costos y matrices (Ctrl+Shift+U)',
+                'para' => 'Traer del maestro (los Conceptos P.U. y el catálogo de insumos del sistema) las matrices y los costos vigentes.',
+                'pasos' => [
+                    'Opciones del presupuesto › **Actualizar costos y matrices**.',
+                    'Importar matrices: **No**, **Todas**, **Solo sin análisis** o **Solo pendientes de analizar**.',
+                    'Costos: **Todos**, **Los de fecha más reciente**, **Los de costo cero** o **No actualizar**.',
+                    'Da clic en **Aceptar**.',
+                ],
+            ],
+            [
+                'id' => 'recibir-archivo',
+                'titulo' => 'Recibir archivo de intercambio y Unir archivos',
+                'pasos' => [
+                    'Opciones del presupuesto › **Recibir archivo de intercambio**.',
+                    'Arrastra el archivo de Neodata (`.zip` o `.neodata.json`) o búscalo: se crea un presupuesto nuevo.',
+                    'Para **unir** de 2 a 6 archivos: agrégalos todos y da **Unir archivos** (crea UNION-aaaammdd con una partida raíz por archivo).',
+                ],
+            ],
+            [
+                'id' => 'depurar',
+                'titulo' => 'Depurar presupuesto y Renumerar control',
+                'pasos' => [
+                    '**Depurar presupuesto** quita los insumos y matrices que ya no participan. Confirma; no se puede deshacer.',
+                    '**Renumerar control** vuelve a numerar el control del presupuesto y de las matrices.',
+                ],
+                'notas' => ['Revisa que el presupuesto ya tenga todos sus conceptos antes de depurar.'],
+            ],
+            [
+                'id' => 'fasar',
+                'titulo' => 'FASAR (Ctrl+Shift+F)',
+                'para' => 'Calcular el factor de salario real de la mano de obra.',
+                'pasos' => [
+                    'Opciones del presupuesto › **FASAR** o `Ctrl+Shift+F`.',
+                    'Revisa año, salario mínimo, UMA, impuesto sobre nómina, otros cargos, SAR, INFONAVIT y **riesgo de trabajo**.',
+                    'Elige **Solo % patrón** o **% patrón + % trabajador**.',
+                    'Ajusta días pagados y no laborados; abajo ves cada categoría con su FASAR.',
+                    'Deja marcado **Aplicar a la mano de obra** y da **Aceptar**.',
+                ],
+            ],
+            [
+                'id' => 'sobrecosto',
+                'titulo' => 'Sobrecosto (Ctrl+Shift+S)',
+                'pasos' => [
+                    'Opciones del presupuesto › **Sobrecosto** o `Ctrl+Shift+S`.',
+                    'Captura indirectos de campo y oficina, financiamiento, utilidad y cargos adicionales.',
+                    'Se calcula el **% de sobrecosto** en cascada; **Aceptar** lo guarda y los precios se recalculan.',
+                ],
+                'notas' => ['También puedes escribir el % directo en «% Sobrecosto» arriba a la derecha de la hoja.'],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 6
+    [
+        'capitulo' => '6 · Reportes',
+        'temas' => [
+            [
+                'id' => 'imprimir',
+                'titulo' => 'Imprimir reportes (Ctrl+P)',
+                'pasos' => [
+                    'Dentro del presupuesto: **Imprimir ▾**, `Ctrl+P` o `Ctrl+Shift+P`.',
+                    'Elige el reporte: **Presupuesto**, **Análisis de precios unitarios** o **Explosión de insumos** (todos o solo los conceptos marcados).',
+                    'En la vista: **Imprimir / PDF** o **Exportar a Excel**.',
+                ],
+                'notas' => ['El logotipo es el de la Hoja Membretada. El Presupuesto trae Subtotal, IVA (el % de Detalle › Cálculo), Total e importe con letra.'],
+            ],
+            [
+                'id' => 'grafica',
+                'titulo' => 'Gráfica de la explosión de insumos',
+                'pasos' => [
+                    'Opciones del presupuesto › **Gráfica** (o el icono de gráfica del catálogo de abajo o de la matriz).',
+                    'Elige agrupar por tipo, insumo o unidad, y columnas o barras.',
                 ],
             ],
             [
                 'id' => 'bitacora',
                 'titulo' => 'Ver quién cambió qué (Bitácora de cambios)',
-                'para' => 'Revisar los cambios hechos al presupuesto, con usuario, fecha y hora.',
-                'pasos' => ['Dentro del presupuesto, **Configurar ▾ › Bitácora de cambios**.'],
+                'pasos' => ['Dentro del presupuesto, **Configurar ▾ › Bitácora de cambios**. Desde el catálogo: **⋮ › Ver historial**.'],
             ],
         ],
     ],
+    // ------------------------------------------------------------------ 7
     [
-        'capitulo' => 'ACRINEO · Catálogo de presupuestos',
+        'capitulo' => '7 · Herramientas y catálogos generales',
         'temas' => [
             [
-                'id' => 'compartir',
-                'titulo' => 'Compartir un presupuesto con permisos',
-                'para' => 'Que otros usuarios lo vean (Lectura) o lo editen (Escritura), con fecha de vigencia.',
-                'pasos' => [
-                    'En el catálogo, botón **Compartir** del presupuesto.',
-                    '**Agregar usuario…**, elige el nivel (Lectura o Escritura) y la vigencia.',
-                    'Para cambiar varios a la vez, márcalos y usa **Asignar a marcados**.',
-                ],
-                'notas' => ['Sin usuarios en la lista, el presupuesto sigue abierto como siempre. Solo el propietario o un administrador cambia la lista.'],
-            ],
-            [
-                'id' => 'anclar',
-                'titulo' => 'Anclar presupuestos arriba de la lista',
-                'para' => 'Tener a la mano los presupuestos en los que trabajas.',
-                'pasos' => ['Da clic en la **chincheta** del renglón. Para desanclar, el mismo botón.'],
-                'notas' => ['Cada usuario ancla hasta 3.'],
-            ],
-            [
                 'id' => 'busqueda-general',
-                'titulo' => 'Buscar en todos los presupuestos (Búsqueda general)',
-                'para' => 'Encontrar un concepto o insumo en cualquier presupuesto.',
+                'titulo' => 'Búsqueda general (F8)',
+                'para' => 'Encontrar un concepto o insumo en todos los presupuestos.',
                 'pasos' => [
-                    'Botón **Búsqueda general** o `F8`.',
+                    'Botón **Búsqueda general** del catálogo o `F8`.',
                     'Escribe el texto; marca **Insumos de matrices** para buscar también ahí.',
                     '**Abrir** abre el presupuesto; **Matriz** abre directo la matriz del concepto.',
                 ],
             ],
             [
-                'id' => 'unir',
-                'titulo' => 'Unir varios archivos de Neodata en un presupuesto',
-                'pasos' => [
-                    '**Recibir archivo de intercambio** (o Opciones del presupuesto › Unir archivo intercambio).',
-                    'Agrega de 2 a 6 archivos (.zip o .neodata.json).',
-                    'Da clic en **Unir archivos**: se crea un presupuesto nuevo con una partida por archivo.',
-                ],
-            ],
-        ],
-    ],
-    [
-        'capitulo' => 'ACRINEO · Opciones',
-        'temas' => [
-            [
                 'id' => 'opciones-generales',
                 'titulo' => 'Opciones generales (F11)',
-                'para' => 'Valores por omisión de toda la organización: tipo de conceptos e insumos, unidades del costo horario, logotipo y dígitos del código consecutivo.',
+                'para' => 'Valores por omisión de toda la organización.',
                 'pasos' => [
                     'Botón **Opciones generales** del catálogo o `F11`.',
-                    'Cambia lo necesario en sus pestañas y da clic en **Aceptar**.',
+                    '**Parámetros**: tipo predeterminado de conceptos y de insumos de matriz; unidades por omisión del costo horario.',
+                    '**Parámetros (2)**: logotipo (el de la Hoja Membretada) y caracteres del código consecutivo.',
+                    '**Aplicar** o **Aceptar**.',
                 ],
                 'notas' => ['Cambiarlas pide el permiso «Configuración de ACRINEO».'],
             ],
             [
                 'id' => 'configuracion',
                 'titulo' => 'Mi configuración (Shift+H)',
-                'para' => 'Tema claro u oscuro y si la explosión de insumos se muestra al abrir un presupuesto. Es de cada usuario.',
                 'pasos' => [
                     'Botón **Configuración** del catálogo, o `Shift+H` fuera de un campo de captura.',
-                    'Elige el tema y la opción del acoplador; da clic en **Aceptar**.',
+                    'Elige tema **Claro, Oscuro o Automático** y si se muestra la explosión de insumos acoplada al abrir.',
+                    '**Aceptar**.',
+                ],
+                'notas' => ['Es de cada usuario y se recuerda en este navegador. Solo hay español.'],
+            ],
+            [
+                'id' => 'catalogos-generales',
+                'titulo' => 'Catálogos generales (unidades, familias, ciudades…)',
+                'para' => 'Unidades, Tipos de insumos, Familias, Estados, Ciudades, Proveedores, Responsables, Empresas, Tipos de licitación y Regiones. Son de toda la organización.',
+                'pasos' => [
+                    'En el menú lateral (☰) › **Catálogos** y elige el catálogo; se abre en su pestaña.',
+                    '**+ Nuevo** (`Insert`) agrega; lápiz, doble clic o `F2` edita en la fila (**Enter** guarda, **Esc** cancela).',
+                    'Papelera (`Supr`) borra, solo si ningún presupuesto lo usa.',
+                    'Para cargar muchos: copia de Excel con encabezados y pega con `Ctrl+V`.',
+                    '**Exportar a Excel** baja lo que se ve.',
+                ],
+            ],
+            [
+                'id' => 'teclas',
+                'titulo' => 'Teclas rápidas',
+                'pasos' => [
+                    '`F2` editar · `F4` Presupuesto completo · `F8` Búsqueda general · `F9` Catálogo general · `F10` Cálculo · `F11` Opciones generales · `F12` Detalle.',
+                    '`Ctrl+P` / `Ctrl+Shift+P` Imprimir · `Ctrl+Shift+U` Actualizar costos · `Ctrl+Shift+F` FASAR · `Ctrl+Shift+S` Sobrecosto · `Shift+H` Configuración.',
+                    'En edición: `Ctrl+Z` deshacer · `Ctrl+Y` rehacer · `Insert` nuevo · `Supr` borrar · `Esc` cancelar.',
+                ],
+                'notas' => ['Algunos navegadores usan `F11` para pantalla completa; si pasa, usa el botón «Opciones generales».'],
+            ],
+            [
+                'id' => 'facturas-easyglass',
+                'titulo' => 'Facturas y Easy-Glass del presupuesto',
+                'para' => 'Ver lo facturado y los presupuestos de Easy-Glass ligados, contra el precio de venta (con IVA).',
+                'pasos' => [
+                    'Dentro del presupuesto: botón **Facturas y Easy-Glass**.',
+                    'Revisa el resumen (precio con IVA, facturado, por facturar y avance).',
+                    'Usa la búsqueda para ligar más facturas, pedidos o presupuestos.',
+                ],
+            ],
+        ],
+    ],
+    // ------------------------------------------------------------------ 8
+    [
+        'capitulo' => '8 · Lo que todavía NO tiene ACRINEO (comparado con Neodata)',
+        'temas' => [
+            [
+                'id' => 'pendientes',
+                'titulo' => 'Funciones de Neodata que aún no están',
+                'para' => 'Para que nadie las busque: estas partes del manual de Neodata todavía no existen en ACRINEO.',
+                'pasos' => [
+                    'Columnas en segunda moneda (Costo 2, Precio 2, Importe 2) en las cuadrículas.',
+                    'Agrupador 2 y 3, columna «Nivel de acceso» y presupuestos públicos.',
+                    'Costo horario de maquinaria completo (vida económica, rescate, tasa, cárter, etc.) y salario integrado / Tipo FASAR por categoría.',
+                    'Reportes de Insumos, Resumen de insumos, Matrices de básicos, Resumen del presupuesto y Costos horarios; diseñador de reportes y exportar a Word / PowerPoint.',
+                    '«Acumular códigos» y «Observación pendiente de analizar» en Presupuesto completo; operador «/» en la matriz.',
+                    'Avisos por correo (al compartir, al eliminar y respaldo por correo).',
+                    'Idioma inglés, Mi consumo y licencias (no aplican a ACRINEO).',
                 ],
             ],
         ],

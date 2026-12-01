@@ -29,12 +29,15 @@ function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): a
                 count(*) filter (where p.created_at >= cast(? as date) and p.created_at < cast(? as date) + 1) as nuevos_mes,
                 coalesce(sum(p.precio_venta) filter (where p.estatus = 'APROBADO'), 0) as importe_aprobado,
                 coalesce(sum(p.precio_venta * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as aprobado_con_iva,
-                coalesce(sum(x.facturado) filter (where p.estatus = 'APROBADO'), 0) as facturado
+                coalesce(sum(coalesce(x.facturado, 0) * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as facturado_con_iva,
+                coalesce(sum(greatest(0, p.precio_venta - coalesce(x.facturado, 0)) * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as por_facturar
          $desde", [$ini, $fin]);
     $general = [
         'pendientes' => (int) $g['pendientes'], 'aprobados' => (int) $g['aprobados'], 'nuevos_mes' => (int) $g['nuevos_mes'],
-        'importe_aprobado' => round((float) $g['importe_aprobado'], 2), 'facturado' => round((float) $g['facturado'], 2),
-        'por_facturar' => round(max(0, (float) $g['importe_aprobado'] - (float) $g['facturado']), 2),
+                // Facturado y por facturar CON IVA (el de cada presupuesto): las facturas se ligan sin IVA y se les suma su IVA,
+        // así Facturado + Por facturar = aprobado con IVA (ACN-000146: $1,810,344.83 + 16 % = $2,100,000.00)
+        'importe_aprobado' => round((float) $g['importe_aprobado'], 2), 'facturado' => round((float) $g['facturado_con_iva'], 2),
+        'por_facturar' => round((float) $g['por_facturar'], 2),
     ];
 
     // ----- Proyectos: los presupuestos del año (por fecha de alta) con el estatus elegido -----

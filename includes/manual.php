@@ -254,7 +254,7 @@ return [
                     'Arriba, en «Pre», debe quedar **$ 1,810,344.83** (el presupuesto siempre se guarda sin IVA).',
                     'Al imprimir (`Ctrl+P`): Subtotal $ 1,810,344.83 + IVA 16 % $ 289,655.17 = **$ 2,100,000.00**.',
                     'Para revisarlo sin imprimir, pasa el mouse sobre «Pre … / … Par …»: debajo de Precio de venta salen **IVA 16 % $ 289,655.17** y **Total con IVA $ 2,100,000.00**.',
-                    'En Bienvenido, la tarjeta **POR FACTURAR** queda en **$ 1,810,344.83** sin IVA, menos lo que se vaya facturando.',
+                    'En Bienvenido, la tarjeta **POR FACTURAR** queda en **$ 2,100,000.00** con IVA, menos lo que se vaya facturando (también con IVA).',
                 ],
                 'notas' => [
                     'Todos los conceptos suben o bajan en la misma proporción, como si el descuento se repartiera entre todos. Por eso los precios unitarios no quedan iguales a los del PDF.',
@@ -516,10 +516,10 @@ return [
                     'En «Ligar una factura o folio» escribe el folio (ej. `A8173`), el cliente o el **proveedor**.',
                     'Salen los renglones con su origen: **Factura Microsip** (verde), **Pedido Microsip** (azul), **Easy-Glass** (ámbar) y **Compra Microsip** (morado; en Cliente va el proveedor y en Detalle la factura del proveedor).',
                     'Da clic en **Ligar** en el que corresponde. Se pasa a «Ligados a este presupuesto».',
-                    'Revisa el resumen de arriba: **Precio de venta** (sin IVA), **Facturado** y **Por facturar** (sin IVA), y **Comprado (Microsip)** con su % del costo directo.',
+                    'Revisa el resumen de arriba: **Precio de venta** (sin IVA), **Precio con IVA**, **Facturado** y **Por facturar** (con IVA), y **Comprado (Microsip)** con su % del costo directo.',
                 ],
                 'notas' => [
-                    'Todo se compara **sin IVA**: las facturas de Microsip se ligan con su importe sin IVA. Ej. ACN-000146: Por facturar = $ 1,810,344.83 − lo facturado.',
+                    'Facturado y Por facturar van **con IVA**: las facturas se ligan sin IVA y se les suma el IVA del presupuesto. Ej. ACN-000146: Por facturar = $ 2,100,000.00 − lo facturado con IVA.',
                     'Las **compras no se restan** de «Por facturar»: son lo que se paga a proveedores, no lo que se cobra al cliente.',
                     'Si sale un aviso en rojo «Compras de Microsip: …», la API de Easy-Glass no contestó las compras; avisa a sistemas.',
                     'Si un folio ya está ligado a otro presupuesto, te avisa antes de ligarlo también aquí.',

@@ -39,17 +39,20 @@ function acrineoLigadosListar(int $presupuestoId): array
     }
     $suma = fn(string $origen) => round(array_sum(array_map(fn($f) => $f['origen'] === $origen ? (float) $f['total'] : 0, $filas)), 2);
     $precio = (float) $p['precio_venta'];
-    $conIva = round($precio * (1 + ACRINEO_IVA / 100), 2);
+    $k = bd_valor('AW', 'select iva from acrineo_presupuesto_calculo where presupuesto_id = ?', [$presupuestoId]);
+    $iva = $k === null || $k === false ? ACRINEO_IVA : (float) $k;
+    $conIva = round($precio * (1 + $iva / 100), 2);
     $facturado = $suma('Factura Microsip');
+    // Las facturas de Microsip se ligan sin IVA: se les suma el IVA del presupuesto para compararlas con el precio con IVA
+    $facturadoIva = round($facturado * (1 + $iva / 100), 2);
     return [
         'disponible' => acrineoLigadosDisponible(),
         'filas' => array_map(fn($f) => ['total' => (float) $f['total']] + $f, $filas),
         'resumen' => [
-            'precio_venta' => $precio, 'iva_pct' => ACRINEO_IVA, 'precio_con_iva' => $conIva,
-            'facturado' => $facturado, 'pedidos' => $suma('Pedido Microsip'), 'easyglass' => $suma('Easy-Glass'),
+            'precio_venta' => $precio, 'iva_pct' => $iva, 'precio_con_iva' => $conIva,
+            'facturado' => $facturadoIva, 'facturado_sin_iva' => $facturado, 'pedidos' => $suma('Pedido Microsip'), 'easyglass' => $suma('Easy-Glass'),
             'comprado' => $suma('Compra Microsip'), 'costo_directo' => (float) $p['costo_directo'],
-            // Las facturas de Microsip se ligan con su importe sin IVA: se comparan contra el precio sin IVA
-            'por_facturar' => round($precio - $facturado, 2),
+            'por_facturar' => round($conIva - $facturadoIva, 2),   // con IVA
             'avance_pct' => $precio > 0 ? round($facturado / $precio * 100, 2) : 0,
         ],
     ];

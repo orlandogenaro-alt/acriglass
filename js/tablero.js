@@ -179,14 +179,14 @@
     // Suma de los presupuestos elegidos. Las facturas de Microsip se ligan con su importe SIN IVA (el listado de
     // Microsip no trae impuestos): todo se compara sin IVA contra el precio de venta
     function totales(lista) {
-        var t = { costo: 0, venta: 0, con_iva: 0, facturado: 0, facturado_neto: 0, pedidos: 0 };
+        var t = { costo: 0, venta: 0, con_iva: 0, facturado: 0, facturado_neto: 0, facturado_iva: 0, pedidos: 0 };
         lista.forEach(function (p) {
             var f = 1 + p.iva / 100;
             t.costo += p.costo_directo; t.venta += p.precio_venta; t.con_iva += p.precio_venta * f;
-            t.facturado += p.facturado; t.facturado_neto += p.facturado; t.pedidos += p.pedidos;
+            t.facturado += p.facturado; t.facturado_neto += p.facturado; t.facturado_iva += p.facturado * f; t.pedidos += p.pedidos;
         });
         t.sobrecosto = t.venta - t.costo;
-        t.por_facturar = Math.max(0, t.venta - t.facturado);
+        t.por_facturar = Math.max(0, t.con_iva - t.facturado_iva);   // con IVA
         return t;
     }
 
@@ -194,7 +194,7 @@
         var t = totales(lista);
         kpi('costo', t.costo);
         kpi('venta', t.venta);
-        kpi('facturado', t.facturado);
+        kpi('facturado', t.facturado_iva);
         kpi('utilidad', t.sobrecosto);
         kpi('por_facturar', t.por_facturar);
         kpi('pedidos', t.pedidos);
@@ -225,9 +225,9 @@
         }
 
         graficaDona($('grfPresPct'), [
-            { serie: 'ejercido', nombre: 'Facturado', valor: Math.min(t.facturado, t.venta) },
+            { serie: 'ejercido', nombre: 'Facturado', valor: Math.min(t.facturado_iva, t.con_iva) },
             { serie: 'disponible', nombre: 'Por facturar', valor: t.por_facturar }
-        ], t.venta ? [pct(t.facturado / t.venta), 'facturado'] : ['—', 'sin precio'], 'Sin importes');
+        ], t.con_iva ? [pct(t.facturado_iva / t.con_iva), 'facturado'] : ['—', 'sin precio'], 'Sin importes');
     }
 
     var datos = null;

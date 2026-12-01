@@ -219,7 +219,7 @@ s.save('ajustar-total.svg')
 s = S(920, 380)
 s.rect(10, 10, 900, 34, '#1e3a8a', rx=8); s.text(26, 32, '🔗  Facturas y Easy-Glass del presupuesto', '#fff', 14, True)
 datos = [('Precio de venta', '$ 1,810,344.83', 'sin IVA', TX), ('Precio con IVA', '$ 2,100,000.00', '16 %', TX),
-         ('Facturado', '$ 0.00', 'sin IVA · 0.0 %', '#86efac'), ('Por facturar', '$ 1,810,344.83', 'sin IVA', TX),
+         ('Facturado', '$ 0.00', 'con IVA · 0.0 %', '#86efac'), ('Por facturar', '$ 2,100,000.00', 'con IVA', TX),
          ('Comprado (Microsip)', '$ 390.54', '0.0 % del costo directo', '#c084fc')]
 for i, (t, v, sub, c) in enumerate(datos):
     x = 20 + i * 178

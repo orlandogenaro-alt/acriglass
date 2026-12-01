@@ -76,8 +76,11 @@
     // ---------- Encabezado ----------
     function pintarEncabezado() {
         var p = H.partida();
+        var ivaPct = H.ctx.iva == null ? 16 : Number(H.ctx.iva);
+        var conIva = Math.round((Number(H.ctx.precio_venta) || 0) * (100 + ivaPct)) / 100;
         $('anTotales').innerHTML = 'Pre <b>' + AN.ui.dinero(H.ctx.costo_directo) + '</b> / <b>' + AN.ui.dinero(H.ctx.precio_venta) + '</b>'
             + ' &nbsp; Par <b>' + AN.ui.dinero(p ? p.costo : 0) + '</b> / <b>' + AN.ui.dinero(p ? p.venta : 0) + '</b>'
+            + ' &nbsp; Con IVA <b class="an-con-iva">' + AN.ui.dinero(conIva) + '</b>'
             + desglose(p);
         $('anTotales').removeAttribute('title');
         var s = $('anSobrecosto');

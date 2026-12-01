@@ -251,7 +251,7 @@ return [
                     'Escribe el total pactado, ej. `2100000`.',
                     'Si ese total **ya trae IVA**, marca **«El total que escribo ya incluye IVA»**. Abajo ves: Sin IVA $ 1,810,344.83 + IVA $ 289,655.17 = $ 2,100,000.00.',
                     'Da clic en **Ajustar** y confirma.',
-                    'Arriba, en «Pre», debe quedar **$ 1,810,344.83** (el presupuesto siempre se guarda sin IVA).',
+                    'Arriba, en «Pre», debe quedar **$ 1,810,344.83** (el presupuesto siempre se guarda sin IVA) y junto, en «Con IVA», **$ 2,100,000.00**.',
                     'Al imprimir (`Ctrl+P`): Subtotal $ 1,810,344.83 + IVA 16 % $ 289,655.17 = **$ 2,100,000.00**.',
                     'Para revisarlo sin imprimir, pasa el mouse sobre «Pre … / … Par …»: debajo de Precio de venta salen **IVA 16 % $ 289,655.17** y **Total con IVA $ 2,100,000.00**.',
                     'En Bienvenido, la tarjeta **POR FACTURAR** queda en **$ 2,100,000.00** con IVA, menos lo que se vaya facturando (también con IVA).',

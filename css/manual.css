@@ -1,0 +1,88 @@
+/* Ayuda › Manual de usuario (manual.php); mismos colores que Novedades del Sistema */
+:root {
+    --fondo: #0f1623;
+    --tarjeta: #172133;
+    --borde: #26324a;
+    --texto: #d7deea;
+    --texto-suave: #8b97ad;
+    --azul: #3b82f6;
+    --dorado: #d9b36c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 12px; }
+
+body {
+    font-family: 'Nunito', 'Segoe UI', sans-serif;
+    font-size: 13.5px;
+    color: var(--texto);
+    background: var(--fondo);
+    padding: 20px 22px 40px;
+}
+
+.m-acri { color: var(--dorado); }
+.m-glass { color: #5aa0e6; }
+
+.cabecera h1 { font-family: 'Exo 2', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+.h-texto { color: #fff; margin-left: 8px; font-family: 'Nunito', sans-serif; }
+.cabecera p { color: var(--texto-suave); line-height: 1.7; }
+#buscar {
+    margin-top: 12px; width: 100%; max-width: 560px;
+    padding: 9px 12px; border-radius: 8px;
+    border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto);
+    font: inherit;
+}
+#buscar:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
+
+.cuerpo { display: flex; gap: 22px; margin-top: 18px; align-items: flex-start; }
+
+/* Índice */
+.indice {
+    position: sticky; top: 12px; flex: 0 0 260px;
+    max-height: calc(100vh - 24px); overflow: auto;
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 10px;
+}
+.i-cap { font-size: 11px; font-weight: 800; color: var(--dorado); text-transform: uppercase; letter-spacing: .4px; margin: 10px 6px 4px; }
+.i-cap:first-child { margin-top: 2px; }
+.indice a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--texto); text-decoration: none; line-height: 1.35; }
+.indice a:hover { background: #1f2c44; }
+.indice a[hidden] { display: none; }
+
+/* Temas */
+.temas { flex: 1; min-width: 0; max-width: 900px; }
+.capitulo { font-family: 'Exo 2', sans-serif; font-size: 16px; color: #fff; margin: 4px 0 10px; }
+.capitulo:not(:first-child) { margin-top: 22px; }
+.capitulo[hidden], .tema[hidden] { display: none; }
+.tema {
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+}
+.tema.resalta { border-color: var(--azul); box-shadow: 0 0 0 2px rgba(59, 130, 246, .25); }
+.tema h3 { font-size: 15px; font-weight: 800; color: #e6ebf3; display: flex; align-items: center; gap: 8px; }
+.num {
+    display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px;
+    background: #1e3a8a; color: #dbeafe; font-size: 12px;
+}
+.para { margin-top: 8px; color: var(--texto-suave); line-height: 1.6; }
+.para b { color: var(--texto); }
+.pasos { margin: 10px 0 0 22px; line-height: 1.7; }
+.pasos li { padding-left: 4px; margin-bottom: 3px; }
+.pasos li::marker { color: var(--dorado); font-weight: 800; }
+.notas {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #2a2111; border: 1px solid #7a5a1c;
+}
+.n-tit { font-weight: 800; color: #f3c969; margin-bottom: 3px; }
+.notas ul { margin-left: 18px; line-height: 1.6; }
+b { color: #fff; }
+kbd {
+    display: inline-block; padding: 0 6px; border-radius: 4px; font: 700 12px/1.6 Consolas, monospace;
+    background: #0b111c; border: 1px solid var(--borde); border-bottom-width: 2px; color: var(--texto);
+}
+.sin { color: var(--texto-suave); padding: 20px 0; }
+
+@media (max-width: 760px) {
+    body { padding: 16px; }
+    .cuerpo { flex-direction: column; }
+    .indice { position: static; flex: none; width: 100%; max-height: none; }
+}

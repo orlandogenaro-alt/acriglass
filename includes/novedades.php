@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-01',
         'cambios' => [
+            ['nuevo', 'Manual de usuario en Ayuda', 'En el botón de Ayuda (?) de arriba, «📖 Manual de usuario» abre en su pestaña el paso a paso de cómo se hace cada cosa, con buscador e índice: quitar el IVA incluido, aplicar expresión, indirecto especial, aviso «Bajo costo», maestro, imprimir, bitácora, compartir, anclar, búsqueda general, unir archivos de Neodata, Opciones generales (F11) y Configuración (Shift+H). Cada tema dice para qué sirve, los pasos y los cuidados.'],
             ['nuevo', 'ACRINEO: Quitar IVA incluido en los costos', 'Para presupuestos capturados o copiados de un PDF con precios que YA traían el IVA (como ACN-000146): en el menú de partidas (⋮ del árbol o clic derecho) «Quitar IVA incluido en los costos» divide entre 1 + % IVA (el de Datos de cálculo, 16 % por omisión) el costo y el precio fijo de todos los conceptos sin matriz del presupuesto. El IVA ya no va dentro del precio: el reporte lo suma una sola vez en su renglón «IVA». Antes muestra el total actual y cómo queda; los conceptos con matriz no se tocan (su costo sale de sus insumos) y se avisa cuáles son. Queda en la bitácora para no aplicarlo dos veces.'],
         ],
     ],

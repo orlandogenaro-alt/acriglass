@@ -232,6 +232,7 @@ function idItem(string $nombre): string
                 <div class="ayuda-menu" id="menuAyuda" hidden>
                     <div class="am-titulo">Ayuda</div>
                     <button class="am-op" data-ayuda="recorrido">🧭 Iniciar recorrido<small></small></button>
+                    <button class="am-op" data-ayuda="manual">📖 Manual de usuario<small>Paso a paso de cómo se hace cada cosa</small></button>
                 </div>
             </div>
             <button class="avatar tb-avatar" id="btnUsuario" title="Panel de usuario" data-recorrido="usuario" data-inicial="<?= e($inicial) ?>"><?= $avatar ?></button>

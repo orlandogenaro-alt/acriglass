@@ -677,6 +677,14 @@
         abrirPestana('pag-neodata', 'Importar de Neodata', { url: 'acrineo-presupuestos.php?importar=neodata', oscuro: true });
     });
 
+    // 📖 Ayuda › Manual de usuario (manual.php) en su pestaña
+    var opManual = document.querySelector('[data-ayuda="manual"]');
+    if (opManual) opManual.addEventListener('click', function () {
+        var menu = $('menuAyuda');
+        if (menu) { menu.hidden = true; if ($('btnAyuda')) $('btnAyuda').setAttribute('aria-expanded', 'false'); }
+        abrirPestana('pag-manual', 'Manual de usuario', { url: 'manual.php', oscuro: true });
+    });
+
     // Cuenta regresiva de la sesión
     var fin = Date.now() + parseInt($('reloj').dataset.restante, 10) * 1000;
     function tic() {

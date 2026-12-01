@@ -11,6 +11,20 @@ function manualTexto(string $t): string
     $t = preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>', $t);
     return preg_replace('/`(.+?)`/u', '<kbd>$1</kbd>', $t);
 }
+
+// Imágenes del tema: el esquema de includes/manual.php y, si existe, la captura real img/manual/<id>.png|jpg|webp
+function manualImagenes(array $t): array
+{
+    $imgs = [];
+    foreach (['png', 'jpg', 'jpeg', 'webp'] as $ext) {
+        if (is_file(__DIR__ . '/img/manual/' . $t['id'] . '.' . $ext)) {
+            $imgs[] = ['img/manual/' . $t['id'] . '.' . $ext, 'Captura de pantalla de ACRINEO.'];
+            break;
+        }
+    }
+    if (!empty($t['imagen']) && is_file(__DIR__ . '/' . $t['imagen'][0])) $imgs[] = $t['imagen'];
+    return $imgs;
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -48,6 +62,12 @@ function manualTexto(string $t): string
                 <article class="tema" id="<?= e($t['id']) ?>">
                     <h3><span class="num"><?= $n ?></span> <?= e($t['titulo']) ?></h3>
                     <?php if (!empty($t['para'])): ?><p class="para"><b>Para qué:</b> <?= manualTexto($t['para']) ?></p><?php endif; ?>
+                    <?php foreach (manualImagenes($t) as [$src, $pie]): ?>
+                        <figure class="figura">
+                            <a href="<?= recurso($src) ?>" target="_blank" rel="noopener" title="Ver en grande"><img src="<?= recurso($src) ?>" alt="<?= e($t['titulo']) ?>" loading="lazy"></a>
+                            <figcaption><?= manualTexto($pie) ?></figcaption>
+                        </figure>
+                    <?php endforeach; ?>
                     <ol class="pasos">
                         <?php foreach ($t['pasos'] as $p): ?><li><?= manualTexto($p) ?></li><?php endforeach; ?>
                     </ol>

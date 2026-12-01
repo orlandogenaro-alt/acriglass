@@ -65,6 +65,12 @@ body {
 }
 .para { margin-top: 8px; color: var(--texto-suave); line-height: 1.6; }
 .para b { color: var(--texto); }
+.figura { margin: 12px 0 4px; }
+.figura img {
+    display: block; width: 100%; max-width: 860px; height: auto;
+    border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); cursor: zoom-in;
+}
+.figura figcaption { margin-top: 6px; color: var(--texto-suave); font-size: 12.5px; line-height: 1.55; }
 .pasos { margin: 10px 0 0 22px; line-height: 1.7; }
 .pasos li { padding-left: 4px; margin-bottom: 3px; }
 .pasos li::marker { color: var(--dorado); font-weight: 800; }

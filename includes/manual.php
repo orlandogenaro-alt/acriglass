@@ -15,6 +15,7 @@ return [
             [
                 'id' => 'catalogo',
                 'titulo' => 'Buscar, filtrar y ordenar presupuestos',
+                'imagen' => ['img/manual/catalogo.svg', '① Buscar · ② Ciudad y estatus · ③ Botones del catálogo · ④ Franja para agrupar · ⑤ Abre la hoja del presupuesto · ⑥ Detalle, historial, anclar y eliminar.'],
                 'para' => 'Encontrar rápido un presupuesto en la lista de ACRINEO › Presupuestos.',
                 'pasos' => [
                     'Escribe en el buscador de arriba (código, nombre, cliente…). El botón de la izquierda cambia entre **Contiene** y **Comienza con**.',
@@ -116,6 +117,7 @@ return [
             [
                 'id' => 'partidas',
                 'titulo' => 'Crear, editar, mover y eliminar partidas',
+                'imagen' => ['img/manual/hoja.svg', 'Pantalla del presupuesto. ① Detalle, Facturas, Imprimir, Configurar y % sobrecosto · ② Filtro en todo el presupuesto y totales · ③ Botones de partidas · ④ Editar conceptos: lápiz, deshacer, rehacer, guardar, cancelar, quitar · ⑤ Gráfica y copiar a la partida · ⑥ Mover partidas.'],
                 'pasos' => [
                     'Botón **+**: nueva partida en la raíz. Botón **⊞**: subpartida dentro de la seleccionada.',
                     'Captura código y descripción en la misma fila: **Enter** o **Aplicar** guarda, **Esc** cancela.',
@@ -126,6 +128,7 @@ return [
             [
                 'id' => 'menu-partidas',
                 'titulo' => 'Menú de partidas (clic derecho o ⋮)',
+                'imagen' => ['img/manual/menu-partidas.svg', '① Nueva partida (en la seleccionada, en la raíz o varias) · ② Quitar IVA incluido en los costos.'],
                 'pasos' => [
                     '**Nueva partida ›** en la seleccionada, en la raíz, o **Agregar ’n’ partidas** de golpe.',
                     '**Regenerar WBS**: vuelve a numerar el WBS según el árbol.',
@@ -221,6 +224,7 @@ return [
             [
                 'id' => 'quitar-iva',
                 'titulo' => 'Quitar el IVA que venía incluido en los precios',
+                'imagen' => ['img/manual/quitar-iva.svg', '① Antes de aceptar ves el total actual y cómo queda sin IVA · ② Confirma con «Quitar IVA».'],
                 'para' => 'Cuando un presupuesto se capturó o se copió de un PDF con precios que YA traían el IVA. Así el precio queda sin IVA y el reporte suma el IVA una sola vez.',
                 'pasos' => [
                     'Abre el presupuesto. Guarda o cancela los conceptos que estén en edición.',
@@ -269,6 +273,7 @@ return [
             [
                 'id' => 'matriz',
                 'titulo' => 'Capturar la matriz de un concepto',
+                'imagen' => ['img/manual/matriz.svg', '① Concepto de la matriz · ② Anterior / Siguiente / Regresar · ③ Edición · ④ Básico o cuadrilla con su propia submatriz (▸) · ⑤ Pendiente de analizar.'],
                 'pasos' => [
                     'Doble clic en el concepto (o su botón **P.U.**): se abre la pestaña **Matriz**.',
                     'Da clic en el **lápiz** para editar.',

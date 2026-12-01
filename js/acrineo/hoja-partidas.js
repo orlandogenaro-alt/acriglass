@@ -251,16 +251,22 @@
 
     // ---------- Ajustar al total: el precio de venta (sin IVA) queda exacto en el total pactado (p. ej. con descuento) ----------
     var dlgT = $('anTotalDlg');
+    var ivaTotal = 16;
     function totalActual() { return Number(H.ctx && H.ctx.precio_venta) || 0; }
+    // Total sin IVA que se manda: si la casilla dice que ya trae IVA, se divide entre 1 + % IVA
+    function totalSinIva(t) { return $('anTotConIva').checked ? Math.round(t / (1 + ivaTotal / 100) * 100) / 100 : t; }
     function leerTotal() { var v = String($('anTotValor').value).trim().replace(/[$,\s]/g, ''); return v === '' || !isFinite(Number(v)) ? null : Number(v); }
     function ejemploTotal() {
         var t = leerTotal(), a = totalActual();
-        $('anTotEjemplo').textContent = t && t > 0 && a > 0
-            ? 'Diferencia: ' + AN.ui.dinero(t - a) + ' (' + (((t / a) - 1) * 100).toFixed(2) + ' %). Con IVA aparte en el reporte.'
-            : '';
+        if (!(t && t > 0 && a > 0)) { $('anTotEjemplo').textContent = ''; return; }
+        var s = totalSinIva(t);
+        $('anTotEjemplo').textContent = 'Sin IVA: ' + AN.ui.dinero(s) + ' + IVA ' + ivaTotal + ' % ' + AN.ui.dinero(Math.round(s * ivaTotal) / 100)
+            + ' = ' + AN.ui.dinero(Math.round(s * (100 + ivaTotal)) / 100) + '. Diferencia contra hoy: ' + AN.ui.dinero(s - a) + ' (' + (((s / a) - 1) * 100).toFixed(2) + ' %).';
     }
-    function ajustarTotal() {
+    async function ajustarTotal() {
         if (!sinPendientes()) return;
+        try { ivaTotal = (await AN.api.get(H.url({ recurso: 'iva' }))).iva || 16; } catch (e) { ivaTotal = 16; }
+        $('anTotConIva').checked = false;
         $('anTotActual').textContent = AN.ui.dinero(totalActual());
         $('anTotValor').value = totalActual().toFixed(2);
         $('anTotValor').classList.remove('invalido');
@@ -270,10 +276,12 @@
         $('anTotValor').select();
     }
     $('anTotValor').addEventListener('input', ejemploTotal);
+    $('anTotConIva').addEventListener('change', ejemploTotal);
     $('anTotValor').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('anTotAceptar').click(); } });
     $('anTotAceptar').addEventListener('click', async function () {
         var t = leerTotal();
         if (!t || t <= 0) { $('anTotValor').classList.add('invalido'); estado('anTotEstado', 'Escribe el total.', 'error'); return; }
+        t = totalSinIva(t);
         if (!(await AN.ui.confirmar({ titulo: 'Ajustar al total',
             mensaje: 'El precio de venta pasará de ' + AN.ui.dinero(totalActual()) + ' a ' + AN.ui.dinero(t) + ' (sin IVA).\n'
                 + 'Los precios de los conceptos cambian en la misma proporción. Queda en la bitácora.',

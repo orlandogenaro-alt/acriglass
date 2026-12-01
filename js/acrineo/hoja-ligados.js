@@ -26,8 +26,8 @@
         $('anLgResumen').innerHTML = [
             ['Precio de venta', dinero(r.precio_venta), 'sin IVA'],
             ['Precio con IVA', dinero(r.precio_con_iva), r.iva_pct + ' %'],
-            ['Facturado', dinero(r.facturado), r.avance_pct.toFixed(1) + ' % del precio con IVA', 'fac'],
-            [dif >= 0 ? 'Por facturar' : 'Facturado de más', dinero(Math.abs(dif)), '', dif >= 0 ? '' : 'mas'],
+            ['Facturado', dinero(r.facturado), 'sin IVA · ' + r.avance_pct.toFixed(1) + ' % del precio', 'fac'],
+            [dif >= 0 ? 'Por facturar' : 'Facturado de más', dinero(Math.abs(dif)), 'sin IVA', dif >= 0 ? '' : 'mas'],
             ['Pedidos Microsip', dinero(r.pedidos), '', 'ped'],
             ['Presupuestos Easy-Glass', dinero(r.easyglass), '', 'eg']
         ].map(function (c) {

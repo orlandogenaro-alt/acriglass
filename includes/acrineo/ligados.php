@@ -46,8 +46,9 @@ function acrineoLigadosListar(int $presupuestoId): array
         'resumen' => [
             'precio_venta' => $precio, 'iva_pct' => ACRINEO_IVA, 'precio_con_iva' => $conIva,
             'facturado' => $facturado, 'pedidos' => $suma('Pedido Microsip'), 'easyglass' => $suma('Easy-Glass'),
-            'por_facturar' => round($conIva - $facturado, 2),
-            'avance_pct' => $conIva > 0 ? round($facturado / $conIva * 100, 2) : 0,
+            // Las facturas de Microsip se ligan con su importe sin IVA: se comparan contra el precio sin IVA
+            'por_facturar' => round($precio - $facturado, 2),
+            'avance_pct' => $precio > 0 ? round($facturado / $precio * 100, 2) : 0,
         ],
     ];
 }

@@ -9,7 +9,8 @@ const ACRINEO_PENDIENTES = ['BORRADOR', 'EN_PROCESO', 'ENVIADO'];
 function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): array
 {
     $ligados = acrineoLigadosDisponible();
-    // Presupuestos vivos con su % de IVA y lo ligado de Microsip (facturas y pedidos, con IVA)
+    // Presupuestos vivos con su % de IVA y lo ligado de Microsip. Las facturas se ligan con su importe SIN IVA
+    // (el listado de Microsip no trae impuestos), así que «por facturar» = precio de venta sin IVA − facturado sin IVA.
     $desde = ' from acrineo_presupuestos p
                left join acrineo_presupuesto_calculo k on k.presupuesto_id = p.presupuesto_id'
            . ($ligados
@@ -33,7 +34,7 @@ function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): a
     $general = [
         'pendientes' => (int) $g['pendientes'], 'aprobados' => (int) $g['aprobados'], 'nuevos_mes' => (int) $g['nuevos_mes'],
         'importe_aprobado' => round((float) $g['importe_aprobado'], 2), 'facturado' => round((float) $g['facturado'], 2),
-        'por_facturar' => round(max(0, (float) $g['aprobado_con_iva'] - (float) $g['facturado']), 2),
+        'por_facturar' => round(max(0, (float) $g['importe_aprobado'] - (float) $g['facturado']), 2),
     ];
 
     // ----- Proyectos: los presupuestos del año (por fecha de alta) con el estatus elegido -----

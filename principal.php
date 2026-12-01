@@ -309,7 +309,7 @@ function idItem(string $nombre): string
                         ['NUEVOS ESTE MES',         'nuevos_mes',       'Capturados o importados de Neodata'],
                         ['IMPORTE APROBADO',        'importe_aprobado', 'Precio de venta de los aprobados (sin IVA)'],
                         ['FACTURADO',               'facturado',        'Facturas de Microsip ligadas a los aprobados'],
-                        ['POR FACTURAR',            'por_facturar',     'Aprobado con IVA menos lo facturado'],
+                        ['POR FACTURAR',            'por_facturar',     'Aprobado sin IVA menos lo facturado (sin IVA)'],
                     ] as [$t, $indicador, $nota]): ?>
                     <div class="tarjeta"<?= $conAcrineo ? ' data-indicador="' . $indicador . '" data-nota="' . e($nota) . '"' : '' ?>>
                         <h3><?= $t ?></h3>
@@ -339,13 +339,13 @@ function idItem(string $nombre): string
                     <div class="tb-kpis">
                         <div class="tb-kpi" data-serie="pagado"><h3>COSTO DIRECTO</h3><b data-kpi="costo">—</b><small>Materiales, mano de obra y equipo de la hoja</small></div>
                         <div class="tb-kpi" data-serie="cobrado"><h3>PRECIO DE VENTA</h3><b data-kpi="venta">—</b><small>Costo directo + sobrecosto (sin IVA)</small></div>
-                        <div class="tb-kpi" data-serie="otros"><h3>FACTURADO</h3><b data-kpi="facturado">—</b><small>Facturas de Microsip ligadas (con IVA)</small></div>
+                        <div class="tb-kpi" data-serie="otros"><h3>FACTURADO</h3><b data-kpi="facturado">—</b><small>Facturas de Microsip ligadas (sin IVA)</small></div>
                         <div class="tb-kpi" data-serie="utilidad"><h3>SOBRECOSTO</h3><b data-kpi="utilidad">—</b><small>Precio de venta − costo directo (indirectos, financiamiento y utilidad)</small></div>
                     </div>
 
                     <div class="tb-fila">
                         <div class="tb-lado">
-                            <div class="tb-kpi"><h3>POR FACTURAR</h3><b data-kpi="por_facturar">—</b><small>Precio con IVA menos lo facturado</small></div>
+                            <div class="tb-kpi"><h3>POR FACTURAR</h3><b data-kpi="por_facturar">—</b><small>Precio sin IVA menos lo facturado</small></div>
                             <div class="tb-kpi"><h3>PEDIDOS MICROSIP</h3><b data-kpi="pedidos">—</b><small>Pedidos ligados a los presupuestos</small></div>
                         </div>
                         <figure class="tb-grafica"><figcaption>BALANCE FINANCIERO</figcaption><div id="grfFinanciero"></div></figure>

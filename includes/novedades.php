@@ -4,6 +4,13 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-02',
+        'cambios' => [
+            ['nuevo', 'ACRINEO: notas sin factura y mano de obra a mano', 'En «Facturas y Easy-Glass» del presupuesto, «Agregar nota o gasto a mano» captura las notas de remisión de negocios que no facturan, la mano de obra u otros gastos: Tipo (Material, Mano de obra, Otro gasto), No. de nota (o NOTA-1, NOTA-2… si no trae), fecha, proveedor, descripción, total y, si se quiere, la foto de la nota. Salen como «Nota manual» y suman en el nuevo recuadro «Notas y mano de obra», que da también el Gasto total (compras de Microsip + notas) contra el costo directo. No se restan de Por facturar. Ejemplo: nota N-10655 de Dorsa Jamh por $102.00. Requiere la migración 044.'],
+            ['nuevo', 'ACRINEO: archivos en Facturas y Easy-Glass', 'La misma ventana tiene «Archivos del presupuesto»: se suben (botón o arrastrando) facturas en PDF, notas escaneadas o fotos, Excel, Word, XML del CFDI o ZIP, hasta 4 MB cada uno (las fotos grandes del celular se reducen solas). Cada archivo puede ser general o de un renglón ligado, que muestra 📎 con cuántos tiene. PDF e imágenes se abren en el navegador; lo demás se descarga. Se guardan en el almacén privado de Supabase y quedan en la bitácora. Requiere la migración 044.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-01',
         'cambios' => [
             ['mejora', 'ACRINEO: total con IVA junto a Pre / Par', 'En la barra de totales del presupuesto, después de «Pre … / …» y «Par … / …», ahora sale «Con IVA» con el precio de venta del presupuesto más su IVA (Detalle › Cálculo). Ejemplo ACN-000146: Pre $1,810,344.83 · Con IVA $2,100,000.00.'],

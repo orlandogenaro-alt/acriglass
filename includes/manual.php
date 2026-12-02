@@ -508,7 +508,7 @@ return [
             ],
             [
                 'id' => 'facturas-easyglass',
-                'titulo' => 'Facturas, compras y Easy-Glass del presupuesto',
+                'titulo' => 'Facturas, compras, notas y archivos del presupuesto',
                 'imagen' => ['img/manual/facturas-compras.svg', '① Resumen: precio sin IVA, facturado, por facturar y comprado · ② Lo ligado al presupuesto · ③ Busca por folio, cliente o proveedor · ④ Liga el renglón (morado = compra de Microsip).'],
                 'para' => 'Ligar al presupuesto las **facturas de venta** y **pedidos** de Microsip, los presupuestos de Easy-Glass y las **compras a proveedores** de Microsip, para ver cuánto falta por facturar y cuánto se ha comprado.',
                 'pasos' => [
@@ -517,12 +517,16 @@ return [
                     'Salen los renglones con su origen: **Factura Microsip** (verde), **Pedido Microsip** (azul), **Easy-Glass** (ámbar) y **Compra Microsip** (morado; en Cliente va el proveedor y en Detalle la factura del proveedor).',
                     'Da clic en **Ligar** en el que corresponde. Se pasa a «Ligados a este presupuesto».',
                     'Revisa el resumen de arriba: **Precio de venta** (sin IVA), **Precio con IVA**, **Facturado** y **Por facturar** (con IVA), y **Comprado (Microsip)** con su % del costo directo.',
+                    '**Notas sin factura y mano de obra:** abre «Agregar nota o gasto a mano», elige el Tipo (**Material**, **Mano de obra** u **Otro gasto**), escribe el No. de nota (ej. `N-10655`; si no tiene, se numera NOTA-1, NOTA-2…), la fecha, el proveedor (ej. Dorsa Jamh), qué se compró y el total (ej. `102`). Si quieres, adjunta la foto de la nota. **Agregar**: sale en la lista como «Nota manual» (verde agua) y suma en el recuadro **Notas y mano de obra**, que también da el **Gasto total** (compras + notas) contra el costo directo.',
+                    '**Archivos:** en «Archivos del presupuesto» usa **Subir archivos…** o arrástralos a la tabla: facturas en PDF, notas escaneadas o fotos (JPG, PNG, HEIC), Excel, Word, XML del CFDI o ZIP. En «de» eliges si el archivo es general o de un renglón ligado (la factura de una compra, la foto de una nota); ese renglón muestra 📎 con cuántos tiene. Clic en el nombre abre el PDF o la imagen; los demás se descargan.',
                 ],
                 'notas' => [
                     'Facturado y Por facturar van **con IVA**: las facturas se ligan sin IVA y se les suma el IVA del presupuesto. Ej. ACN-000146: Por facturar = $ 2,100,000.00 − lo facturado con IVA.',
                     'Las **compras no se restan** de «Por facturar»: son lo que se paga a proveedores, no lo que se cobra al cliente.',
                     'Si sale un aviso en rojo «Compras de Microsip: …», la API de Easy-Glass no contestó las compras; avisa a sistemas.',
                     'Si un folio ya está ligado a otro presupuesto, te avisa antes de ligarlo también aquí.',
+                    'Las notas a mano, como las compras, **no se restan** de «Por facturar». El total de la nota se captura tal cual viene (las notas sin factura no desglosan IVA).',
+                    'Cada archivo puede pesar hasta 4 MB; las fotos grandes del celular se reducen solas antes de subirse. Quitar una nota no borra sus archivos: se quedan como generales.',
                 ],
             ],
         ],

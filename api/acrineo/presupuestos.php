@@ -12,6 +12,8 @@
 //   GET    api/acrineo/presupuestos/respaldo?ids=1,2     descarga el respaldo JSON
 //   GET    api/acrineo/presupuestos/{id}/ligados         facturas y folios de Easy-Glass ligados  ·  &q=texto  busca para ligar
 //   POST   api/acrineo/presupuestos/{id}/ligados         liga un folio de la búsqueda  ·  DELETE …/ligados?ligado={n}
+//          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
+//          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
 //   GET    api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS&ini=&fin=   tablero de Bienvenido
 // Equivalente sin rutas limpias: api/acrineo/presupuestos.php?id={id}&recurso=historial|documentos|respaldo
 define('ACRI_API', true);
@@ -178,6 +180,7 @@ try {
             require_once __DIR__ . '/../../includes/acrineo/ligados.php';
             if (!acrineoObtener($id)) error('El presupuesto no existe o fue eliminado.', 404);
             if ($metodo === 'GET') {
+                if (!empty($_GET['archivo'])) acrineoLgArchivoEntregar($id, (int) $_GET['archivo'], ($_GET['modo'] ?? '') === 'ver');
                 if (isset($_GET['q'])) {
                     @set_time_limit(60);
                     $filasLg = acrineoLigadosBuscar($id, (string) $_GET['q']);
@@ -191,8 +194,19 @@ try {
                 responder(['ok' => true] + acrineoLigadosListar($id));
             }
             necesita($puede, 'presupuestos.documentos');
-            if ($metodo === 'POST') responder(['ok' => true, 'mensaje' => 'Folio ligado.'] + acrineoLigar($id, entrada(), $usuario));
-            if ($metodo === 'DELETE') responder(['ok' => true, 'mensaje' => 'Folio quitado.'] + acrineoDesligar($id, (int) ($_GET['ligado'] ?? 0), $usuario));
+            if ($metodo === 'POST') {
+                if (isset($_FILES['archivo'])) {   // archivo de la ventana (opcional: ligado = renglón al que pertenece)
+                    $lgId = (int) ($_POST['ligado'] ?? 0);
+                    responder(['ok' => true, 'mensaje' => 'Archivo guardado.'] + acrineoLgArchivoSubir($id, $lgId ?: null, $_FILES['archivo'], $usuario));
+                }
+                $in = entrada();
+                if (!empty($in['manual'])) responder(['ok' => true, 'mensaje' => 'Nota agregada.'] + acrineoLigarManual($id, $in, $usuario));
+                responder(['ok' => true, 'mensaje' => 'Folio ligado.'] + acrineoLigar($id, $in, $usuario));
+            }
+            if ($metodo === 'DELETE') {
+                if (!empty($_GET['archivo'])) responder(['ok' => true, 'mensaje' => 'Archivo eliminado.'] + acrineoLgArchivoEliminar($id, (int) $_GET['archivo'], $usuario));
+                responder(['ok' => true, 'mensaje' => 'Folio quitado.'] + acrineoDesligar($id, (int) ($_GET['ligado'] ?? 0), $usuario));
+            }
             break;
 
         default:

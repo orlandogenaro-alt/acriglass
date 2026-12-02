@@ -998,6 +998,26 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-lg-tambien { display: block; font-size: 11px; color: var(--ambar); font-weight: 600; }
 .an-lg-ya { font-size: 12px; font-weight: 700; color: var(--verde); }
 .an-lg-exacto td { background: var(--fila-hover); }
+/* Notas a mano y archivos (migración 044) */
+.an-lg-origen.man { color: #2dd4bf; }
+.an-lg-dato.man b { color: #2dd4bf; }
+.an-lg-seccion h3 small { font-weight: 400; color: var(--texto-2); font-size: 11.5px; }
+.an-lg-manual { border: 1px solid var(--borde); border-radius: 8px; padding: 6px 12px; background: var(--sub); }
+.an-lg-manual summary { cursor: pointer; list-style: revert; }
+.an-lg-manual summary h3 { display: inline; margin: 0; }
+.an-lg-manual-form { display: grid; grid-template-columns: 150px 140px 150px 1fr 130px; gap: 8px 10px; margin-top: 10px; align-items: end; }
+.an-lg-m-desc { grid-column: span 3; }
+.an-lg-m-btn { display: flex; justify-content: flex-end; }
+@media (max-width: 800px) { .an-lg-manual-form { grid-template-columns: 1fr 1fr; } .an-lg-m-desc { grid-column: span 2; } }
+.an-lg-arch-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.an-lg-arch-barra .an-btn svg.i { width: 14px; height: 14px; margin-right: 4px; }
+.an-lg-arch-de { font-size: 12px; color: var(--texto-2); display: flex; align-items: center; gap: 6px; }
+.an-lg-arch-de select { max-width: 340px; height: 26px; }
+#anLgArchSec.an-lg-soltar .an-lg-lista { outline: 2px dashed var(--azul); outline-offset: 2px; background: var(--fila-hover); }
+.an-lg-arch-nom { background: none; border: 0; padding: 0; color: var(--azul-texto); cursor: pointer; text-align: left; font: inherit; }
+.an-lg-arch-nom:hover { text-decoration: underline; }
+.an-lg-clip { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 11.5px; color: var(--texto-2); }
+.an-lg-resaltar td { background: var(--ambar-suave); transition: background .3s; }
 
 /* ---------- Catálogos generales (acrineo-catalogos.php) ---------- */
 .an-catgen .an-catgen-sub { font-size: 11.5px; font-weight: 700; opacity: .85; }

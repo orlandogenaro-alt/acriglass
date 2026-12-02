@@ -4,6 +4,7 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/../includes/sistema.php';
 require_once __DIR__ . '/../includes/acrineo/esquema.php';
 require_once __DIR__ . '/../includes/acrineo/documentos.php';
+require_once __DIR__ . '/../includes/acrineo/ligados.php';
 require_once __DIR__ . '/../includes/acrineo/hoja-calculo.php';
 
 echo "ACRINEO · presupuestos\n";
@@ -137,6 +138,18 @@ prueba('historial: solo los campos que cambiaron, con nombres de catálogo', fun
         if ($ruta === 'calculo.iva') { igual('16', $antes); igual('8', $despues); igual('Cálculo · % IVA', $etiqueta); }
     }
     igual([], acrineoDiferencias($a, $a));
+});
+
+prueba('archivos de Facturas y Easy-Glass: fotos, PDF, Excel y XML sí; lo peligroso no', function () {
+    igual(null, acrineoLgArchivoRechazo('nota N-10655.jpg', 2048, 'image/jpeg'));
+    igual(null, acrineoLgArchivoRechazo('factura.pdf', 2048, 'application/pdf'));
+    igual(null, acrineoLgArchivoRechazo('cfdi.xml', 2048, 'text/xml'));
+    igual(null, acrineoLgArchivoRechazo('mano de obra.xlsx', 2048, 'application/zip'));
+    verificar(acrineoLgArchivoRechazo('dibujo.svg', 10, 'image/svg+xml') !== null, '.svg no se acepta');
+    verificar(acrineoLgArchivoRechazo('pagina.html', 10, 'text/html') !== null, '.html no se acepta');
+    verificar(acrineoLgArchivoRechazo('falsa.jpg', 10, 'text/html') !== null, 'un HTML con extensión .jpg no se acepta');
+    verificar(acrineoLgArchivoRechazo('x.php.png', 10, 'image/png') !== null, 'doble extensión no se acepta');
+    verificar(acrineoLgArchivoRechazo('grande.pdf', ACRINEO_DOC_MAX + 1, 'application/pdf') !== null, 'más de 4 MB no se acepta');
 });
 
 prueba('documentos: extensión, tipo real, tamaño y nombre', function () {

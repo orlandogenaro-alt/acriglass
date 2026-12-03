@@ -597,8 +597,7 @@
                 cargado = {};
                 var act = document.querySelector('.doc-tab.activo');
                 if (act && CARGAS[act.dataset.vista]) CARGAS[act.dataset.vista]();
-                if (enPestana) window.parent.postMessage({ tipo: 'titulo', texto: 'Obra · ' + $('nombreObra').value.split('
-')[0] }, location.origin);
+                if (enPestana) window.parent.postMessage({ tipo: 'titulo', texto: 'Obra · ' + $('nombreObra').value.split(/\r?\n/)[0] }, location.origin);
                 if (acrineoNuevo) notificar('Obra ligada a ' + acrineoNuevo.codigo + ': en 2-Facturacion, 4-Explosion y 6-Mano de Obra ya está lo del presupuesto.', 'ok');
             }
             if (nueva && imagenPendiente) {

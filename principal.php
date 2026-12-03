@@ -209,7 +209,7 @@ function idItem(string $nombre): string
     <header class="topbar">
         <button class="tb-btn" id="btnMenu" title="Mostrar / ocultar menú">☰</button>
         <div class="buscador" id="buscador" data-recorrido="buscador">
-            <button class="tb-btn" id="btnBuscar" title="Buscar en el menú">🔍</button>
+            <button class="tb-btn" id="btnBuscar" title="Buscar en el menú (F7)">🔍</button>
             <input type="search" id="txtBuscar" placeholder="Buscar módulo…" autocomplete="off">
         </div>
         <div class="marca"><span class="m-acri">ACRI</span><span class="m-glass">GLASS</span></div>

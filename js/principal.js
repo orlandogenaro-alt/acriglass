@@ -145,6 +145,10 @@
             p.iframe = document.createElement('iframe');
             if (op.oscuro) p.iframe.className = 'oscuro';
             p.iframe.src = op.url;
+            // F7 (buscador del menú) también con el foco dentro de la pestaña (mismo origen)
+            p.iframe.addEventListener('load', function () {
+                try { p.iframe.contentWindow.document.addEventListener('keydown', function (e) { if (e.key === 'F7') teclaBuscador(e); }); } catch (er) {}
+            });
             panel.appendChild(p.iframe);
             p.recargar = function () { p.iframe.contentWindow.location.reload(); };
         } else if (p.recargar) {
@@ -559,18 +563,45 @@
 
     // ----- Buscador del menú -----
     var buscador = $('buscador'), txtBuscar = $('txtBuscar');
+    function abrirBuscador() {
+        buscador.classList.add('abierto');
+        txtBuscar.focus();
+        txtBuscar.select();
+    }
+    function cerrarBuscador() {
+        if (!buscador.classList.contains('abierto')) return;
+        buscador.classList.remove('abierto');
+        if (txtBuscar.value) { txtBuscar.value = ''; filtrarMenu(''); }
+        if (document.activeElement === txtBuscar) txtBuscar.blur();
+    }
     $('btnBuscar').addEventListener('click', function () {
-        buscador.classList.toggle('abierto');
-        if (buscador.classList.contains('abierto')) txtBuscar.focus();
-        else { txtBuscar.value = ''; filtrarMenu(''); }
+        if (buscador.classList.contains('abierto')) cerrarBuscador(); else abrirBuscador();
     });
+    // Se oculta al dar clic fuera de él (y fuera del menú, donde salen los resultados)…
+    document.addEventListener('mousedown', function (e) {
+        if (!buscador.contains(e.target) && !menu.contains(e.target)) cerrarBuscador();
+    });
+    // …al abrir un módulo de los resultados…
+    menu.addEventListener('click', function (e) { if (e.target.closest('.item')) setTimeout(cerrarBuscador); });
+    // …y al dar clic dentro de una pestaña (el foco se va a su iframe)
+    window.addEventListener('blur', function () {
+        setTimeout(function () { if (document.activeElement && document.activeElement.tagName === 'IFRAME') cerrarBuscador(); });
+    });
+    // F7 abre el buscador desde cualquier lugar, también con el foco dentro de una pestaña
+    function teclaBuscador(e) {
+        if (e.key !== 'F7' || e.ctrlKey || e.altKey || e.metaKey) return;
+        e.preventDefault();
+        if (buscador.classList.contains('abierto') && document.activeElement === txtBuscar) cerrarBuscador();
+        else { window.focus(); abrirBuscador(); }
+    }
+    document.addEventListener('keydown', teclaBuscador);
     txtBuscar.addEventListener('input', function () { filtrarMenu(this.value); });
     txtBuscar.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
             var primero = menu.querySelector('.grupo[data-grupo] .item:not(.oculto)');
             if (primero) abrirItem(primero);
         }
-        if (e.key === 'Escape') { this.value = ''; filtrarMenu(''); buscador.classList.remove('abierto'); }
+        if (e.key === 'Escape') cerrarBuscador();
     });
 
     function normalizar(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }

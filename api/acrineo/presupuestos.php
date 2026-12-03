@@ -13,6 +13,7 @@
 //   GET    api/acrineo/presupuestos/{id}/ligados         facturas y folios de Easy-Glass ligados  ·  &q=texto  busca para ligar
 //   POST   api/acrineo/presupuestos/{id}/ligados         liga un folio de la búsqueda  ·  DELETE …/ligados?ligado={n}
 //          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
+//   GET    …/obra  la obra ligada (Control de obra)  ·  &q=texto busca obras sin presupuesto  ·  POST {obra_id} liga  ·  DELETE desliga
 //          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
 //   GET    api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS&ini=&fin=   tablero de Bienvenido
 // Equivalente sin rutas limpias: api/acrineo/presupuestos.php?id={id}&recurso=historial|documentos|respaldo
@@ -207,6 +208,19 @@ try {
                 if (!empty($_GET['archivo'])) responder(['ok' => true, 'mensaje' => 'Archivo eliminado.'] + acrineoLgArchivoEliminar($id, (int) $_GET['archivo'], $usuario));
                 responder(['ok' => true, 'mensaje' => 'Folio quitado.'] + acrineoDesligar($id, (int) ($_GET['ligado'] ?? 0), $usuario));
             }
+            break;
+
+        case 'obra':   // Control de obra: la obra de Registro de Obras ligada al presupuesto (includes/acrineo/obra.php)
+            require_once __DIR__ . '/../../includes/acrineo/obra.php';
+            if (!acrineoObtener($id)) error('El presupuesto no existe o fue eliminado.', 404);
+            if (!acrineoObraPuedeVer()) error('No tienes permiso para ver Obras.', 403);
+            if ($metodo === 'GET') {
+                if (isset($_GET['q'])) responder(['ok' => true, 'obras' => acrineoObrasBuscar((string) $_GET['q'])]);
+                responder(['ok' => true] + acrineoObraDe($id));
+            }
+            necesita($puede, 'presupuestos.editar');
+            if ($metodo === 'POST') responder(['ok' => true, 'mensaje' => 'Obra ligada.'] + acrineoObraLigar($id, (int) (entrada()['obra_id'] ?? 0), $usuario));
+            if ($metodo === 'DELETE') responder(['ok' => true, 'mensaje' => 'Obra desligada.'] + acrineoObraDesligar($id, $usuario));
             break;
 
         default:

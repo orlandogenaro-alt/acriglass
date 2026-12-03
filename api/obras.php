@@ -1080,6 +1080,10 @@ try {
                    left join doctos_sugerido_obra b on b.docto_sugerido_obra_id = a.sugerido_id
                   where a.obra_id = ?', [$id]);
             if (!$o) error('La obra no existe.', 404);
+            // Presupuesto de ACRINEO del que viene (migración 045)
+            $o['acrineo_codigo'] = bd_tiene_columna('AW', 'reg_obras', 'acrineo_presupuesto_id')
+                ? bd_valor('AW', 'select p.codigo from reg_obras o join acrineo_presupuestos p on p.presupuesto_id = o.acrineo_presupuesto_id where o.obra_id = ?', [$id]) ?: null
+                : null;
             $o['responsables'] = bd_filas('AW',
                 'select r.res_obra_id, r.vendedor_obra_id, v.nombre
                    from responsables_de_obra r

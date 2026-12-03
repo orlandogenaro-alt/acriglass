@@ -465,12 +465,18 @@
     }
 
     // id = registro existente; sin id = nuevo
-    function abrirFormulario(modulo, id, titulo) {
+    // extra: parámetros de la URL para un documento nuevo (p. ej. { acrineo: 146 }: obra nueva desde ACRINEO)
+    function abrirFormulario(modulo, id, titulo, extra) {
         var f = formularios[modulo];
         if (!f) return;
         var pid;
+        var q = '';
+        Object.keys(extra || {}).forEach(function (k) { q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(extra[k]); });
         if (id) {
             pid = 'doc-' + f.url + '-' + id;
+        } else if (q) {
+            pid = 'doc-' + f.url + '-nuevo' + q.replace(/[^a-z0-9]/gi, '-');   // una sola pestaña por presupuesto
+            titulo = titulo || f.titulo + ' (Nuevo)';
         } else {
             consecutivoDoc++;
             pid = 'doc-' + consecutivoDoc;
@@ -478,7 +484,7 @@
         }
         var it = menu.querySelector('.grupo[data-grupo] .item[data-nombre="' + modulo + '"]');
         abrirPestana(pid, titulo, {
-            url: f.url + '?pestana=' + encodeURIComponent(pid) + (id ? '&id=' + encodeURIComponent(id) : ''),
+            url: f.url + '?pestana=' + encodeURIComponent(pid) + (id ? '&id=' + encodeURIComponent(id) : q),
             item: it ? it.dataset.id : null
         });
     }
@@ -714,6 +720,10 @@
         if (e.data.tipo === 'abrir' && formularios[e.data.modulo] && e.data.id) {
             refrescarListados(['Presupuestos de Obra', 'Obras']);
             abrirFormulario(e.data.modulo, e.data.id, e.data.titulo);
+        }
+        // Obra nueva desde «Control de obra» de ACRINEO: se prellena con el presupuesto y queda ligada al guardarla
+        if (e.data.tipo === 'nueva' && e.data.modulo === 'Obras' && /^\d+$/.test(String(e.data.acrineo || ''))) {
+            abrirFormulario('Obras', 0, e.data.titulo, { acrineo: e.data.acrineo });
         }
         if (e.data.tipo === 'titulo') renombrar(id, e.data.texto);
         if (e.data.tipo === 'imagenes') aplicarImagenes(e.data.imagenes);

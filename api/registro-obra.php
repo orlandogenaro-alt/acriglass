@@ -1,6 +1,6 @@
 <?php
 // Altas y cambios del Registro de Obras (Dialog243 del sistema de escritorio) en AW-Management.
-// POST ?accion=guardar          { id, sugerido_id, nom_obra, direccion, contacto, notas, fecha_ini, fecha_fin,
+// POST ?accion=guardar          { id, sugerido_id, acrineo_presupuesto_id?, nom_obra, direccion, contacto, notas, fecha_ini, fecha_fin,
 //                                 responsables: [vendedor_obra_id], gasto_administrativo, avance, autoriza? }  (REGISTRA_OBRAS)
 // POST ?accion=estatus          { id, estatus, libre?, autoriza? }   Ejecucion / Obra Terminada / Cancelado / Finalizacion
 // POST ?accion=avance           { id, avance }                       actualiza_avance_de_obra
@@ -142,6 +142,15 @@ function guardar(array $d): array
                 if ($b['obra_id']) error("El presupuesto ya tiene registrada la obra #{$b['obra_id']}.");
             }
             $obra +=['sugerido_id' => $sugerido, 'estatus' => 'Planificacion', 'fecha_creacion' => date('Y-m-d H:i:s'), 'usuario_creacion' => usuario()];
+            // Obra creada desde «Control de obra» de ACRINEO (migración 045): un presupuesto, una obra
+            $acrineo = (int) ($d['acrineo_presupuesto_id'] ?? 0);
+            if ($acrineo > 0 && bd_tiene_columna('AW', 'reg_obras', 'acrineo_presupuesto_id')) {
+                $cod = bd_valor('AW', 'select codigo from acrineo_presupuestos where presupuesto_id = ? and deleted_at is null for update', [$acrineo]);
+                if (!$cod) error('El presupuesto de ACRINEO ya no existe.', 404);
+                $ya = bd_valor('AW', 'select obra_id from reg_obras where acrineo_presupuesto_id = ?', [$acrineo]);
+                if ($ya) error("El presupuesto $cod ya tiene registrada la obra #$ya.");
+                $obra['acrineo_presupuesto_id'] = $acrineo;
+            }
             $id = bd_insertar('AW', 'reg_obras', 'obra_id', $obra);
         }
         // Responsables: se reemplazan con los de la lista

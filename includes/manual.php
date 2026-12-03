@@ -529,6 +529,23 @@ return [
                     'Cada archivo puede pesar hasta 4 MB; las fotos grandes del celular se reducen solas antes de subirse. Quitar una nota no borra sus archivos: se quedan como generales.',
                 ],
             ],
+            [
+                'id' => 'control-obra',
+                'titulo' => 'Control de obra del presupuesto',
+                'para' => 'Llevar la obra que sale de un presupuesto de ACRINEO en Registro de Obras (avance, facturación, material, mano de obra, gastos, contrato, estimaciones y programa) sin capturar dos veces.',
+                'pasos' => [
+                    'Dentro del presupuesto: botón **Control de obra** (junto a Facturas y Easy-Glass).',
+                    'Si el presupuesto **ya tiene obra**: ves su número, estatus, % de avance, dirección, responsables y fechas. **Abrir obra** la abre en su pestaña del sistema.',
+                    'Si **no tiene**: **Crear obra desde este presupuesto** abre una obra nueva con el nombre (ej. `ACN-000146 · TLAXCALA 67`), la dirección, el contacto y el vendedor del presupuesto como responsable. Revisa los datos y **Guardar**: la obra queda ligada al presupuesto.',
+                    'O busca en «Ligar a una obra existente» por nombre, dirección o número y da **Ligar**.',
+                    'En la obra, en 1-Datos › Presupuesto de Obra, sale «ACRINEO: ACN-…» para saber de qué presupuesto viene.',
+                ],
+                'notas' => [
+                    'Un presupuesto tiene una sola obra y una obra un solo presupuesto de ACRINEO.',
+                    '**Quitar liga** no borra la obra: solo deja de estar ligada al presupuesto.',
+                    'El botón sale a quien tiene permiso de ver Obras. Ligar o quitar pide el permiso de editar presupuestos.',
+                ],
+            ],
         ],
     ],
     // ------------------------------------------------------------------ 8

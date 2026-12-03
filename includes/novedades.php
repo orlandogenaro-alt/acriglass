@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-03',
         'cambios' => [
+            ['nuevo', 'ACRINEO: Control de obra desde el presupuesto', 'En la hoja del presupuesto, junto a «Facturas y Easy-Glass», el botón «Control de obra» muestra la obra de Registro de Obras ligada al presupuesto (número, estatus, % de avance, dirección, responsables, fechas) y «Abrir obra» la abre en su pestaña. Si no tiene, «Crear obra desde este presupuesto» abre una obra nueva prellenada (nombre ACN-… · nombre, dirección, contacto y el vendedor como responsable) que queda ligada al guardarla, o se liga una obra que ya existe. En la obra, 1-Datos muestra «ACRINEO: ACN-…». Un presupuesto, una obra. Queda en la bitácora. Requiere la migración 045.'],
             ['mejora', 'ACRINEO: ventana «Facturas y Easy-Glass» más grande', 'La ventana ahora ocupa casi toda la pantalla (hasta 1600 px de ancho y 96 % del alto) y en pantallas anchas los 8 recuadros del resumen caben en un solo renglón, así se ve más de lo ligado, la nota a mano y los archivos sin tanto desplazamiento.'],
         ],
     ],

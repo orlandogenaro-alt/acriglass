@@ -8,6 +8,17 @@ require __DIR__ . '/includes/membrete.php';
 // Obra existente (AW.REG_OBRAS); 0 = nueva. Los catálogos y los datos se cargan desde js/obra.js
 $obraId = max(0, (int) ($_GET['id'] ?? 0));
 
+// Obra nueva desde «Control de obra» de ACRINEO (?acrineo=presupuesto_id): se prellena y al guardarla queda ligada
+$acrineoNuevo = null;
+if (!$obraId && ($acrineoId = (int) ($_GET['acrineo'] ?? 0)) > 0) {
+    try {
+        require_once __DIR__ . '/includes/acrineo/obra.php';
+        if (acrineoObraDisponible() && !acrineoObraDe($acrineoId)['obra']) $acrineoNuevo = acrineoObraPrellenado($acrineoId);
+    } catch (Throwable $e) {
+        error_log('obra.php (ACRINEO): ' . $e->getMessage());
+    }
+}
+
 // Pestañas con listado (basadas en Dialog243 de VB). Las llena js/obra.js con api/obras.php
 // botones: [accion, texto, icono, modo?]  ·  columnas: [encabezado, campo, formato (txt|fecha|dinero|num)]
 // totales: [id, texto, campo que se suma, modo?]; no suman los renglones Cancelados
@@ -160,7 +171,7 @@ function iconoPestana() {
     <link rel="stylesheet" href="<?= recurso('css/recorrido.css') ?>">
     <script src="<?= recurso('js/tema.js') ?>"></script>
 </head>
-<body data-obra="<?= $obraId ?>" data-usuario="<?= e($usuarioSesion) ?>" data-permisos="<?= e(implode(',', $permisos)) ?>">
+<body data-obra="<?= $obraId ?>" data-acrineo="<?= $acrineoNuevo ? e(json_encode($acrineoNuevo, JSON_UNESCAPED_UNICODE)) : '' ?>"data-usuario="<?= e($usuarioSesion) ?>" data-permisos="<?= e(implode(',', $permisos)) ?>">
 
 <!-- Barra de herramientas -->
 <header class="toolbar">
@@ -257,6 +268,7 @@ function iconoPestana() {
                 <div class="ob-fila"><span>Id:</span> <a href="#" id="presId" title="Doble clic para abrir el presupuesto">0</a></div>
                 <label class="ob-fila">Folio: <input type="text" id="presFolio" readonly></label>
                 <label class="ob-fila">Proyecto: <input type="text" id="presProyecto" readonly class="ancho"></label>
+                <div class="ob-fila" id="presAcrineoFila" hidden><span>ACRINEO:</span> <b id="presAcrineo"></b></div>
             </fieldset>
 
             <label class="ob-campo">Nombre<br>de la Obra: <textarea id="nombreObra" rows="3" class="editable" data-req="el nombre de la Obra"></textarea></label>

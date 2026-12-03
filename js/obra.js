@@ -4,6 +4,7 @@
     // Estado del documento
     var obraId = 0;              // obra_id: 0 = obra nueva sin guardar
     var sugeridoId = 0;          // presupuesto de origen
+    var acrineoNuevo = null;     // obra nueva desde «Control de obra» de ACRINEO: { id, codigo, nom_obra, … }
     var estatus = 'Planificacion';
     var responsables = [];       // [{ id, nombre }]
     var avance = 0;
@@ -576,7 +577,7 @@
         var nueva = !obraId;
         return conAutorizacion(function (a) {
             return enviar('guardar', {
-                id: obraId, sugerido_id: sugeridoId,
+                id: obraId, sugerido_id: sugeridoId, acrineo_presupuesto_id: !obraId && acrineoNuevo ? acrineoNuevo.id : undefined,
                 nom_obra: $('nombreObra').value, direccion: $('direccion').value, contacto: $('contacto').value, notas: $('notas').value,
                 fecha_ini: $('fechaInicio').value, fecha_fin: $('fechaTermino').value,
                 responsables: responsables.map(function (r) { return r.id; }),
@@ -2932,6 +2933,9 @@
             $('presId').textContent = sugeridoId;
             $('presFolio').value = o.folio || '';
             $('presProyecto').value = o.proyecto || '';
+            $('presAcrineo').textContent = o.acrineo_codigo || '';
+            $('presAcrineoFila').hidden = !o.acrineo_codigo;
+            acrineoNuevo = null;
             $('nombreObra').value = o.nom_obra || '';
             $('direccion').value = o.direccion || '';
             $('contacto').value = o.contacto || '';
@@ -2963,6 +2967,22 @@
     pintarAvance();
     ponerEstatus(estatus);
 
+    // Obra nueva desde ACRINEO: se prellena con el presupuesto (nombre, dirección, contacto, vendedor como responsable)
+    function prellenarAcrineo() {
+        try { acrineoNuevo = JSON.parse(document.body.dataset.acrineo || 'null'); } catch (e) { acrineoNuevo = null; }
+        if (!acrineoNuevo) return;
+        $('presAcrineo').textContent = acrineoNuevo.codigo;
+        $('presAcrineoFila').hidden = false;
+        $('nombreObra').value = acrineoNuevo.nom_obra || '';
+        $('direccion').value = acrineoNuevo.direccion || '';
+        $('contacto').value = acrineoNuevo.contacto || '';
+        $('notas').value = acrineoNuevo.notas || '';
+        var opt = acrineoNuevo.responsable && $('responsable').querySelector('option[value="' + acrineoNuevo.responsable + '"]');
+        if (opt) { responsables = [{ id: String(acrineoNuevo.responsable), nombre: opt.text }]; pintarResponsables(); }
+        marcarCambio();
+        if (enPestana) window.parent.postMessage({ tipo: 'titulo', texto: 'Obra nueva · ' + acrineoNuevo.codigo }, location.origin);
+    }
+
     var idInicial = parseInt(document.body.dataset.obra, 10) || 0;
-    cargarCatalogos().then(function () { if (idInicial) return cargarObra(idInicial); });
+    cargarCatalogos().then(function () { if (idInicial) return cargarObra(idInicial); prellenarAcrineo(); });
 })();

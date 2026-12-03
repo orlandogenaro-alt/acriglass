@@ -329,6 +329,7 @@
             t.classList.add('activo');
             document.querySelector('.vista[data-vista="' + t.dataset.vista + '"]').classList.add('visible');
             if (obraId && !cargado[t.dataset.vista] && CARGAS[t.dataset.vista]) CARGAS[t.dataset.vista]();
+            else if (!obraId && CARGAS[t.dataset.vista]) avisoSinGuardar(t.dataset.vista);
         });
     });
 
@@ -591,6 +592,15 @@
             cambios = false;
             autorizaMod = null;
             avisarGuardado();
+            // Obra recién creada: ya se pueden consultar sus pestañas; se carga la que está abierta
+            if (nueva) {
+                cargado = {};
+                var act = document.querySelector('.doc-tab.activo');
+                if (act && CARGAS[act.dataset.vista]) CARGAS[act.dataset.vista]();
+                if (enPestana) window.parent.postMessage({ tipo: 'titulo', texto: 'Obra · ' + $('nombreObra').value.split('
+')[0] }, location.origin);
+                if (acrineoNuevo) notificar('Obra ligada a ' + acrineoNuevo.codigo + ': en 2-Facturacion, 4-Explosion y 6-Mano de Obra ya está lo del presupuesto.', 'ok');
+            }
             if (nueva && imagenPendiente) {
                 var img = imagenPendiente;
                 imagenPendiente = null;
@@ -604,6 +614,16 @@
     }
 
     // ---------- Pestañas con listado (3 a 8) ----------
+    // Obra nueva sin guardar: las pestañas de listado se llenan hasta que existe la obra
+    function avisoSinGuardar(clave) {
+        var vista = document.querySelector('.vista[data-vista="' + clave + '"]');
+        var tb = vista && vista.querySelector('table[data-columnas] tbody');
+        if (!tb) return;
+        var n = (tb.closest('table').querySelectorAll('thead th') || []).length || 1;
+        tb.innerHTML = '<tr class="vacio-fila"><td colspan="' + n + '">⚠ La obra todavía no está guardada. Presiona <b>Guardar</b> (arriba a la izquierda)' +
+            (acrineoNuevo ? ': al guardarla quedará ligada a ' + escapar(acrineoNuevo.codigo) + ' y aquí saldrán sus facturas, explosión de material y mano de obra.' : '.') + '</td></tr>';
+    }
+
     function estado(vista, texto) {
         var s = vista.querySelector('[data-estado]');
         if (s) s.textContent = texto || '';

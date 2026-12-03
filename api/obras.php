@@ -874,6 +874,7 @@ function facturacion(int $obraId): array
         $ya = [];
         foreach ($filas as $f) { $ya[mb_strtoupper(trim((string) $f['folio']))] = true; $ya[mb_strtoupper(trim((string) ($f['factura'] ?? '')))] = true; }
         foreach ($deAcrineo as $f) if (!isset($ya[mb_strtoupper(trim((string) $f['folio']))])) $filas[] = $f;
+        if ($acn && !$deAcrineo) $avisos[] = "La obra viene de {$acn['codigo']} de ACRINEO, pero ese presupuesto todavía no tiene nada en «Facturas y Easy-Glass».";
         if ($deAcrineo) $avisos[] = "Los renglones «· {$acn['codigo']}» vienen de Facturas y Easy-Glass del presupuesto de ACRINEO (se cambian allá). Las compras y notas son gasto: se ven como referencia, no suman al Importe y cuentan en «Gastado».";
     } catch (Throwable $e) {
         $avisos[] = 'ACRINEO: ' . bd_mensaje_error($e);

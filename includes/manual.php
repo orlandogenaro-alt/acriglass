@@ -536,7 +536,8 @@ return [
                 'pasos' => [
                     'Dentro del presupuesto: botón **Control de obra** (junto a Facturas y Easy-Glass).',
                     'Si el presupuesto **ya tiene obra**: ves su número, estatus, % de avance, dirección, responsables y fechas. **Abrir obra** la abre en su pestaña del sistema.',
-                    'Si **no tiene**: **Crear obra desde este presupuesto** abre una obra nueva con el nombre (ej. `ACN-000146 · TLAXCALA 67`), la dirección, el contacto y el vendedor del presupuesto como responsable. Revisa los datos y **Guardar**: la obra queda ligada al presupuesto.',
+                    'Si **no tiene**: **Crear obra desde este presupuesto** abre una obra nueva con el nombre (ej. `ACN-000146 · TLAXCALA 67`), la dirección, el contacto y el vendedor del presupuesto como responsable. Revisa los datos y **Guardar** (arriba a la izquierda): la obra queda ligada al presupuesto.',
+                    '**Importante:** mientras la pestaña diga «Obra nueva · ACN-…» la obra NO está guardada y sus pestañas (2-Facturacion, 4-Explosion, 6-Mano de obra) avisan «La obra todavía no está guardada». Para guardar pide **dirección, contacto y al menos un responsable**. Al guardar se carga sola la pestaña abierta y la pestaña del sistema toma el nombre de la obra.',
                     'O busca en «Ligar a una obra existente» por nombre, dirección o número y da **Ligar**.',
                     'En la obra, en 1-Datos › Presupuesto de Obra, sale «ACRINEO: ACN-…» para saber de qué presupuesto viene.',
                     '**2-Facturacion** muestra también lo ligado en «Facturas y Easy-Glass» del presupuesto (renglones en cursiva con «· ACN-…»): facturas de Microsip con IVA, pedidos y Easy-Glass por facturar, y las compras y notas a mano como **gasto** (se ven pero no suman al Importe; cuentan en «Gastado» del resumen). El «Presupuesto al cliente» es el precio con IVA del ACN.',
@@ -549,6 +550,32 @@ return [
                     '**Quitar liga** no borra la obra: solo deja de estar ligada al presupuesto, que queda libre para crear o ligar otra.',
                     '¿Se registró una obra por error? Ábrela y dale **Cancelar** (pide el permiso «Cerrar obras»): al cancelarla el presupuesto queda libre solo y lo dice. Las obras canceladas ya no salen para ligar.',
                     'El botón sale a quien tiene permiso de ver Obras. Ligar o quitar pide el permiso de editar presupuestos.',
+                ],
+            ],
+            [
+                'id' => 'liberar-obra',
+                'titulo' => 'Cambiar o liberar la obra del presupuesto (si me equivoqué de obra)',
+                'para' => 'Dejar el presupuesto sin obra cuando se ligó o se registró la obra equivocada, para crearle o ligarle la correcta.',
+                'pasos' => [
+                    '**La obra está bien pero no es de este presupuesto:** abre el presupuesto › **Control de obra** › **Quitar liga** y confirma. La obra sigue como está; el presupuesto queda libre.',
+                    '**La obra no debía existir:** en Control de obra da **Abrir obra** y, en la obra, **Cancelar** (pide el permiso «Cerrar obras»). Al cancelarla sale el aviso «El presupuesto ACN-… de ACRINEO quedó libre» y en 1-Datos desaparece «ACRINEO: ACN-…».',
+                    'Vuelve al presupuesto › **Control de obra**: ya dice que no tiene obra. Da **Crear obra desde este presupuesto** (y **Guardar**) o busca la correcta en «Ligar a una obra existente» y da **Ligar**.',
+                ],
+                'notas' => [
+                    'Cancelar la obra es definitivo y, como siempre, también cierra sus órdenes de trabajo y salidas de material pendientes. Si solo quieres cambiarla de presupuesto, usa **Quitar liga**.',
+                    'Las obras canceladas no salen en «Ligar a una obra existente» y no se pueden ligar.',
+                    'Una obra cancelada antes de este cambio sigue ligada: suéltala con **Quitar liga**.',
+                    'Todo queda en la bitácora del presupuesto (Control de obra).',
+                ],
+            ],
+            [
+                'id' => 'buscador-menu',
+                'titulo' => 'Buscar una opción del menú (F7)',
+                'para' => 'Abrir rápido cualquier módulo del sistema sin recorrer el menú.',
+                'pasos' => [
+                    'Presiona `F7` (funciona también estando dentro de una pestaña) o el botón 🔍 de arriba.',
+                    'Escribe parte del nombre (ej. `obra`, `presupuesto`) y da clic en el resultado: se abre en su pestaña.',
+                    '`F7` otra vez, `Esc` o un clic en cualquier otra parte lo ocultan.',
                 ],
             ],
         ],

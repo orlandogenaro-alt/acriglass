@@ -545,6 +545,7 @@
             ponerEstatus(j.estatus);
             if (j.estatus === 'Obra Terminada') { avance = 99; $('sliderAvance').value = 99; pintarAvance(); }
             if (j.estatus === 'Finalizacion' || j.estatus === 'Cancelado') habilitaControles(false);
+            if (j.estatus === 'Cancelado') $('presAcrineoFila').hidden = true;   // ACRINEO: el presupuesto quedó libre
             if (j.avisos && j.avisos.length) alert(j.avisos.join('\n'));
             avisarGuardado();
         }).catch(avisarError);

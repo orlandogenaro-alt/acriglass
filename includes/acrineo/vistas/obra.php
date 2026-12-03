@@ -23,6 +23,8 @@ require_once __DIR__ . '/campos.php';
             </dl>
             <p class="an-ayuda">En la obra se lleva el control: facturación y cobros, órdenes de trabajo, explosión y salidas de material,
                 mano de obra, consumos, gastos, adjuntos, contrato, estimaciones y el programa (Gantt).</p>
+            <p class="an-ayuda"><b>¿Te equivocaste de obra?</b> «Quitar liga» deja libre el presupuesto y la obra sigue como está.
+                Si la obra no debía existir, cancélala en la obra (botón Cancelar): al cancelarla el presupuesto queda libre solo.</p>
         </div>
         <!-- Sin obra -->
         <div id="anObSin" hidden>

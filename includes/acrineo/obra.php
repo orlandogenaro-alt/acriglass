@@ -43,7 +43,7 @@ function acrineoObrasBuscar(string $q): array
     acrineoObraExigir();
     $q = trim($q);
     $params = [];
-    $donde = 'o.acrineo_presupuesto_id is null';
+    $donde = "o.acrineo_presupuesto_id is null and coalesce(o.estatus, '') <> 'Cancelado'";
     if ($q !== '') {
         $donde .= ' and (o.nom_obra ilike ? or o.direccion ilike ?' . (ctype_digit($q) ? ' or o.obra_id = ?' : '') . ')';
         $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $q) . '%';
@@ -60,8 +60,9 @@ function acrineoObraLigar(int $presupuestoId, int $obraId, string $usuario): arr
 {
     acrineoObraExigir();
     if (acrineoObraDe($presupuestoId)['obra']) throw new AcrineoError('Este presupuesto ya tiene su obra. Quítala primero para ligar otra.', 409);
-    $o = bd_fila('AW', 'select obra_id, nom_obra, acrineo_presupuesto_id from reg_obras where obra_id = ?', [$obraId]);
+    $o = bd_fila('AW', 'select obra_id, nom_obra, estatus, acrineo_presupuesto_id from reg_obras where obra_id = ?', [$obraId]);
     if (!$o) throw new AcrineoError('La obra ya no existe.', 404);
+    if (trim((string) $o['estatus']) === 'Cancelado') throw new AcrineoError("La obra #$obraId está cancelada: no se puede ligar.", 409);
     if ($o['acrineo_presupuesto_id']) {
         $cod = bd_valor('AW', 'select codigo from acrineo_presupuestos where presupuesto_id = ?', [$o['acrineo_presupuesto_id']]);
         throw new AcrineoError("La obra #$obraId ya es del presupuesto $cod.", 409);
@@ -79,6 +80,19 @@ function acrineoObraDesligar(int $presupuestoId, string $usuario): array
     bd_ejecutar('AW', 'update reg_obras set acrineo_presupuesto_id = null where obra_id = ?', [$o['obra_id']]);
     acrineoRegistrar($presupuestoId, $usuario, 'OBRA', [['Obra', "#{$o['obra_id']} {$o['nom_obra']}", null]]);
     return acrineoObraDe($presupuestoId);
+}
+
+// Al cancelar la obra (api/registro-obra.php): el presupuesto queda libre para crear o ligar otra; la obra cancelada
+// conserva su historia. Devuelve el código del presupuesto liberado o null si la obra no tenía.
+function acrineoObraLiberarCancelada(int $obraId, string $usuario): ?string
+{
+    if (!acrineoObraDisponible()) return null;
+    $o = bd_fila('AW', 'select o.nom_obra, o.acrineo_presupuesto_id, p.codigo from reg_obras o
+                          join acrineo_presupuestos p on p.presupuesto_id = o.acrineo_presupuesto_id where o.obra_id = ?', [$obraId]);
+    if (!$o) return null;
+    bd_ejecutar('AW', 'update reg_obras set acrineo_presupuesto_id = null where obra_id = ?', [$obraId]);
+    acrineoRegistrar((int) $o['acrineo_presupuesto_id'], $usuario, 'OBRA', [['Obra (cancelada)', "#$obraId " . $o['nom_obra'], null]]);
+    return $o['codigo'];
 }
 
 // Datos del presupuesto para prellenar la obra nueva (obra.php?acrineo=N)

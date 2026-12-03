@@ -546,7 +546,8 @@ return [
                 'notas' => [
                     'Un presupuesto tiene una sola obra y una obra un solo presupuesto de ACRINEO.',
                     'Los renglones que vienen de ACRINEO no se editan en la obra: doble clic te dice que se cambian en «Facturas y Easy-Glass» del presupuesto.',
-                    '**Quitar liga** no borra la obra: solo deja de estar ligada al presupuesto.',
+                    '**Quitar liga** no borra la obra: solo deja de estar ligada al presupuesto, que queda libre para crear o ligar otra.',
+                    '¿Se registró una obra por error? Ábrela y dale **Cancelar** (pide el permiso «Cerrar obras»): al cancelarla el presupuesto queda libre solo y lo dice. Las obras canceladas ya no salen para ligar.',
                     'El botón sale a quien tiene permiso de ver Obras. Ligar o quitar pide el permiso de editar presupuestos.',
                 ],
             ],

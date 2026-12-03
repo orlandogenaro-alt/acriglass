@@ -226,6 +226,9 @@ function cambiarEstatus(array $d): array
         case 'Cancelado':
             $autorizo = exigirOAutorizar($d, 'CERRAR_OBRA');
             bd_ejecutar('AW', "update reg_obras set estatus = 'Cancelado' where obra_id = ?", [$id]);
+            require_once __DIR__ . '/../includes/acrineo/obra.php';
+            $codigo = acrineoObraLiberarCancelada($id, usuario());
+            if ($codigo) $avisos[] = "El presupuesto $codigo de ACRINEO quedó libre: ya puedes crearle o ligarle otra obra.";
             break;
 
         case 'Finalizacion':

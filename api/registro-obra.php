@@ -170,7 +170,21 @@ function guardar(array $d): array
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
-    return ['id' => $id, 'estatus' => estatusObra($id)];
+    // Obra nueva de un presupuesto de ACRINEO: ya nace con la explosión de material del presupuesto
+    $aviso = null;
+    if (!(int) ($d['id'] ?? 0) && !empty($obra['acrineo_presupuesto_id']) && bd_tiene_columna('AW', 'explocion_material_de_obra', 'tipo_docto')) {
+        try {
+            $exp = explosionAcrineo($id);
+            if ($exp && $exp['insumos']) {
+                [$n] = explosionGuardar($id, $exp['insumos'], $exp['folio']);
+                bitacora($id, "Explosión automática desde ACRINEO {$exp['folio']}: $n materiales");
+            }
+        } catch (Throwable $e) {
+            error_log('registro-obra (explosión ACRINEO): ' . $e->getMessage());
+            $aviso = 'La obra se guardó, pero no se pudo traer la explosión de material de ACRINEO: usa 4-Explosion Material › Desde el presupuesto.';
+        }
+    }
+    return ['id' => $id, 'estatus' => estatusObra($id)] + ($aviso ? ['aviso' => $aviso] : []);
 }
 
 // Cambios de estatus del Dialog243:
@@ -515,12 +529,19 @@ const EXPLOSION_ORIGEN = 'ANALISIS PU';
 function explosionPresupuesto(array $d): array
 {
     $obra = (int) ($d['id'] ?? 0);
-    $sugerido = (int) bd_valor('AW', 'select sugerido_id from reg_obras where obra_id = ?', [$obra]);
-    $fuente = presupuestoAnalisisAprobado($sugerido);
-    if (!$fuente || empty($fuente['analisis']['conceptos'])) {
-        error('El presupuesto de la obra no tiene conceptos en su Análisis P.U.: la explosión automática sale de ahí.');
+    $acrineo = explosionAcrineo($obra);
+    if ($acrineo) {   // obra de un presupuesto de ACRINEO (migración 045): la explosión sale de sus matrices y conceptos
+        $exp = $acrineo;
+        $fuente = ['origen' => 'ACRINEO', 'folio' => $acrineo['folio']];
+        if (!$exp['insumos']) error("El presupuesto {$acrineo['folio']} de ACRINEO no tiene conceptos con cantidad: no hay material que explotar.");
+    } else {
+        $sugerido = (int) bd_valor('AW', 'select sugerido_id from reg_obras where obra_id = ?', [$obra]);
+        $fuente = presupuestoAnalisisAprobado($sugerido);
+        if (!$fuente || empty($fuente['analisis']['conceptos'])) {
+            error('El presupuesto de la obra no tiene conceptos en su Análisis P.U.: la explosión automática sale de ahí.');
+        }
+        $exp = puExplosion($fuente['analisis']);
     }
-    $exp = puExplosion($fuente['analisis']);
     $r = ['origen' => $fuente['origen'], 'folio' => $fuente['folio']] + $exp;
     if (empty($d['aplicar'])) {
         $r['anteriores'] = (int) bd_valor('AW', 'select count(*) from explocion_material_de_obra where obra_id = ? and tipo_docto = ?', [$obra, EXPLOSION_ORIGEN]);
@@ -529,26 +550,45 @@ function explosionPresupuesto(array $d): array
     validaEstatusObra($obra);
     exigirOAutorizar($d, 'NUEVA_EXPLOCION_MAT_OBRA');   // ToolStripButton11
     if (!bd_tiene_columna('AW', 'explocion_material_de_obra', 'tipo_docto')) error('La tabla de explosión no tiene la columna TIPO_DOCTO para marcar el origen.');
+    [$n, $quitadas] = explosionGuardar($obra, $exp['insumos'], (string) $fuente['folio']);
+    bitacora($obra, "Explosión automática desde el Análisis P.U. ({$fuente['origen']}): $n materiales" . ($quitadas ? ", reemplaza $quitadas anteriores" : ''));
+    return $r + ['agregadas' => $n, 'reemplazadas' => $quitadas];
+}
+
+// Explosión del presupuesto de ACRINEO de la obra, o null si la obra no viene de uno
+function explosionAcrineo(int $obra): ?array
+{
+    require_once __DIR__ . '/../includes/acrineo/obra.php';
+    $p = acrineoObraPresupuesto($obra);
+    return $p ? acrineoObraExplosion($p['id']) : null;
+}
+
+// Reemplaza los materiales que se generaron antes desde el presupuesto (lo capturado a mano no se toca): [agregadas, quitadas]
+function explosionGuardar(int $obra, array $insumos, string $folio): array
+{
+    $clave = bd_tiene_columna('AW', 'explocion_material_de_obra', 'clave');
+    $conFolio = bd_tiene_columna('AW', 'explocion_material_de_obra', 'folio');
     $pdo = bd_pdo('AW');
-    $pdo->beginTransaction();
+    $propia = !$pdo->inTransaction();
+    if ($propia) $pdo->beginTransaction();
     try {
         $quitadas = bd_ejecutar('AW', 'delete from explocion_material_de_obra where obra_id = ? and tipo_docto = ?', [$obra, EXPLOSION_ORIGEN]);
         $n = 0;
-        foreach ($exp['insumos'] as $i) {
+        foreach ($insumos as $i) {
             if ($i['tipo'] !== 'MAT') continue;
             $campos = ['obra_id' => $obra, 'nombre' => mb_substr($i['descripcion'] ?: '(sin descripción)', 0, 200), 'um' => mb_substr($i['unidad'], 0, 15),
                        'uds' => round($i['cantidad'], 3), 'costo_unit' => round($i['costo'], 2), 'costo_tot' => round($i['importe'], 2), 'tipo_docto' => EXPLOSION_ORIGEN];
-            if (bd_tiene_columna('AW', 'explocion_material_de_obra', 'folio')) $campos['folio'] = mb_substr((string) $fuente['folio'], 0, 20);
+            if ($conFolio) $campos['folio'] = mb_substr($folio, 0, 20);
+            if ($clave && !empty($i['codigo'])) $campos['clave'] = mb_substr((string) $i['codigo'], 0, 20);
             bd_insertar('AW', 'explocion_material_de_obra', 'explocion_mat_obra_id', $campos);
             $n++;
         }
-        $pdo->commit();
+        if ($propia) $pdo->commit();
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($propia && $pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
-    bitacora($obra, "Explosión automática desde el Análisis P.U. ({$fuente['origen']}): $n materiales" . ($quitadas ? ", reemplaza $quitadas anteriores" : ''));
-    return $r + ['agregadas' => $n, 'reemplazadas' => $quitadas];
+    return [$n, $quitadas];
 }
 
 // guarda_explocion_materiales_obra: unidades y costo capturados en la tabla

@@ -586,6 +586,7 @@
             });
         }, nueva ? 'Registrar la obra requiere el permiso «Registrar obras».' : 'Modificar la obra requiere el permiso «Modificar obras».').then(function (j) {
             obraId = j.id;
+            if (j.aviso) alert(j.aviso);
             ponerEstatus(j.estatus);
             cambios = false;
             autorizaMod = null;
@@ -626,12 +627,14 @@
         var sumas = tots.map(function () { return 0; });
         tabla.querySelector('tbody').innerHTML = filas.length ? filas.map(function (f, i) {
             // Como VB: sin los Cancelados solo en mano de obra, comisiones y gastos; las demás suman todo
-            if (SIN_CANCELADOS.indexOf(vista.dataset.vista) < 0 || String(f.estatus || '').trim() !== 'Cancelado') {
+            // Compras y notas de ACRINEO en 2-Facturacion: son gasto, se ven como referencia y no suman
+            if (!f.no_suma && (SIN_CANCELADOS.indexOf(vista.dataset.vista) < 0 || String(f.estatus || '').trim() !== 'Cancelado')) {
                 tots.forEach(function (t, k) { sumas[k] += parseFloat(f[t[2]]) || 0; });
             }
             var tds = cols.map(function (c) { return celda(f, c); }).join('');
             if (extra) tds = extra(f, tds);
-            return '<tr data-i="' + i + '" data-id="' + escapar(f.id) + '"' + (f.detalle && f.detalle.length ? ' data-detalle' : '') + '>' +
+            return '<tr data-i="' + i + '" data-id="' + escapar(f.id) + '"' + (f.detalle && f.detalle.length ? ' data-detalle' : '') +
+                (f.acrineo ? ' class="de-acrineo" title="Viene de Facturas y Easy-Glass del presupuesto de ACRINEO' + (f.notas ? ': ' + escapar(f.notas) : '') + '"' : '') + '>' +
                 '<td class="sel-col"></td>' + tds + '</tr>';
         }).join('') : '<tr class="vacio-fila"><td colspan="' + (cols.length + 1) + '">' + escapar(vacio || 'Sin registros.') + '</td></tr>';
         tots.forEach(function (t, k) { $(t[0]).textContent = dinero(sumas[k]) || '$0.00'; });
@@ -2008,6 +2011,7 @@
             var fn = DOBLE_CLIC[vista.dataset.vista];
             if (!tr || !fn || e.target.closest('a, button')) return;
             var f = (datosListado[vista.dataset.vista] || [])[tr.dataset.i];
+            if (f && f.acrineo) { notificar('Este renglón viene del presupuesto de ACRINEO: se cambia en su ventana «Facturas y Easy-Glass».', 'info'); return; }
             if (f) fn(f);
         });
     });

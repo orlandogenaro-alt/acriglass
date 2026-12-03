@@ -237,14 +237,21 @@ function listado(string $tipo, int $id): array
                   where o.obra_id = ?
                   order by d.nom_art', [$id]);
 
-        case 'mano':   // retorna_empleados_asignados_por_obra
-            return array_map(function ($f) { $f['estatus'] = estatusLetra($f['estatus']); return $f; }, bd_filas('AW',
+        case 'mano':   // retorna_empleados_asignados_por_obra + notas de mano de obra del presupuesto de ACRINEO
+            $acn = [];
+            try {
+                require_once __DIR__ . '/../includes/acrineo/obra.php';
+                $acn = acrineoObraManoObra($id);
+            } catch (Throwable $e) {
+                error_log('obras mano (ACRINEO): ' . $e->getMessage());
+            }
+            return array_merge(array_map(function ($f) { $f['estatus'] = estatusLetra($f['estatus']); return $f; }, bd_filas('AW',
                 'select e.empleado_asignado_obra_id as id, e.fecha, e.estatus, o.folio, e.nom_unidad, e.importe_mo,
                         coalesce(e.imp_mo_real, 0) as importe_mo_real, e.notas
                    from empleados_asignados_a_obra e
                    left join doctos_orden_obra o on o.docto_orden_obra_id = e.docto_orden_obra_id
                   where e.obra_id = ?
-                  order by e.fecha, e.empleado_asignado_obra_id', [$id]));
+                  order by e.fecha, e.empleado_asignado_obra_id', [$id])), $acn);
 
         case 'consumos':   // retorna_salidas_consumos_obra (ToolStripButton4: tab_per 247)
             if (!tienePermiso('LISTAR_CONSUMOS_MAT_OBRA', 'ADMIN_USER')) error('No tiene el permiso para ' . ACRI_PERMISOS['LISTAR_CONSUMOS_MAT_OBRA'] . ' (LISTAR_CONSUMOS_MAT_OBRA).', 403);
@@ -859,8 +866,20 @@ function facturacion(int $obraId): array
         $cruzar(['id' => $f['suerido_id'], 'tipo' => 9, 'tipo_docto' => 'Easy-Glass · ' . ($f['tipo'] ?: 'Presupuesto'), 'folio' => $f['folio'],
                  'estatus' => $f['estatus'], 'cliente' => $f['nom_cliente'], 'fecha' => $f['fecha'], 'importe' => (float) $f['importe_con_iva']], $f['folio']);
     }
+    // «Facturas y Easy-Glass» del presupuesto de ACRINEO de la obra (migración 045); no se repite lo que ya salió arriba
+    $acn = null;
+    try {
+        require_once __DIR__ . '/../includes/acrineo/obra.php';
+        [$acn, $deAcrineo] = acrineoObraFacturacion($obraId);
+        $ya = [];
+        foreach ($filas as $f) { $ya[mb_strtoupper(trim((string) $f['folio']))] = true; $ya[mb_strtoupper(trim((string) ($f['factura'] ?? '')))] = true; }
+        foreach ($deAcrineo as $f) if (!isset($ya[mb_strtoupper(trim((string) $f['folio']))])) $filas[] = $f;
+        if ($deAcrineo) $avisos[] = "Los renglones «· {$acn['codigo']}» vienen de Facturas y Easy-Glass del presupuesto de ACRINEO (se cambian allá). Las compras y notas son gasto: se ven como referencia, no suman al Importe y cuentan en «Gastado».";
+    } catch (Throwable $e) {
+        $avisos[] = 'ACRINEO: ' . bd_mensaje_error($e);
+    }
     if (!$filas) $avisos[] = 'No existen Cotizaciones asignadas a esta obra.';
-    return ['filas' => $filas, 'avisos' => $avisos, 'resumen' => resumenFacturado($obraId, $filas)];
+    return ['filas' => $filas, 'avisos' => $avisos, 'resumen' => resumenFacturado($obraId, $filas, $acn)];
 }
 
 // Facturado contra el presupuesto que se le dio al cliente (total con IVA del presupuesto de obra).
@@ -869,9 +888,11 @@ function facturacion(int $obraId): array
 // Gastado = lo real de las pestañas 5-Salidas Material (compras), 8-Gastos Adicion. (indirectos) y
 // 6-Mano de Obra, sin los cancelados. Utilidad = facturado sin IVA − gastado (los costos van sin IVA).
 // Cada parte trae sus documentos para explicar el número al pasar el mouse.
-function resumenFacturado(int $obraId, array $filas): array
+// $acn: presupuesto de ACRINEO de la obra (si no hay presupuesto de obra, el total al cliente sale de él)
+function resumenFacturado(int $obraId, array $filas, ?array $acn = null): array
 {
     $p = bd_fila('AW', 'select b.docto_sugerido_obra_id as id, b.folio, b.subtotal, b.total from reg_obras a join doctos_sugerido_obra b on b.docto_sugerido_obra_id = a.sugerido_id where a.obra_id = ?', [$obraId]);
+    if (!$p && $acn) $p = ['id' => 0, 'folio' => $acn['codigo'], 'subtotal' => $acn['precio_venta'], 'total' => round($acn['precio_venta'] * (1 + $acn['iva'] / 100), 2)];
     $facturado = $porFacturar = 0.0;
     $facturas = $pendientes = [];
     foreach ($filas as $f) {
@@ -879,7 +900,8 @@ function resumenFacturado(int $obraId, array $filas): array
             $facturado += (float) $f['cargos'];
             $facturas[] = ['doc' => 'Nota de cargo ' . $f['folio'], 'fecha' => $f['fecha'], 'importe' => (float) $f['cargos']];
         }
-        if ($f['tipo'] !== -1 && $f['tipo'] !== 9) continue;
+        if (!empty($f['no_suma'])) continue;   // compras y notas de ACRINEO: van en lo gastado
+        if ($f['tipo'] !== -1 && $f['tipo'] !== 9 && $f['tipo'] !== 20) continue;
         if ((float) $f['imp_factura'] > 0) {
             $facturado += (float) $f['imp_factura'];
             $facturas[] = ['doc' => 'Factura ' . $f['factura'] . ($f['factura'] !== $f['folio'] ? ' (de ' . $f['folio'] . ')' : ''), 'fecha' => $f['fecha'], 'importe' => (float) $f['imp_factura']];
@@ -930,12 +952,19 @@ function resumenFacturado(int $obraId, array $filas): array
            left join doctos_orden_obra o on o.docto_orden_obra_id = e.docto_orden_obra_id
           where e.obra_id = ? and trim(coalesce(e.estatus, '')) <> 'C'
           order by e.fecha, e.empleado_asignado_obra_id"));
+    // Compras y notas a mano ligadas en ACRINEO (Facturas y Easy-Glass del presupuesto)
+    foreach ($filas as $f) {
+        if (empty($f['gasto'])) continue;
+        $g = ['doc' => $f['tipo_docto'] . ' ' . $f['folio'], 'fecha' => $f['fecha'], 'importe' => (float) $f['importe']];
+        if ($f['gasto'] === 'mano') $mano[] = $g; elseif ($f['gasto'] === 'compras') $compras[] = $g; else $indirectos[] = $g;
+    }
     $suma = fn($l) => round(array_sum(array_column($l, 'importe')), 2);
     $gastado = $suma($compras) + $suma($indirectos) + $suma($mano);
 
     // IVA del presupuesto (como la analítica de Imprimir); 16 % si no lo trae
     $iva = 16.0;
-    if ($p && bd_tiene_columna('AW', 'doctos_sugerido_obra', 'iva_pct')) {
+    if ($p && !$p['id'] && $acn) $iva = $acn['iva'];
+    if ($p && $p['id'] && bd_tiene_columna('AW', 'doctos_sugerido_obra', 'iva_pct')) {
         $iva = (float) bd_valor('AW', 'select iva_pct from doctos_sugerido_obra where docto_sugerido_obra_id = ?', [$p['id']]) ?: 16.0;
     }
     $facturadoSinIva = round($facturado / (1 + $iva / 100), 2);

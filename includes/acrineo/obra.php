@@ -101,3 +101,113 @@ function acrineoObraPrellenado(int $presupuestoId): ?array
         'responsable' => $p['vendedor_id'] ? (int) $p['vendedor_id'] : null,
     ];
 }
+
+// ----- Lo del presupuesto de ACRINEO que se ve dentro de la obra (2-Facturacion, 4-Explosion, 6-Mano de obra) -----
+
+// Presupuesto de ACRINEO de la obra (o null): código, precio sin IVA y % de IVA
+function acrineoObraPresupuesto(int $obraId): ?array
+{
+    if (!acrineoObraDisponible()) return null;
+    $p = bd_fila('AW',
+        'select p.presupuesto_id, p.codigo, p.nombre, p.precio_venta, coalesce(k.iva, 16) as iva
+           from reg_obras o
+           join acrineo_presupuestos p on p.presupuesto_id = o.acrineo_presupuesto_id and p.deleted_at is null
+           left join acrineo_presupuesto_calculo k on k.presupuesto_id = p.presupuesto_id
+          where o.obra_id = ?', [$obraId]);
+    if (!$p) return null;
+    return ['id' => (int) $p['presupuesto_id'], 'codigo' => $p['codigo'], 'nombre' => $p['nombre'],
+            'precio_venta' => (float) $p['precio_venta'], 'iva' => (float) $p['iva']];
+}
+
+// Renglones de «Facturas y Easy-Glass» del presupuesto de la obra: [presupuesto, renglones]
+function acrineoObraLigados(int $obraId): array
+{
+    $p = acrineoObraPresupuesto($obraId);
+    if (!$p || !bd_tiene_tabla('AW', 'acrineo_presupuesto_ligados')) return [$p, []];
+    return [$p, bd_filas('AW',
+        'select ligado_id, origen, folio, cliente, detalle, fecha, total, moneda, estatus
+           from acrineo_presupuesto_ligados where presupuesto_id = ? order by fecha nulls last, folio', [$p['id']])];
+}
+
+// Renglones para 2-Facturacion (mismas columnas que los de Microsip). Facturas de Microsip: se ligan sin IVA y aquí van
+// con el IVA del presupuesto; pedidos y Easy-Glass: por facturar; compras y notas a mano: son gasto, se ven como
+// referencia y no suman (no_suma); cuentan en «Gastado» del resumen (gasto = compras | mano | indirectos).
+function acrineoObraFacturacion(int $obraId): array
+{
+    [$p, $ligados] = acrineoObraLigados($obraId);
+    $filas = [];
+    foreach ($ligados as $l) {
+        $total = round((float) $l['total'], 2);
+        $base = ['id' => 'acn-' . $l['ligado_id'], 'tipo' => 20, 'folio' => $l['folio'], 'estatus' => $l['estatus'], 'cliente' => $l['cliente'],
+                 'fecha' => $l['fecha'], 'detalle' => [], 'acrineo' => true, 'notas' => $l['detalle']];
+        switch ($l['origen']) {
+            case 'Factura Microsip':
+                $conIva = round($total * (1 + $p['iva'] / 100), 2);
+                $filas[] = $base + ['tipo_docto' => 'Factura Microsip · ' . $p['codigo'], 'importe' => $conIva, 'factura' => $l['folio'],
+                                    'imp_factura' => $conIva, 'cargos' => $conIva, 'creditos' => 0, 'saldo' => $conIva];
+                break;
+            case 'Pedido Microsip':
+            case 'Easy-Glass':
+                $filas[] = $base + ['tipo_docto' => $l['origen'] . ' · ' . $p['codigo'], 'importe' => $total, 'factura' => 'NO FACTUR',
+                                    'imp_factura' => 0, 'cargos' => $total, 'creditos' => 0, 'saldo' => $total];
+                break;
+            default:   // Compra Microsip y Nota manual (Material, Mano de obra, Otro gasto)
+                $nota = $l['origen'] === 'Nota manual';
+                $filas[] = $base + ['tipo_docto' => ($nota ? 'Nota · ' . $l['estatus'] : 'Compra Microsip') . ' (gasto) · ' . $p['codigo'],
+                                    'importe' => $total, 'factura' => '', 'imp_factura' => 0, 'cargos' => 0, 'creditos' => 0, 'saldo' => 0,
+                                    'no_suma' => true,
+                                    'gasto' => $nota && $l['estatus'] === 'Mano de obra' ? 'mano'
+                                             : (!$nota || $l['estatus'] === 'Material' ? 'compras' : 'indirectos')];
+        }
+    }
+    return [$p, $filas];
+}
+
+// Renglones para 6-Mano de obra: las notas a mano de tipo «Mano de obra» del presupuesto (solo lectura)
+function acrineoObraManoObra(int $obraId): array
+{
+    [$p, $ligados] = acrineoObraLigados($obraId);
+    $filas = [];
+    foreach ($ligados as $l) {
+        if ($l['origen'] !== 'Nota manual' || $l['estatus'] !== 'Mano de obra') continue;
+        $filas[] = ['id' => 'acn-' . $l['ligado_id'], 'fecha' => $l['fecha'], 'estatus' => 'ACRINEO ' . $p['codigo'], 'folio' => $l['folio'],
+                    'nom_unidad' => $l['cliente'], 'importe_mo' => (float) $l['total'], 'importe_mo_real' => (float) $l['total'],
+                    'notas' => $l['detalle'], 'acrineo' => true];
+    }
+    return $filas;
+}
+
+// Explosión de material del presupuesto de ACRINEO, con la forma de puExplosion():
+//   insumos simples de las matrices (N = 0; los básicos ya vienen desarmados) y los conceptos SIN matriz como un
+//   renglón cada uno (cantidad de todo el presupuesto × costo directo), como en ACN-000146.
+function acrineoObraExplosion(int $presupuestoId): array
+{
+    require_once __DIR__ . '/calculo.php';
+    $ctx = acrineoHojaContexto($presupuestoId);
+    $insumos = [];
+    $tot = ['MAT' => 0.0, 'MO' => 0.0, 'EQ' => 0.0, 'hm' => 0.0, 'total' => 0.0];
+    $agregar = function (string $tipo, ?string $codigo, string $desc, ?string $unidad, float $cant, float $importe) use (&$insumos, &$tot) {
+        $tipo = $tipo === 'MO' ? 'MO' : (in_array($tipo, ['EQ', 'HER'], true) ? 'EQ' : 'MAT');
+        if ($cant <= 0 && $importe <= 0) return;
+        $insumos[] = ['tipo' => $tipo, 'codigo' => $codigo, 'descripcion' => $desc, 'unidad' => (string) $unidad,
+                      'cantidad' => round($cant, 4), 'importe' => round($importe, 2), 'costo' => $cant > 0 ? round($importe / $cant, 6) : 0.0];
+        $tot[$tipo] += $importe;
+        $tot['total'] += $importe;
+    };
+    foreach (acrineoExplosionAcoplada($ctx, '', 'contiene', 'insumos')['insumos'] as $i) {
+        if ((int) $i['n'] > 0) continue;   // básicos y submatrices: ya vienen sus insumos
+        $agregar((string) $i['tipo'], $i['codigo'], (string) $i['descripcion'], $i['unidad'], $i['pct'] ? 1.0 : (float) $i['cantidad'], (float) $i['importe']);
+    }
+    foreach (bd_filas('AW',
+        'select c.codigo, c.descripcion, c.unidad, c.costo, sum(r.cantidad) as cantidad
+           from acrineo_partida_conceptos r
+           join acrineo_partidas p on p.partida_id = r.partida_id
+           join acrineo_conceptos c on c.concepto_id = r.concepto_id
+          where p.presupuesto_id = ? and not exists (select 1 from acrineo_matriz m where m.concepto_id = c.concepto_id)
+          group by c.concepto_id, c.codigo, c.descripcion, c.unidad, c.costo
+          order by c.codigo', [$presupuestoId]) as $c) {
+        $desc = trim((string) strtok((string) $c['descripcion'], "\n")) ?: (string) $c['descripcion'];
+        $agregar('MAT', $c['codigo'], $desc, $c['unidad'] ?: 'PZA', (float) $c['cantidad'], (float) $c['cantidad'] * (float) $c['costo']);
+    }
+    return ['insumos' => $insumos, 'totales' => array_map(fn($v) => round($v, 2), $tot), 'origen' => 'ACRINEO', 'folio' => $ctx['codigo']];
+}

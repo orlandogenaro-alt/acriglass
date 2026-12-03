@@ -539,9 +539,13 @@ return [
                     'Si **no tiene**: **Crear obra desde este presupuesto** abre una obra nueva con el nombre (ej. `ACN-000146 · TLAXCALA 67`), la dirección, el contacto y el vendedor del presupuesto como responsable. Revisa los datos y **Guardar**: la obra queda ligada al presupuesto.',
                     'O busca en «Ligar a una obra existente» por nombre, dirección o número y da **Ligar**.',
                     'En la obra, en 1-Datos › Presupuesto de Obra, sale «ACRINEO: ACN-…» para saber de qué presupuesto viene.',
+                    '**2-Facturacion** muestra también lo ligado en «Facturas y Easy-Glass» del presupuesto (renglones en cursiva con «· ACN-…»): facturas de Microsip con IVA, pedidos y Easy-Glass por facturar, y las compras y notas a mano como **gasto** (se ven pero no suman al Importe; cuentan en «Gastado» del resumen). El «Presupuesto al cliente» es el precio con IVA del ACN.',
+                    '**4-Explosion Material**: la obra creada desde el presupuesto ya trae su explosión: los materiales de las matrices y, los conceptos sin matriz (como en ACN-000146), cada concepto con su cantidad y costo directo. **Desde el presupuesto** la vuelve a generar (reemplaza solo lo que se generó así).',
+                    '**6-Mano de Obra** muestra las notas a mano de tipo «Mano de obra» del presupuesto.',
                 ],
                 'notas' => [
                     'Un presupuesto tiene una sola obra y una obra un solo presupuesto de ACRINEO.',
+                    'Los renglones que vienen de ACRINEO no se editan en la obra: doble clic te dice que se cambian en «Facturas y Easy-Glass» del presupuesto.',
                     '**Quitar liga** no borra la obra: solo deja de estar ligada al presupuesto.',
                     'El botón sale a quien tiene permiso de ver Obras. Ligar o quitar pide el permiso de editar presupuestos.',
                 ],

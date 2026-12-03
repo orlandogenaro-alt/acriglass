@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-03',
+        'cambios' => [
+            ['mejora', 'ACRINEO: ventana «Facturas y Easy-Glass» más grande', 'La ventana ahora ocupa casi toda la pantalla (hasta 1600 px de ancho y 96 % del alto) y en pantallas anchas los 8 recuadros del resumen caben en un solo renglón, así se ve más de lo ligado, la nota a mano y los archivos sin tanto desplazamiento.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-02',
         'cambios' => [
             ['nuevo', 'ACRINEO: notas sin factura y mano de obra a mano', 'En «Facturas y Easy-Glass» del presupuesto, «Agregar nota o gasto a mano» captura las notas de remisión de negocios que no facturan, la mano de obra u otros gastos: Tipo (Material, Mano de obra, Otro gasto), No. de nota (o NOTA-1, NOTA-2… si no trae), fecha, proveedor, descripción, total y, si se quiere, la foto de la nota. Salen como «Nota manual» y suman en el nuevo recuadro «Notas y mano de obra», que da también el Gasto total (compras de Microsip + notas) contra el costo directo. No se restan de Por facturar. Ejemplo: nota N-10655 de Dorsa Jamh por $102.00. Requiere la migración 044.'],

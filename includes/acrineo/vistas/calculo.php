@@ -62,6 +62,7 @@ $icoCalc = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y=
 
 <dialog class="an-dialogo an-explosion-dlg" id="anExplosion" aria-labelledby="anExplosionTitulo">
     <div class="an-titulo-barra"><h2 id="anExplosionTitulo">Resultado del cálculo</h2>
+        <button type="button" class="an-btn-cab" id="anExplosionPdf" title="PDF con la Hoja Membretada" hidden><?= anIcono('descargar') ?>PDF</button>
         <button type="button" class="an-btn-cab" id="anExplosionExcel" title="Exportar la explosión a Excel"><?= anIcono('descargar') ?>Excel</button>
         <button type="button" class="an-btn-cab an-icono" data-explosion-cerrar title="Cerrar" aria-label="Cerrar"><?= anIcono('cerrar') ?></button></div>
     <div class="an-explosion-cuerpo" id="anExplosionCuerpo"></div>

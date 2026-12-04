@@ -28,6 +28,7 @@ body { margin: 0; background: #e9edf2; color: #111; font: 10px/1.35 Arial, Helve
 .rp-datos th { width: 22mm; white-space: nowrap; }
 .rp-titulo { margin: 12px 0 8px; text-align: center; font-size: 13.5px; }
 .rp-titulo small { font-size: 10px; font-weight: 400; }
+.rp-concepto-x { margin: -2px 0 8px; text-align: center; font-size: 10.5px; }
 
 .rp-tabla { table-layout: fixed; }
 .rp-cols th { padding: 4px 3px; background: var(--rp-color, #000); color: #fff; font-size: 9.5px; text-align: center; border-right: 1px solid #fff; }

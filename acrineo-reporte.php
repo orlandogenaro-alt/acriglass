@@ -1,6 +1,6 @@
 <?php
 // ACRINEO › reporte impreso de un presupuesto (?id=N&tipo=presupuesto|analisis|explosion|insumos|resumen_insumos|basicos|
-// costos_horarios[&marcados=1,2][&imprimir=1|&excel=1|&word=1|&pptx=1]). «Diseñar» (barra de arriba) cambia el título, la
+// costos_horarios[&marcados=1,2][&concepto=N (explosión de un concepto)][&imprimir=1|&excel=1|&word=1|&pptx=1]). «Diseñar» (barra de arriba) cambia el título, la
 // letra, la orientación, el encabezado y las columnas que salen; se recuerda por reporte en el navegador.
 // &formato=cotizacion[&partida=N] = el presupuesto con el formato de cotización (includes/acrineo/reporte-cotizacion.php).
 // Hoja carta con la Hoja Membretada del sistema; «Imprimir» la manda a la impresora o a PDF y «Excel» la baja como .xlsx.
@@ -19,7 +19,7 @@ $r = null;
 $aviso = '';
 try {
     acrineoExigirAcceso($id, (string) $usuarioSesion, 'lectura');
-    $r = acrineoReporte(acrineoHojaContexto($id), $tipo, $marcados);
+    $r = acrineoReporte(acrineoHojaContexto($id), $tipo, $marcados, max(0, (int) ($_GET['concepto'] ?? 0)));
 } catch (AcrineoError $e) {
     $aviso = $e->getMessage();
 } catch (Throwable $e) {
@@ -100,6 +100,7 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
                 <tr><th>En atención a:</th><td><?= e($enc['contacto']) ?></td><th>Lugar:</th><td><?= e($tipo === 'presupuesto' ? $enc['ciudad'] : $enc['lugar']) ?></td></tr>
             </table>
             <h1 class="rp-titulo"><?= e($tipo === 'presupuesto' ? ($m['cc_titulo'] ?: 'PRESUPUESTO DE OBRA') : mb_strtoupper($r['titulo'])) ?><?= $r['marcados'] ? ' <small>(' . $r['marcados'] . ' concepto(s) marcados)</small>' : '' ?></h1>
+            <?php if (!empty($r['concepto'])): ?><p class="rp-concepto-x"><b><?= e($r['concepto']['codigo']) ?></b> <?= e($r['concepto']['descripcion']) ?><?= $r['moneda'] ? ' <small>· ' . e($r['moneda']) . '</small>' : '' ?></p><?php endif; ?>
         </td></tr></thead>
         <tbody><tr><td>
 <?php if ($tipo === 'presupuesto'): ?>

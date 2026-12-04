@@ -347,9 +347,35 @@ function acrineoReporteExplosion(array $ctx): array
     return ['grupos' => array_values($grupos), 'total' => round($total, $ctx['dec_costos'])];
 }
 
-function acrineoReporte(array $ctx, string $tipo, array $marcados = []): array
+// Explosión de insumos de un solo concepto (menú de los conceptos › Explosión de insumos por concepto › PDF): lo mismo que
+// muestra la ventana (opciones guardadas del Cálculo, cantidad del concepto en el presupuesto), por tipo de insumo
+function acrineoReporteExplosionConcepto(array $ctx, int $conceptoId): array
+{
+    $x = acrineoExplosionConcepto($ctx, $conceptoId);
+    $tipos = acrineoTiposInsumo();
+    $grupos = [];
+    foreach ($x['explosion']['items'] as $i) {
+        $t = $i['tipo'];
+        $grupos[$t] = $grupos[$t] ?? ['tipo' => $t, 'nombre' => $tipos[$t] ?? $t, 'insumos' => [], 'total' => 0.0];
+        $grupos[$t]['insumos'][] = ['codigo' => $i['codigo'], 'descripcion' => $i['descripcion'], 'unidad' => $i['unidad'], 'n' => 0,
+                                    'costo' => $i['pct'] ? null : $i['costo'], 'cantidad' => $i['pct'] ? null : $i['cantidad'], 'importe' => $i['importe']];
+        $grupos[$t]['total'] += $i['importe'];
+    }
+    foreach ($grupos as &$g) $g['total'] = round($g['total'], $ctx['dec_costos']);
+    unset($g);
+    $c = $x['concepto'];
+    return ['grupos' => array_values($grupos), 'total' => round((float) $x['explosion']['total'], $ctx['dec_costos']),
+            'concepto' => ['codigo' => $c['codigo'], 'descripcion' => $c['descripcion'], 'unidad' => $c['unidad'] ?? ''],
+            'moneda' => $x['moneda']['descripcion'] ?? ''];
+}
+
+function acrineoReporte(array $ctx, string $tipo, array $marcados = [], int $concepto = 0): array
 {
     if (!isset(ACRINEO_REPORTES[$tipo])) throw new AcrineoError('Ese reporte no existe.', 404);
+    if ($tipo === 'explosion' && $concepto > 0) {
+        return ['tipo' => $tipo, 'titulo' => 'Explosión de insumos por concepto', 'encabezado' => acrineoReporteEncabezado($ctx), 'marcados' => 0]
+               + acrineoReporteExplosionConcepto($ctx, $concepto);
+    }
     $datos = match ($tipo) {
         'presupuesto' => acrineoReportePresupuesto($ctx, $marcados),
         'analisis'    => acrineoReporteAnalisis($ctx, $marcados),

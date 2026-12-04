@@ -126,6 +126,7 @@
         }
         $('anExplosionCuerpo').innerHTML = html;
         $('anExplosionExcel').hidden = !x || !x.items.length;
+        $('anExplosionPdf').hidden = !x || !x.items.length || !c.concepto;
         res.showModal();
     }
 
@@ -149,6 +150,12 @@
     dlg.querySelectorAll('[data-calculo-cerrar]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
     res.querySelectorAll('[data-explosion-cerrar]').forEach(function (b) { b.addEventListener('click', function () { res.close(); }); });
     $('anExplosionExcel').addEventListener('click', exportar);
+    // PDF de la explosión del concepto con la Hoja Membretada (acrineo-reporte.php; «Imprimir» → Guardar como PDF)
+    $('anExplosionPdf').addEventListener('click', function () {
+        if (!ultimo || !ultimo.concepto) return;
+        var w = window.open('acrineo-reporte.php?' + new URLSearchParams({ id: H.ctx.id, tipo: 'explosion', concepto: ultimo.concepto.concepto_id || ultimo.concepto.id, imprimir: 1 }), '_blank');
+        if (!w) AN.ui.aviso('El navegador bloqueó la ventana del PDF: permite las ventanas emergentes de este sitio.', 'error');
+    });
     $('anCalculoBoton').addEventListener('click', abrir);
 
     // Explosión de insumos de un concepto (menú de los conceptos); no recalcula nada

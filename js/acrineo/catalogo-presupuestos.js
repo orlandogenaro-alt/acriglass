@@ -28,6 +28,9 @@
         { k: 'precio_venta', t: 'Precio de venta', orden: true, num: true },
         { k: 'updated_at', t: 'Última modificación', orden: true },
         { k: 'estatus', t: 'Estatus', orden: true },
+        { k: 'agrupador2', t: 'Agrupador 2', orden: true, filtro: true, media: true },
+        { k: 'agrupador3', t: 'Agrupador 3', orden: true, filtro: true, media: true },
+        { k: 'nivel_acceso', t: 'Nivel de acceso', media: true },
         { k: 'acciones', t: 'Acciones' }
     ];
     var ICONO = {

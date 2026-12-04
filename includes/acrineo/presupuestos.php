@@ -19,12 +19,13 @@ const ACRINEO_ORDEN = [
     'codigo' => 'p.codigo', 'tipo' => 'p.tipo', 'agrupador' => 'p.agrupador', 'organizacion' => 'p.organizacion',
     'propietario' => 'p.propietario', 'nombre' => 'p.nombre', 'descripcion' => 'p.descripcion', 'ciudad' => 'c.nombre',
     'sobrecosto_pct' => 'p.sobrecosto_pct', 'costo_directo' => 'p.costo_directo', 'precio_venta' => 'p.precio_venta',
-    'updated_at' => 'p.updated_at', 'estatus' => 'p.estatus',
+    'updated_at' => 'p.updated_at', 'estatus' => 'p.estatus', 'agrupador2' => 'p.agrupador2', 'agrupador3' => 'p.agrupador3',
 ];
 // Filtros de texto por columna (embudo del encabezado): parámetro f_<columna>
 const ACRINEO_FILTROS_TEXTO = [
     'codigo' => 'p.codigo', 'tipo' => 'p.tipo', 'agrupador' => 'p.agrupador', 'organizacion' => 'p.organizacion',
     'propietario' => 'p.propietario', 'nombre' => 'p.nombre', 'descripcion' => 'p.descripcion', 'ciudad' => 'c.nombre',
+    'agrupador2' => 'p.agrupador2', 'agrupador3' => 'p.agrupador3',
 ];
 
 // true cuando la base es Supabase y ya tiene la migración 024
@@ -47,12 +48,13 @@ function acrineoListar(array $f, ?string $usuario = null): array
     $q = trim((string) ($f['q'] ?? ''));
     if ($q !== '') {
         $cols = ['p.codigo', 'p.nombre', 'p.descripcion', 'p.organizacion', 'p.propietario', 'p.tipo', 'p.agrupador', 'c.nombre'];
+        if (acrineoAgrupadoresDisponible()) array_push($cols, 'p.agrupador2', 'p.agrupador3');
         $where[] = '(' . implode(' or ', array_map(fn($c) => "$c ilike ?", $cols)) . ')';
         foreach ($cols as $_) $params[] = acrineoPatron($q);
     }
     foreach (ACRINEO_FILTROS_TEXTO as $k => $col) {
         $v = trim((string) ($f["f_$k"] ?? ''));
-        if ($v === '') continue;
+        if ($v === '' || (str_starts_with($k, 'agrupador') && $k !== 'agrupador' && !acrineoAgrupadoresDisponible())) continue;
         $where[] = "$col ilike ?";
         $params[] = acrineoPatron($v);
     }
@@ -69,6 +71,7 @@ function acrineoListar(array $f, ?string $usuario = null): array
     $desde = ' from acrineo_presupuestos p left join ciudades c on c.ciudad_id = p.ciudad_id';
 
     $orden = ACRINEO_ORDEN[$f['orden'] ?? ''] ?? 'p.updated_at';
+    if (in_array($orden, ['p.agrupador2', 'p.agrupador3'], true) && !acrineoAgrupadoresDisponible()) $orden = 'p.updated_at';
     $dir = strtolower((string) ($f['dir'] ?? '')) === 'asc' ? 'asc' : 'desc';
     $agrupar = ($f['agrupar'] ?? '') === 'tipo';
     $porPagina = max(10, min(200, (int) ($f['por_pagina'] ?? 50)));
@@ -78,13 +81,30 @@ function acrineoListar(array $f, ?string $usuario = null): array
     $paginas = max(1, (int) ceil($total / $porPagina));
     $pagina = min($pagina, $paginas);
 
-    $cols = "select p.presupuesto_id as id, p.codigo, p.tipo, p.agrupador, p.organizacion, p.propietario, p.nombre,
+    // Nivel de acceso del usuario a cada presupuesto (como la columna de Neodata): Propietario, Escritura o Lectura
+    // (compartido con él), Restringido (compartido con otros; lo ve un administrador) o Todos (sin compartir)
+    $nivel = "'Todos'";
+    $pn = [];
+    if ($usuario !== null && function_exists('acrineoCompartirDisponible') && acrineoCompartirDisponible()) {
+        $nivel = "case when lower(p.propietario) = lower(?) then 'Propietario'
+                       when exists (select 1 from acrineo_presupuesto_compartidos x where x.presupuesto_id = p.presupuesto_id and lower(x.usuario) = lower(?)
+                                     and (x.vigencia is null or x.vigencia >= current_date))
+                            then (select initcap(x.nivel) from acrineo_presupuesto_compartidos x where x.presupuesto_id = p.presupuesto_id and lower(x.usuario) = lower(?) limit 1)
+                       when exists (select 1 from acrineo_presupuesto_compartidos x where x.presupuesto_id = p.presupuesto_id) then 'Restringido'
+                       else 'Todos' end";
+        $pn = [$usuario, $usuario, $usuario];
+    } elseif ($usuario !== null) {
+        $nivel = "case when lower(p.propietario) = lower(?) then 'Propietario' else 'Todos' end";
+        $pn = [$usuario];
+    }
+    $ag = acrineoAgrupadoresDisponible() ? 'p.agrupador2, p.agrupador3' : 'null as agrupador2, null as agrupador3';
+    $cols = "select p.presupuesto_id as id, p.codigo, p.tipo, p.agrupador, $ag, p.organizacion, p.propietario, p.nombre,
                     p.descripcion, c.nombre as ciudad, p.sobrecosto_pct, p.costo_directo, p.precio_venta, p.estatus,
-                    to_char(p.updated_at at time zone ?, 'YYYY-MM-DD HH24:MI') as updated_at";
+                    to_char(p.updated_at at time zone ?, 'YYYY-MM-DD HH24:MI') as updated_at, $nivel as nivel_acceso";
     $filas = bd_filas('AW', "$cols
                              $desde$w
                              order by " . ($agrupar ? 'p.tipo asc, ' : '') . "$orden $dir nulls last, p.presupuesto_id desc
-                             limit ? offset ?", array_merge([nube_zona()], $params, [$porPagina, ($pagina - 1) * $porPagina]));
+                             limit ? offset ?", array_merge([nube_zona()], $pn, $params, [$porPagina, ($pagina - 1) * $porPagina]));
     // Fijados del usuario (migración 042): hasta 3, se pintan arriba del catálogo (sin filtros, como en Neodata)
     $fijados = [];
     if ($usuario !== null && acrineoFijadosDisponible()) {
@@ -92,7 +112,7 @@ function acrineoListar(array $f, ?string $usuario = null): array
         $pf = [$usuario];
         if (function_exists('acrineoWhereAcceso')) { [$wa, $pa] = acrineoWhereAcceso($usuario); if ($wa !== '') { $wf[] = $wa; array_push($pf, ...$pa); } }
         $fijados = bd_filas('AW', "$cols $desde join acrineo_presupuestos_fijados x on x.presupuesto_id = p.presupuesto_id
-                                   where " . implode(' and ', $wf) . " order by x.created_at limit " . ACRINEO_MAX_FIJADOS, array_merge([nube_zona()], $pf));
+                                   where " . implode(' and ', $wf) . " order by x.created_at limit " . ACRINEO_MAX_FIJADOS, array_merge([nube_zona()], $pn, $pf));
     }
     $ids = array_map(fn($r) => (int) $r['id'], $fijados);
     foreach ([&$filas, &$fijados] as &$lista) {
@@ -157,7 +177,7 @@ function acrineoObtener(int $id): ?array
 {
     $f = bd_fila('AW', "select p.presupuesto_id, p.codigo, p.nombre, p.descripcion, p.direccion, p.colonia, p.codigo_postal,
                                p.ciudad_id, c.nombre as ciudad_nombre, p.estado, p.telefono, p.correo, p.observaciones,
-                               p.tipo, p.agrupador, p.organizacion, p.propietario, p.estatus, p.sobrecosto_pct, p.costo_directo,
+                               p.tipo, p.agrupador, " . (acrineoAgrupadoresDisponible() ? 'p.agrupador2, p.agrupador3, ' : '') . "p.organizacion, p.propietario, p.estatus, p.sobrecosto_pct, p.costo_directo,
                                p.precio_venta, p.version, p.created_by, p.updated_by,
                                to_char(p.created_at at time zone ?, 'YYYY-MM-DD HH24:MI') as created_at,
                                to_char(p.updated_at at time zone ?, 'YYYY-MM-DD HH24:MI') as updated_at,

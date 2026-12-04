@@ -74,6 +74,20 @@ return [
                 'notas' => ['Un presupuesto nuevo sale como 01_Propios. Si es público, llena también la pestaña **Licitación** (número, convocatoria, fechas).'],
             ],
             [
+                'id' => 'agrupadores',
+                'titulo' => 'Clasificar con Agrupador, Agrupador 2 y Agrupador 3',
+                'para' => 'Ordenar el catálogo en más niveles, por ejemplo Tipo «02_Públicos» › Agrupador «CFE» › Agrupador 2 «2027» › Agrupador 3 «Monterrey».',
+                'pasos' => [
+                    'Abre el **Detalle del presupuesto** (Enter en el catálogo).',
+                    'En la pestaña **Presupuesto** escribe **Agrupador**, **Agrupador 2** y **Agrupador 3** (texto libre, hasta 60 letras) y da **Aceptar**.',
+                    'En el catálogo, las columnas **Agrupador 2** y **Agrupador 3** se filtran con su embudo y se ordenan con clic en el encabezado.',
+                ],
+                'notas' => [
+                    'La columna **Nivel de acceso** dice qué puedes hacer con cada presupuesto: **Propietario** (es tuyo), **Escritura** o **Lectura** (te lo compartieron así), **Restringido** (compartido con otros; lo ves como administrador) o **Todos** (no está compartido: lo ve toda la organización).',
+                    'Agrupador 2 y 3 requieren la migración 049.',
+                ],
+            ],
+            [
                 'id' => 'anclar',
                 'titulo' => 'Anclar presupuestos arriba de la lista',
                 'para' => 'Tener a la mano los presupuestos en los que trabajas.',
@@ -783,7 +797,6 @@ return [
                 'titulo' => 'Funciones de Neodata que aún no están',
                 'para' => 'Para que nadie las busque: estas partes del manual de Neodata todavía no existen en ACRINEO.',
                 'pasos' => [
-                    'Agrupador 2 y 3 y columna «Nivel de acceso».',
                     'Reportes de Insumos, Resumen de insumos, Matrices de básicos y Costos horarios; diseñador de reportes y exportar a Word / PowerPoint.',
                     'Avisos por correo (al compartir, al eliminar y respaldo por correo).',
                     'Mi consumo y licencias (no aplican a ACRINEO).',

@@ -68,8 +68,21 @@ const ACRINEO_TIPOS_LICITACION = [
 // Campos por sección (cada sección es una tabla). Tipos:
 //   texto · largo (varias líneas) · correo · cp · fecha · entero · decimal · catalogo (id de otro catálogo) · opcion · caracter
 // calculado = lo pone el servidor, no se acepta del navegador
+// Agrupador 2 y 3 (migración 049): solo si la base ya tiene sus columnas
+function acrineoAgrupadoresDisponible(): bool
+{
+    static $si = null;
+    if ($si !== null) return $si;
+    try { return $si = function_exists('bd_tiene_columna') && bd_tiene_columna('AW', 'acrineo_presupuestos', 'agrupador3'); }
+    catch (Throwable $e) { return $si = false; }
+}
+
 function acrineoCampos(): array
 {
+    $agrupadores = acrineoAgrupadoresDisponible() ? [
+        'agrupador2' => ['etiqueta' => 'Agrupador 2', 'tipo' => 'texto', 'max' => 60],
+        'agrupador3' => ['etiqueta' => 'Agrupador 3', 'tipo' => 'texto', 'max' => 60],
+    ] : [];
     return [
         'presupuesto' => [
             'nombre'        => ['etiqueta' => 'Nombre', 'tipo' => 'texto', 'max' => 150, 'requerido' => true],
@@ -84,6 +97,7 @@ function acrineoCampos(): array
             'observaciones' => ['etiqueta' => 'Observaciones', 'tipo' => 'largo', 'max' => 4000],
             'tipo'          => ['etiqueta' => 'Tipo', 'tipo' => 'texto', 'max' => 40, 'requerido' => true, 'defecto' => '01_Propios'],
             'agrupador'     => ['etiqueta' => 'Agrupador', 'tipo' => 'texto', 'max' => 60],
+        ] + $agrupadores + [
             'estatus'       => ['etiqueta' => 'Estatus', 'tipo' => 'opcion', 'opciones' => array_keys(ACRINEO_ESTATUS), 'requerido' => true, 'defecto' => 'BORRADOR'],
         ],
         'generales' => [

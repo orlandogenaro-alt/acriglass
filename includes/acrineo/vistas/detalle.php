@@ -40,6 +40,10 @@ $pestanas = ['presupuesto' => 'Presupuesto', 'generales' => 'Generales', 'docume
                 <div class="an-rejilla an-rejilla-3">
                     <?= anCampo('presupuesto.tipo', ['ayuda' => 'Agrupa el catálogo: 01_Propios (obra privada, de la empresa) o 02_Públicos (obra pública / licitación), u otro', 'sugerencias' => ['01_Propios', '02_Públicos']]) ?>
                     <?= anCampo('presupuesto.agrupador') ?>
+                    <?php if (acrineoAgrupadoresDisponible()): ?>
+                    <?= anCampo('presupuesto.agrupador2') ?>
+                    <?= anCampo('presupuesto.agrupador3') ?>
+                    <?php endif; ?>
                     <?= anCampo('presupuesto.estatus') ?>
                 </div>
             </section>

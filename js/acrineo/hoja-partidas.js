@@ -275,7 +275,7 @@
             : 'Deja el <b>precio de venta</b> del presupuesto (sin IVA) en el total que escribas, por ejemplo el total pactado con el cliente después de un descuento.';
         $('anTotAyuda').textContent = partidaTot ? AYUDA_PARTIDA : AYUDA_TODO;
         try { ivaTotal = (await AN.api.get(H.url({ recurso: 'iva' }))).iva || 16; } catch (e) { ivaTotal = 16; }
-        $('anTotConIva').checked = false;
+        $('anTotConIva').checked = $('anTotSinIvaChk').checked = false;
         $('anTotActual').textContent = AN.ui.dinero(totalActual());
         $('anTotValor').value = totalActual().toFixed(2);
         $('anTotValor').classList.remove('invalido');
@@ -285,11 +285,14 @@
         $('anTotValor').select();
     }
     $('anTotValor').addEventListener('input', ejemploTotal);
-    $('anTotConIva').addEventListener('change', ejemploTotal);
+    // «No incluye IVA» y «Ya incluye IVA» se excluyen: una de las dos se marca antes de Ajustar
+    $('anTotConIva').addEventListener('change', function () { if (this.checked) $('anTotSinIvaChk').checked = false; estado('anTotEstado', ''); ejemploTotal(); });
+    $('anTotSinIvaChk').addEventListener('change', function () { if (this.checked) $('anTotConIva').checked = false; estado('anTotEstado', ''); ejemploTotal(); });
     $('anTotValor').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('anTotAceptar').click(); } });
     $('anTotAceptar').addEventListener('click', async function () {
         var t = leerTotal();
         if (!t || t <= 0) { $('anTotValor').classList.add('invalido'); estado('anTotEstado', 'Escribe el total.', 'error'); return; }
+        if (!$('anTotConIva').checked && !$('anTotSinIvaChk').checked) { estado('anTotEstado', 'Marca si el total incluye IVA o no.', 'error'); $('anTotSinIvaChk').focus(); return; }
         t = totalSinIva(t);
         var pt = partidaTot;
         if (!(await AN.ui.confirmar({ titulo: pt ? 'Ajustar partida ' + nombre(pt) + ' al total' : 'Ajustar al total',

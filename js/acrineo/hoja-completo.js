@@ -72,7 +72,7 @@
                 + '<td class="num">' + r.n + '</td>'
                 + '<td>' + esc(r.partida_wbs || '') + '</td><td>' + esc(r.partida_codigo) + '</td><td class="an-desc-corta" title="' + esc(r.partida_descripcion) + '">' + esc(r.partida_descripcion) + '</td>'
                 + '<td class="num">' + r.renglon + '</td><td>' + esc(r.codigo) + '</td>'
-                + '<td class="an-desc">' + esc(r.descripcion) + '</td><td>' + esc(r.unidad || '') + '</td><td class="num">' + esc(r.tipo) + '</td>'
+                + '<td class="an-desc">' + esc(r.descripcion) + (r.observacion_pa ? '<small class="an-completo-obs" title="Observación de pendiente de analizar">P.A.: ' + esc(r.observacion_pa) + '</small>' : '') + '</td><td>' + esc(r.unidad || '') + '</td><td class="num">' + esc(r.tipo) + '</td>'
                 + '<td class="num">' + (puede ? '<input class="an-celda-in num" type="number" min="0" step="any" inputmode="decimal" data-k="cantidad" value="' + esc(r.cantidad) + '" aria-label="Cantidad de ' + esc(r.codigo) + '">' : cantidad(r.cantidad)) + '</td>'
                 + '<td class="num">' + (puede && !r.matriz ? '<input class="an-celda-in num" type="number" min="0" step="any" inputmode="decimal" data-k="costo" value="' + esc(r.costo) + '" aria-label="Costo de ' + esc(r.codigo) + '">'
                     : AN.ui.dinero(r.costo) + (r.matriz ? '<span class="an-insignia" title="Sale de su matriz">M</span>' : '')) + '</td>'

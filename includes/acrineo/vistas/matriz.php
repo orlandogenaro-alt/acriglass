@@ -26,6 +26,8 @@ $icoCopiar = '<svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-7.5 18-2
     <div class="an-matriz-texto" id="anMatrizTexto">
         <p id="anMatrizDesc"></p>
         <small class="an-ayuda" id="anMatrizConcepto"></small>
+        <label class="an-matriz-obs" id="anMatrizObs" hidden><span>Observación (pendiente de analizar)</span>
+            <textarea id="anMatrizObsTexto" rows="2" maxlength="1000" placeholder="Qué le falta al análisis de este concepto…"></textarea></label>
     </div>
 
     <!-- Insumos de la matriz -->

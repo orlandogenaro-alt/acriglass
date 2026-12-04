@@ -29,7 +29,24 @@ function acrineoPendienteDisponible(): bool
 }
 function acrineoColPendiente(): string
 {
-    return acrineoPendienteDisponible() ? 'c.pendiente_analizar' : 'false as pendiente_analizar';
+    return (acrineoPendienteDisponible() ? 'c.pendiente_analizar' : 'false as pendiente_analizar')
+        . (acrineoMatrizOperadorDisponible() ? ', c.observacion_pa' : ', null as observacion_pa');
+}
+// Migración 048: operador «/» en la matriz y observación de «Pendiente de analizar» del concepto
+function acrineoMatrizOperadorDisponible(): bool
+{
+    static $si = null;
+    return $si ??= bd_tiene_columna('AW', 'acrineo_matriz', 'operador') && bd_tiene_columna('AW', 'acrineo_conceptos', 'observacion_pa');
+}
+// Observación de «Pendiente de analizar» del concepto (como Neodata): se ve en la matriz y en Presupuesto completo
+function acrineoConceptoObservacion(array $ctx, int $conceptoId, string $texto, string $usuario): void
+{
+    if (!acrineoMatrizOperadorDisponible()) throw new AcrineoError('Falta aplicar la migración 048 (observación de pendiente de analizar).', 503);
+    $c = acrineoConceptoFila($ctx, $conceptoId);
+    $texto = mb_substr(trim(str_replace("\r", '', $texto)), 0, 1000);
+    if ($texto === (string) ($c['observacion_pa'] ?? '')) return;
+    bd_ejecutar('AW', 'update acrineo_conceptos set observacion_pa = ? where concepto_id = ?', [$texto === '' ? null : $texto, $conceptoId]);
+    acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [["Observación P.A. del concepto {$c['codigo']}", $c['observacion_pa'] ?? null, $texto === '' ? null : $texto]]);
 }
 function acrineoMarcarPendiente(int $conceptoId, bool $si): void
 {
@@ -202,6 +219,7 @@ function acrineoTiparConcepto(array &$c, array $ctx): void
     $c['tipo'] = (int) ($c['tipo'] ?? 4);
     $c['url'] = ($c['url'] ?? '') === '' ? null : $c['url'];
     $c['pendiente_analizar'] = in_array($c['pendiente_analizar'] ?? false, [true, 't', 1, '1'], true);
+    $c['observacion_pa'] = ($c['observacion_pa'] ?? '') === '' ? null : $c['observacion_pa'];
     $c['indirecto_especial'] = in_array($c['indirecto_especial'] ?? false, [true, 't', 1, '1'], true) && ($c['indirecto_especial_pct'] ?? null) !== null;
     $c['indirecto_especial_pct'] = $c['indirecto_especial'] ? round((float) $c['indirecto_especial_pct'], 4) : null;
     $c['sobrecosto_pct'] = $c['indirecto_especial'] ? $c['indirecto_especial_pct'] : $ctx['sobrecosto_pct'];
@@ -1041,10 +1059,11 @@ function acrineoMatrizNivel(int $conceptoId, ?int $padreId): array
         return bd_filas('AW', 'select matriz_id, insumo_id, tipo, codigo, descripcion, unidad, base, cantidad, desperdicio_pct, costo, 0 as hijos
                                  from acrineo_matriz where concepto_id = ? order by orden, matriz_id', [$conceptoId]);
     }
-    return bd_filas('AW', 'select m.matriz_id, m.insumo_id, m.tipo, m.codigo, m.descripcion, m.unidad, m.base, m.cantidad, m.desperdicio_pct, m.costo,
+    $op = acrineoMatrizOperadorDisponible() ? 'm.operador, m.divisor' : "'*' as operador, null as divisor";
+    return bd_filas('AW', "select m.matriz_id, m.insumo_id, m.tipo, m.codigo, m.descripcion, m.unidad, m.base, m.cantidad, m.desperdicio_pct, m.costo, $op,
                                   (select count(*) from acrineo_matriz h where h.padre_id = m.matriz_id) as hijos
                              from acrineo_matriz m where m.concepto_id = ? and m.padre_id is not distinct from cast(? as bigint)
-                            order by m.orden, m.matriz_id', [$conceptoId, $padreId]);
+                            order by m.orden, m.matriz_id", [$conceptoId, $padreId]);
 }
 
 // Renglones desde el concepto hasta $padreId (para «Código: 50450 -> B12»): [{matriz_id, codigo, descripcion, unidad}]
@@ -1077,6 +1096,8 @@ function acrineoMatriz(array $ctx, int $conceptoId, bool $actualizar = false, ?i
         $f['tipo'] = trim($f['tipo']);
         foreach (['cantidad', 'desperdicio_pct', 'costo'] as $k) $f[$k] = (float) $f[$k];
         $f['base'] = $f['base'] ?: null;
+        $f['operador'] = trim((string) ($f['operador'] ?? '*')) === '/' && ($f['divisor'] ?? null) !== null ? '/' : '*';
+        $f['divisor'] = $f['operador'] === '/' ? (float) $f['divisor'] : null;
     }
     unset($f);
     $avisos = [];
@@ -1254,6 +1275,17 @@ function acrineoMatrizGuardar(array $ctx, int $conceptoId, array $filas, string 
             $l[$k] = $v;
         }
         $l['desperdicio_pct'] = (float) ($l['desperdicio_pct'] ?? 0);
+        // Operador «/» (migración 048): la cantidad capturada divide al costo; se guarda la efectiva (1 ÷ divisor)
+        if (acrineoMatrizOperadorDisponible()) {
+            $l['operador'] = !$base && trim((string) ($f['operador'] ?? '*')) === '/' ? '/' : '*';
+            $l['divisor'] = null;
+            if ($l['operador'] === '/') {
+                if (!isset($errores["filas.$n.cantidad"]) && (float) $l['cantidad'] <= 0) $errores["filas.$n.cantidad"] = 'Con el operador «/» la cantidad debe ser mayor que cero.';
+                elseif ((float) $l['cantidad'] > 0) { $l['divisor'] = (float) $l['cantidad']; $l['cantidad'] = round(1 / $l['divisor'], 10); }
+            }
+        } elseif (trim((string) ($f['operador'] ?? '*')) === '/') {
+            $errores["filas.$n.cantidad"] = 'Falta aplicar la migración 048 para usar el operador «/».';
+        }
         // Con submatriz, el costo es el total de ella (no el que venga capturado)
         if ($l['_id'] && $actuales[$l['_id']]['hijos'] && !$base) $l['costo'] = $actuales[$l['_id']]['costo'];
         $limpias[] = $l;
@@ -1281,6 +1313,7 @@ function acrineoMatrizGuardar(array $ctx, int $conceptoId, array $filas, string 
                 bd_ejecutar('AW', 'update acrineo_matriz set insumo_id = ?, tipo = ?, codigo = ?, descripcion = ?, unidad = ?, base = ?, cantidad = ?,
                                    desperdicio_pct = ?, costo = ?, orden = ? where matriz_id = ?',
                     [$l['insumo_id'], $l['tipo'], $l['codigo'], $l['descripcion'], $l['unidad'], $l['base'], $l['cantidad'], $l['desperdicio_pct'], $l['costo'], $n, $id]);
+                if (array_key_exists('operador', $l)) bd_ejecutar('AW', 'update acrineo_matriz set operador = ?, divisor = ? where matriz_id = ?', [$l['operador'], $l['divisor'], $id]);
             } else {
                 bd_insertar('AW', 'acrineo_matriz', 'matriz_id', ['concepto_id' => $conceptoId, 'orden' => $n] + ($padreId ? ['padre_id' => $padreId] : []) + $l);
             }

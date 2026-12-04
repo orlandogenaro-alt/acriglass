@@ -188,6 +188,9 @@ try {
         case 'concepto_pendiente':
             acrineoConceptoPendiente($ctx, (int) ($in['concepto_id'] ?? 0), in_array($in['pendiente'] ?? false, [true, 1, '1', 'true'], true), $usuario);
             break;
+        case 'concepto_observacion':
+            acrineoConceptoObservacion($ctx, (int) ($in['concepto_id'] ?? 0), (string) ($in['observacion'] ?? ''), $usuario);
+            break;
         case 'insumo_guardar':
             $extra['insumo'] = acrineoInsumoGuardar($ctx, $in, $usuario);
             break;

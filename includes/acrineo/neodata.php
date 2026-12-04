@@ -218,6 +218,7 @@ function acrineoNeodataContenido(array $ctx, array $in, string $usuario, string 
             $f = ['tipo' => $tipo, 'codigo' => mb_substr($ci, 0, 30), 'descripcion' => $desc, 'unidad' => acrineoNeoTexto($ins['unidad'] ?? '', 20) ?: null,
                   'base' => null, 'cantidad' => max(0.0, $divide ? ($q ? round(1 / $q, 6) : 0.0) : round($q, 6)), 'desperdicio_pct' => 0.0,
                   'costo' => max(0.0, round(acrineoNeoNumero($ins['costo'] ?? 0), 6)), 'insumo_id' => null];
+            if ($divide && $q > 0 && acrineoMatrizOperadorDisponible()) { $f['cantidad'] = round(1 / $q, 10); $f['operador'] = '/'; $f['divisor'] = round($q, 6); }
             $tieneMatriz = isset($mat[mb_strtoupper($ci)]);
             $esPct = !$tieneMatriz && acrineoNeoNumero($ins['pct'] ?? 0) != 0;
             $id = bd_insertar('AW', 'acrineo_matriz', 'matriz_id', ['concepto_id' => $conceptoId, 'orden' => $n] + ($padreId ? ['padre_id' => $padreId] : []) + $f);

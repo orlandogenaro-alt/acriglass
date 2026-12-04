@@ -20,7 +20,13 @@
     var ETIQUETAS = { tipo: 'Tipo', codigo: 'Código', descripcion: 'Descripción completa', unidad: 'Unidad', costo: 'Costo', cantidad: 'Cantidad', desperdicio_pct: '% Desp.' };
     var TIPOS = { MAT: 'Materiales', MO: 'Mano de obra', EQ: 'Equipo y maquinaria', HER: 'Herramienta', BAS: 'Básicos', OTR: 'Otros' };
     var BASES = { '': 'Por unidad', pct_mo: '% de M.O.', pct_mat: '% de materiales' };
-    var CAMPOS = ['tipo', 'codigo', 'descripcion', 'unidad', 'base', 'cantidad', 'desperdicio_pct', 'costo'];
+    var CAMPOS = ['tipo', 'codigo', 'descripcion', 'unidad', 'base', 'operador', 'cantidad', 'desperdicio_pct', 'costo'];
+    // Operador del renglón, como en Neodata: * = costo × cantidad · / = costo ÷ cantidad (p. ej. cimbra de 3 usos)
+    var OPERADORES = { '*': '×', '/': '÷' };
+    function cantidadEfectiva(f) {
+        var q = Number(f.cantidad) || 0;
+        return f.operador === '/' && !f.base ? (q ? 1 / q : 0) : q;
+    }
     // Tipos con número, como en Neodata (1 materiales, 2 mano de obra, 3 equipo y herramienta, 4 básicos, 5 otros).
     // Solo en pantalla: por dentro se siguen guardando MAT, MO, EQ, HER, BAS y OTR (los comparte el catálogo de insumos).
     var NUM_TIPO = { MAT: '1', MO: '2', EQ: '3', HER: '3', BAS: '4', OTR: '5' };
@@ -45,7 +51,7 @@
     var tipoMatrizDefault = 'MAT';
     if (AN.opcGenerales) AN.opcGenerales.datos().then(function (r) { if (r.opciones && r.opciones.tipo_matriz) tipoMatrizDefault = r.opciones.tipo_matriz; });
     function nueva(datos) {
-        var f = { clave: 'm' + (++st.sec), insumo_id: null, tipo: tipoMatrizDefault, codigo: '', descripcion: '', unidad: '', base: '', cantidad: '1', desperdicio_pct: '0', costo: '0' };
+        var f = { clave: 'm' + (++st.sec), insumo_id: null, tipo: tipoMatrizDefault, codigo: '', descripcion: '', unidad: '', base: '', operador: '*', cantidad: '1', desperdicio_pct: '0', costo: '0' };
         Object.keys(datos || {}).forEach(function (k) { if (datos[k] !== null && datos[k] !== undefined) f[k] = typeof datos[k] === 'number' ? String(datos[k]) : datos[k]; });
         return f;
     }
@@ -85,7 +91,7 @@
         Object.keys(TIPOS).forEach(function (t) { tot[t] = 0; });
         st.filas.forEach(function (f) {
             if (f.base) return;
-            f._importe = H.redondear(Number(f.cantidad) * (1 + Number(f.desperdicio_pct || 0) / 100) * Number(f.costo), d);
+            f._importe = H.redondear(cantidadEfectiva(f) * (1 + Number(f.desperdicio_pct || 0) / 100) * Number(f.costo), d);
             if (base[f.tipo] !== undefined) base[f.tipo] += f._importe;
         });
         st.filas.forEach(function (f) {
@@ -151,13 +157,15 @@
                         : f.hijos ? '<span class="an-ayuda" title="Sale de su matriz (doble clic en el renglón)">' + AN.ui.dinero(f.costo) + '</span>'
                         : inp('costo', 'number', ' min="0" step="any"')) + '</td>'
                     + '<td>' + sel('base', BASES) + '</td>'
-                    + '<td>' + inp('cantidad', 'number', ' min="0" step="any"' + (f.base ? ' title="Porcentaje"' : '')) + '</td>'
+                    + '<td>' + (f.base ? inp('cantidad', 'number', ' min="0" step="any" title="Porcentaje"')
+                        : '<span class="an-celda-op">' + sel('operador', OPERADORES).replace('aria-label="operador"', 'aria-label="Operador" title="× multiplica el costo por la cantidad · ÷ lo divide entre la cantidad"')
+                          + inp('cantidad', 'number', ' min="0" step="any"') + '</span>') + '</td>'
                     + '<td>' + inp('desperdicio_pct', 'number', ' min="0" max="99.9999" step="any"' + (f.base ? ' readonly tabindex="-1"' : '')) + '</td>';
             } else {
                 celdas = '<td>' + esc(f.codigo) + '</td><td class="an-desc">' + esc(f.descripcion) + '</td>'
                     + '<td>' + tipoCelda(f.tipo) + '</td><td>' + esc(f.unidad) + '</td>'
                     + '<td class="num">' + AN.ui.dinero(f.base ? f._base : f.costo) + '</td><td>' + esc(BASES[f.base || '']) + '</td>'
-                    + '<td class="num">' + cantidadTexto(f.cantidad) + (f.base ? ' %' : '') + '</td><td class="num">' + cantidadTexto(f.desperdicio_pct) + '</td>';
+                    + '<td class="num">' + (f.operador === '/' && !f.base ? '<span class="an-op-div" title="Divide: costo ÷ ' + esc(cantidadTexto(f.cantidad)) + '">÷ </span>' : '') + cantidadTexto(f.cantidad) + (f.base ? ' %' : '') + '</td><td class="num">' + cantidadTexto(f.desperdicio_pct) + '</td>';
             }
             html += '<tr class="an-fila' + (f.insumo_id ? '' : ' an-libre') + '" data-clave="' + f.clave + '">'
                 + '<td class="an-col-sel">' + (ed ? '<input type="checkbox" data-marcar="' + f.clave + '"' + (st.marcados.has(f.clave) ? ' checked' : '') + ' aria-label="Marcar">' : '') + '</td>'
@@ -230,7 +238,8 @@
         st.concepto = r.concepto;
         st.filas = r.filas.map(function (f) {
             return nueva({ matriz_id: f.matriz_id, hijos: f.hijos || null, insumo_id: f.insumo_id, tipo: f.tipo, codigo: f.codigo || '', descripcion: f.descripcion, unidad: f.unidad || '', base: f.base || '',
-                           cantidad: f.cantidad, desperdicio_pct: f.desperdicio_pct, costo: f.base ? 0 : f.costo });
+                           operador: f.operador === '/' && f.divisor ? '/' : '*', cantidad: f.operador === '/' && f.divisor ? f.divisor : f.cantidad,
+                           desperdicio_pct: f.desperdicio_pct, costo: f.base ? 0 : f.costo });
         });
         st.marcados.clear();
         st.editando = false;
@@ -242,6 +251,7 @@
         var c = r.concepto;
         $('anMatrizPendiente').checked = !!c.pendiente_analizar;
         $('anMatrizPendiente').disabled = !H.puede;
+        pintarObservacion();
         st.padre = r.padre_id || null;
         st.ruta = r.ruta || [];
         st.submatriz = !!r.submatriz;
@@ -482,7 +492,7 @@
     // ---------- Llenar el renglón con su código ----------
     // Al escribir un código que ya se usó (en otro renglón de esta matriz, en la matriz de otro concepto o en el catálogo
     // de insumos), el renglón se llena con su tipo, descripción, unidad, cálculo, cantidad, % desp. y costo. Ctrl+Z lo deshace.
-    var LLENAR = ['insumo_id', 'tipo', 'codigo', 'descripcion', 'unidad', 'base', 'cantidad', 'desperdicio_pct', 'costo'];
+    var LLENAR = ['insumo_id', 'tipo', 'codigo', 'descripcion', 'unidad', 'base', 'operador', 'cantidad', 'desperdicio_pct', 'costo'];
     function mismoCodigo(a, b) { return String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase(); }
     async function llenarPorCodigo(f) {
         var codigo = String(f.codigo || '').trim();
@@ -859,7 +869,27 @@
             H.aplicar(await AN.api.post(H.url(), { accion: 'concepto_pendiente', concepto_id: st.concepto.concepto_id, pendiente: si, partida_id: H.sel || 0 }));
             st.concepto.pendiente_analizar = si;
             AN.ui.aviso(st.concepto.codigo + (si ? ' quedó pendiente de analizar.' : ' ya no está pendiente de analizar.'), 'ok');
+            pintarObservacion();
         } catch (e) { caja.checked = !si; AN.ui.aviso(e.message, 'error'); }
+    });
+    // Observación de «Pendiente de analizar» (qué le falta al análisis): debajo de la descripción; «Ocultar texto» la oculta
+    function pintarObservacion() {
+        var caja = $('anMatrizObs');
+        if (!caja) return;
+        var c = st.concepto || {}, obs = c.observacion_pa || '';
+        caja.hidden = !obs && !(H.puede && c.pendiente_analizar);
+        $('anMatrizObsTexto').value = obs;
+        $('anMatrizObsTexto').readOnly = !H.puede;
+    }
+    if ($('anMatrizObsTexto')) $('anMatrizObsTexto').addEventListener('change', async function () {
+        if (!st.concepto) return;
+        var t = this.value.trim(), antes = st.concepto.observacion_pa || '';
+        if (t === antes) return;
+        try {
+            await AN.api.post(H.url(), { accion: 'concepto_observacion', concepto_id: st.concepto.concepto_id, observacion: t, partida_id: H.sel || 0 });
+            st.concepto.observacion_pa = t || null;
+            AN.ui.aviso('Observación guardada.', 'ok');
+        } catch (e) { this.value = antes; AN.ui.aviso(e.message, 'error'); }
     });
     // Gráfica de la matriz abierta: importe de sus insumos por tipo (los marcados, si hay)
     $('anMatrizGrafica').addEventListener('click', function () {

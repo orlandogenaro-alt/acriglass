@@ -313,7 +313,8 @@ return [
                 'notas' => [
                     'Doble clic en un básico abre su submatriz; arriba se ve la cascada de códigos y **Regresar** sube un nivel.',
                     '**Anterior / Siguiente** pasan a la matriz de otro concepto.',
-                    'La casilla **Pendiente de analizar** marca el concepto como P.A.',
+                    'La casilla **Pendiente de analizar** marca el concepto como P.A.; abajo de la descripción se escribe la **Observación** (qué le falta al análisis). Se ve también en **Presupuesto completo** y se oculta con **Ocultar texto**.',
+                    'En la **Cantidad** de cada renglón, el operador **×** multiplica el costo por la cantidad (lo normal) y **÷** lo divide (ej. cimbra que rinde 3 usos: costo ÷ 3). Las matrices importadas de Neodata conservan su «/».',
                 ],
             ],
             [

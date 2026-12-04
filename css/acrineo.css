@@ -728,6 +728,14 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-matriz-texto { padding: 8px 14px; background: var(--tarjeta); border: 1px solid var(--borde); border-top: none; border-radius: 0 0 8px 8px; box-shadow: var(--sombra); }
 .an-matriz-texto[hidden] { display: none; }
 .an-matriz-texto p { margin: 0 0 4px; font-size: 13.5px; color: var(--texto); white-space: pre-wrap; max-height: 5.5em; overflow: auto; }
+.an-matriz-obs { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; font-size: 12px; color: var(--texto-2, inherit); }
+.an-matriz-obs[hidden] { display: none; }
+.an-matriz-obs span { flex: none; padding-top: 4px; font-weight: 600; color: var(--ambar, #b45309); }
+.an-matriz-obs textarea { flex: 1; min-height: 32px; resize: vertical; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 4px; background: var(--input); color: inherit; font: inherit; }
+.an-celda-op { display: flex; gap: 2px; }
+.an-celda-op select { flex: none; width: 38px; padding: 0 2px; }
+.an-op-div { color: var(--azul-texto); font-weight: 600; }
+.an-completo-obs { display: block; margin-top: 2px; font-size: 11.5px; font-style: italic; color: var(--ambar, #b45309); white-space: pre-wrap; }
 .an-matriz-panel .an-matriz-insumos { border-top: 3px solid var(--rojo-borde); }
 .an-matriz-panel .an-matriz-catalogo { border-top: 3px solid var(--rojo-borde); }
 /* «Desacoplar exp. ins.»: sin el catálogo de abajo, la matriz ocupa todo */

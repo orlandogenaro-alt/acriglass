@@ -165,7 +165,7 @@ require_once __DIR__ . '/campos.php';
                     <th><div class="an-th"><span>Fecha</span></div></th><th><div class="an-th"><span>Usuario</span></div></th>
                     <th><div class="an-th"><span>Acción</span></div></th><th><div class="an-th"><span>Campo</span></div></th>
                     <th><div class="an-th"><span>Valor anterior</span></div></th><th><div class="an-th"><span>Valor nuevo</span></div></th>
-                    <th><div class="an-th"><span>IP</span></div></th>
+                    <th><div class="an-th"><span>IP</span></div></th><th><div class="an-th"><span></span></div></th>
                 </tr></thead>
                 <tbody id="anHistorialFilas"></tbody>
             </table>

@@ -451,7 +451,8 @@ return [
             [
                 'id' => 'bitacora',
                 'titulo' => 'Ver quién cambió qué (Bitácora de cambios)',
-                'pasos' => ['Dentro del presupuesto, **Configurar ▾ › Bitácora de cambios**. Desde el catálogo: **⋮ › Ver historial**.'],
+                'pasos' => ['Dentro del presupuesto, **Configurar ▾ › Bitácora de cambios**. Desde el catálogo: **⋮ › Ver historial**.',
+                    'Si alguien eliminó una partida por error, en su renglón «Eliminó partida» (a la derecha de la IP) presiona **Restablecer**: vuelve a su lugar con sus subpartidas y conceptos. Solo se puede una vez y queda anotado quién la restableció.'],
             ],
         ],
     ],

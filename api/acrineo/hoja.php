@@ -13,7 +13,7 @@
 //   GET  ?id=P&recurso=renglon_codigo&codigo=X   renglón de matriz ya capturado con ese código (o insumo del catálogo), para llenarlo solo
 //   POST ?id=P  { accion, … }                    cambios (regresa el estado de la hoja):
 //        partida_crear {padre_id, codigo, descripcion} · partida_guardar {partida_id, codigo, descripcion}
-//        partida_eliminar {partida_id} · partida_duplicar {partida_id, veces?} · partida_mover {partida_id, direccion: arriba|abajo|izquierda|derecha}
+//        partida_eliminar {partida_id} · partida_restablecer {historial_id} · partida_duplicar {partida_id, veces?} · partida_mover {partida_id, direccion: arriba|abajo|izquierda|derecha}
 //        partidas_agregar {padre_id?, n} · wbs_regenerar · renglon_renumerar {inicio, paso}
 //        expresion {alcance: partida|todo, partida_id, operacion: multiplicar|dividir|sumar|restar|igualar, valor}
 //        (partida_crear y partida_guardar aceptan también codigo_auxiliar, descripcion_corta y renglon)
@@ -120,6 +120,10 @@ try {
         case 'partida_eliminar':
             acrineoPartidaEliminar($ctx, $partida, $usuario);
             $partida = 0;
+            break;
+        case 'partida_restablecer':   // desde la Bitácora de cambios
+            [$partida, $extra['omitidos']] = acrineoPartidaRestablecer($ctx, (int) ($in['historial_id'] ?? 0), $usuario);
+            $extra['partida_id'] = $partida;
             break;
         case 'partida_duplicar':
             $veces = (int) ($in['veces'] ?? 1);

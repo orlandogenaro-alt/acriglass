@@ -299,17 +299,17 @@
         var f = todas().find(function (x) { return x.id === id; });
         $('anHistorialTitulo').textContent = 'Historial · ' + (f ? f.codigo + ' · ' + f.nombre : '#' + id);
         var filas = $('anHistorialFilas');
-        filas.innerHTML = '<tr class="an-vacio"><td colspan="7">Cargando…</td></tr>';
+        filas.innerHTML = '<tr class="an-vacio"><td colspan="8">Cargando…</td></tr>';
         dlg.showModal();
         try {
             var r = await AN.api.get(AN.api.url(AN.api.PRESUPUESTOS, { id: id, recurso: 'historial' }));
             filas.innerHTML = r.historial.map(function (h) {
                 return '<tr class="an-fila"><td>' + esc(AN.ui.fechaCorta(h.fecha)) + ' ' + esc((h.fecha || '').slice(16)) + '</td><td>' + esc(h.usuario) + '</td>'
                     + '<td>' + esc(h.accion_texto) + '</td><td>' + esc(h.campo) + '</td><td>' + esc(h.valor_anterior) + '</td>'
-                    + '<td>' + esc(h.valor_nuevo) + '</td><td>' + esc(h.ip) + '</td></tr>';
-            }).join('') || '<tr class="an-vacio"><td colspan="7">Sin movimientos.</td></tr>';
+                    + '<td>' + esc(h.valor_nuevo) + '</td><td>' + esc(h.ip) + '</td><td>' + (h.restablecido_en ? esc('Restablecida por ' + h.restablecido_por) : '') + '</td></tr>';
+            }).join('') || '<tr class="an-vacio"><td colspan="8">Sin movimientos.</td></tr>';
         } catch (e) {
-            filas.innerHTML = '<tr class="an-vacio"><td colspan="7">' + esc(e.message) + '</td></tr>';
+            filas.innerHTML = '<tr class="an-vacio"><td colspan="8">' + esc(e.message) + '</td></tr>';
         }
     }
 

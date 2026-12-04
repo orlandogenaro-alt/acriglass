@@ -335,8 +335,69 @@ function acrineoPartidaEliminar(array $ctx, int $partidaId, string $usuario): vo
 {
     $p = acrineoPartidaFila($ctx, $partidaId);
     acrineoTransaccion(function () use ($ctx, $partidaId, $p, $usuario) {
+        // Copia de la partida, sus subpartidas (padres antes que hijas) y sus renglones, para «Restablecer» desde la bitácora
+        $respaldo = acrineoHistorialRespaldoDisponible() ? bd_valor('AW', "with recursive t as (
+                select p.*, 0 as nivel from acrineo_partidas p where p.partida_id = ? and p.presupuesto_id = ?
+                union all
+                select p.*, t.nivel + 1 from acrineo_partidas p join t on p.padre_id = t.partida_id)
+            select jsonb_build_object(
+                'partidas', (select jsonb_agg(to_jsonb(t) - 'nivel' order by t.nivel, t.orden, t.partida_id) from t),
+                'renglones', coalesce((select jsonb_agg(to_jsonb(r) order by r.renglon_id) from acrineo_partida_conceptos r
+                                        where r.partida_id in (select partida_id from t)), '[]'::jsonb))::text", [$partidaId, $ctx['id']]) : null;
         bd_ejecutar('AW', 'delete from acrineo_partidas where partida_id = ?', [$partidaId]);   // subpartidas y renglones en cascada
-        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [['Eliminó partida', "{$p['codigo']} · {$p['descripcion']}", null]]);
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [['Eliminó partida', "{$p['codigo']} · {$p['descripcion']}", null]], $respaldo);
+    });
+}
+
+// «Restablecer» de la Bitácora de cambios: vuelve a poner una partida eliminada (con sus subpartidas y conceptos)
+// en su lugar, con sus mismos ids. Si su código ya lo tomó otra partida, le agrega «-2», «-3»…; los conceptos que ya
+// no existen en el catálogo del presupuesto se omiten. Regresa [partida_id, renglones omitidos].
+function acrineoPartidaRestablecer(array $ctx, int $historialId, string $usuario): array
+{
+    if (!acrineoHistorialRespaldoDisponible()) throw new AcrineoError('Falta la migración 047 para restablecer partidas.', 503);
+    return acrineoTransaccion(function () use ($ctx, $historialId, $usuario) {
+        $h = bd_fila('AW', 'select respaldo::text as respaldo, restablecido_por, restablecido_en from acrineo_presupuesto_historial
+                             where historial_id = ? and presupuesto_id = ? for update', [$historialId, $ctx['id']]);
+        if (!$h || $h['respaldo'] === null || $h['respaldo'] === '') throw new AcrineoError('Ese movimiento de la bitácora no se puede restablecer.', 400);
+        if ($h['restablecido_en'] !== null) throw new AcrineoError("Esa partida ya la restableció {$h['restablecido_por']}.", 409);
+        $r = json_decode($h['respaldo'], true);
+        $partidas = $r['partidas'] ?? [];
+        $renglones = $r['renglones'] ?? [];
+        if (!$partidas) throw new AcrineoError('El respaldo de la partida está vacío.', 400);
+        $raiz = $partidas[0];
+        $ids = array_map(fn($x) => (int) $x['partida_id'], $partidas);
+        if (bd_valor('AW', 'select count(*) from acrineo_partidas where partida_id in (' . implode(',', $ids) . ')'))
+            throw new AcrineoError('La partida ya está en el presupuesto.', 409);
+        if ($raiz['padre_id'] !== null && !bd_valor('AW', 'select 1 from acrineo_partidas where partida_id = ? and presupuesto_id = ?', [$raiz['padre_id'], $ctx['id']]))
+            throw new AcrineoError('La partida de arriba (padre) de esta subpartida ya no existe: restablécela primero.', 409);
+
+        // Códigos libres (el de cada partida, o con «-2», «-3»… si ya lo usa otra)
+        $usados = array_map('mb_strtoupper', array_column(bd_filas('AW', 'select codigo from acrineo_partidas where presupuesto_id = ?', [$ctx['id']]), 'codigo'));
+        foreach ($partidas as &$x) {
+            $x['presupuesto_id'] = $ctx['id'];
+            for ($n = 2, $base = $c = (string) $x['codigo']; in_array(mb_strtoupper($c), $usados, true); $n++) $c = mb_substr($base, 0, 30 - strlen("-$n")) . "-$n";
+            $usados[] = mb_strtoupper($x['codigo'] = $c);
+        }
+        unset($x);
+
+        // Vuelve a su lugar entre sus hermanas
+        bd_ejecutar('AW', 'update acrineo_partidas set orden = orden + 1 where presupuesto_id = ? and orden >= ? and '
+            . ($raiz['padre_id'] === null ? 'padre_id is null' : 'padre_id = ?'),
+            $raiz['padre_id'] === null ? [$ctx['id'], (int) $raiz['orden']] : [$ctx['id'], (int) $raiz['orden'], (int) $raiz['padre_id']]);
+        bd_ejecutar('AW', 'insert into acrineo_partidas select * from jsonb_populate_recordset(null::acrineo_partidas, cast(? as jsonb))',
+            [json_encode($partidas, JSON_UNESCAPED_UNICODE)]);
+        $puestos = $renglones ? bd_ejecutar('AW', 'insert into acrineo_partida_conceptos
+                select r.* from jsonb_populate_recordset(null::acrineo_partida_conceptos, cast(? as jsonb)) r
+                 where exists (select 1 from acrineo_conceptos c where c.concepto_id = r.concepto_id and c.presupuesto_id = ?)',
+            [json_encode($renglones, JSON_UNESCAPED_UNICODE), $ctx['id']]) : 0;
+        $omitidos = count($renglones) - $puestos;
+
+        bd_ejecutar('AW', 'update acrineo_presupuesto_historial set restablecido_en = now(), restablecido_por = ? where historial_id = ?',
+            [mb_substr($usuario, 0, 50), $historialId]);
+        acrineoRegistrar($ctx['id'], $usuario, 'HOJA', [['Restableció partida', null, "{$raiz['codigo']} · {$raiz['descripcion']}"
+            . ($partidas[0]['codigo'] !== $raiz['codigo'] ? " (como {$partidas[0]['codigo']})" : '')
+            . ($omitidos ? " · $omitidos concepto(s) ya no existían" : '')]]);
+        return [(int) $raiz['partida_id'], $omitidos];
     });
 }
 

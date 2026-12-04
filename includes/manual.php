@@ -347,6 +347,8 @@ return [
                     '**Factor**: multiplica o divide el costo de los marcados (o de todos los que se ven) y da **Aplicar**.',
                     '**Acciones ▾** (o clic derecho): Cambiar propiedades tipo, Asignar familia, Asignar proveedor o Quitar.',
                     '**Enviar a matriz activa** manda los marcados a la matriz abierta.',
+                    '**Mano de obra**: además del salario base y el FASAR (Salario real = base × FASAR), captura el **Factor de salario integrado** (sale el **Salario integrado** = base × factor) y el **Tipo FASAR** (Jornada normal, con horas extras, PEMEX 28x14 o 14x14).',
+                    '**Maquinaria (costo horario)**: con **Valor de adquisición** y **Vida económica (h)** el costo se calcula solo: depreciación (con valor de rescate %), inversión (tasa de interés %) y seguros (prima %) sobre las **Hrs x año** (vacío = 2,000), mantenimiento (factor × depreciación), combustible (factor × potencia HP × precio), lubricante (factor × HP + cárter ÷ hrs de cambio, × precio), llantas, piezas especiales, otras fuentes (% del combustible) y operación (salario por turno ÷ 8 h × factor de operación %). Si el factor de combustible o de lubricante va vacío se toma el de la pestaña **C.H.** del Detalle, y con sus % de espera y reserva salen las columnas **C.H. espera** y **C.H. reserva**. Marca, modelo, número de serie, capacidad, ubicación, vida útil y propietario son informativos. Sin valor de adquisición, el costo se captura directo como antes.',
                 ],
             ],
             [

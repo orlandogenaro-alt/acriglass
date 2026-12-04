@@ -15,10 +15,24 @@ require_once __DIR__ . '/calculo.php';
 // Campos de cada catálogo (los de dinero se multiplican con «Factor»)
 const ACRINEO_INSUMO_DATOS = [
     'MAT' => ['costo_lab' => 'Costo LAB', 'fletes' => 'Fletes', 'maniobra' => 'Maniobra', 'almacenaje' => 'Almacenaje', 'derechos' => 'Derechos', 'mermas' => 'Mermas'],
-    'MO'  => ['salario_base' => 'Salario base', 'fasar' => 'FASAR', 'viaticos' => 'Viáticos', 'alimentacion' => 'Alimentación y hospedaje', 'sepelio' => 'Gastos de sepelio', 'otras' => 'Otras prestaciones'],
-    'EQ'  => ['vida_llantas' => 'Vida económica llantas', 'vida_piezas' => 'Vida económica piezas', 'potencia' => 'Potencia'],
+    'MO'  => ['salario_base' => 'Salario base', 'fasar' => 'FASAR', 'viaticos' => 'Viáticos', 'alimentacion' => 'Alimentación y hospedaje', 'sepelio' => 'Gastos de sepelio', 'otras' => 'Otras prestaciones',
+              'factor_integrado' => 'Factor de salario integrado', 'tipo_fasar' => 'Tipo FASAR'],
+    'EQ'  => ['valor_adquisicion' => 'Valor de adquisición', 'valor_llantas' => 'Valor de llantas', 'valor_piezas' => 'Valor de piezas especiales',
+              'vida_economica' => 'Vida económica (h)', 'horas_anio' => 'Horas por año', 'vida_util' => 'Vida útil (años)', 'rescate' => 'Valor de rescate %',
+              'tasa_interes' => 'Tasa de interés %', 'prima_seguros' => 'Prima anual de seguros %', 'factor_mantenimiento' => 'Factor de mantenimiento',
+              'potencia' => 'Potencia', 'factor_combustible' => 'Factor combustible', 'precio_combustible' => 'Precio del combustible',
+              'factor_otras' => 'Factor otras fuentes %', 'factor_lubricante' => 'Factor lubricante', 'capacidad_carter' => 'Capacidad del cárter',
+              'horas_cambio' => 'Horas entre cambios', 'precio_lubricante' => 'Precio del lubricante', 'vida_llantas' => 'Vida económica llantas',
+              'vida_piezas' => 'Vida económica piezas', 'salario_operacion' => 'Salario de operación por turno', 'factor_operacion' => 'Factor de operación %',
+              'marca' => 'Marca', 'modelo' => 'Modelo', 'serie' => 'Número de serie', 'capacidad' => 'Capacidad', 'ubicacion' => 'Ubicación', 'propietario' => 'Propietario'],
 ];
-const ACRINEO_INSUMO_NO_DINERO = ['fasar', 'vida_llantas', 'vida_piezas', 'potencia'];
+// Datos que no son dinero («Factor» no los toca), los de texto y los porcentajes (máximo 100)
+const ACRINEO_INSUMO_NO_DINERO = ['fasar', 'factor_integrado', 'tipo_fasar', 'vida_economica', 'horas_anio', 'vida_util', 'rescate', 'tasa_interes', 'prima_seguros',
+    'factor_mantenimiento', 'potencia', 'factor_combustible', 'factor_otras', 'factor_lubricante', 'capacidad_carter', 'horas_cambio', 'vida_llantas', 'vida_piezas',
+    'factor_operacion', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
+const ACRINEO_INSUMO_TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
+const ACRINEO_INSUMO_PCT = ['rescate', 'tasa_interes', 'prima_seguros', 'factor_otras', 'factor_operacion'];
+const ACRINEO_TIPOS_FASAR = ['normal' => 'Jornada normal', 'extras' => 'Jornada con horas extras', 'pemex_28x14' => 'PEMEX 28x14', '14x14' => '14x14'];
 
 function acrineoOpcionesDisponible(): bool
 {
@@ -63,7 +77,7 @@ function acrineoFasarPresupuesto(int $id): ?float
 }
 
 // Costo que resulta de los datos del insumo (null = los datos no definen el costo)
-function acrineoCostoDeDatos(string $tipo, array $d, ?float $fasarPpto): ?float
+function acrineoCostoDeDatos(string $tipo, array $d, ?float $fasarPpto, ?array $ch = null): ?float
 {
     $n = fn(string $k) => (float) ($d[$k] ?? 0);
     if ($tipo === 'MAT') {
@@ -75,7 +89,72 @@ function acrineoCostoDeDatos(string $tipo, array $d, ?float $fasarPpto): ?float
         $fasar = $n('fasar') > 0 ? $n('fasar') : ($fasarPpto ?: 1.0);
         return round($n('salario_base') * $fasar + $n('viaticos') + $n('alimentacion') + $n('sepelio') + $n('otras'), 6);
     }
+    if ($tipo === 'EQ') {
+        $c = acrineoCostoHorario($d, $ch ?? acrineoDefectos()['ch']);
+        return $c ? $c['activo'] : null;
+    }
     return null;
+}
+
+// Parámetros y factores de la pestaña C.H. del Detalle del presupuesto (los por defecto si no se han guardado)
+function acrineoChPresupuesto(int $id): array
+{
+    static $cache = [];
+    if (isset($cache[$id])) return $cache[$id];
+    $ch = acrineoDefectos()['ch'];
+    if (bd_tiene_tabla('AW', 'acrineo_ch_parametros')) {
+        foreach (bd_filas('AW', 'select tipo, espera, reserva from acrineo_ch_parametros where presupuesto_id = ?', [$id]) as $r) {
+            if (isset($ch['parametros'][$r['tipo']])) $ch['parametros'][$r['tipo']] = ['espera' => (float) $r['espera'], 'reserva' => (float) $r['reserva']];
+        }
+    }
+    if (bd_tiene_tabla('AW', 'acrineo_ch_factores')) {
+        foreach (bd_filas('AW', 'select clave, valor_numerico, valor_texto from acrineo_ch_factores where presupuesto_id = ?', [$id]) as $r) {
+            if (isset(ACRINEO_CH_FACTORES[$r['clave']])) $ch['factores'][$r['clave']] = ACRINEO_CH_FACTORES[$r['clave']][2] === 'num' ? (float) $r['valor_numerico'] : $r['valor_texto'];
+        }
+    }
+    return $cache[$id] = $ch;
+}
+
+// Costo horario de una máquina (método del Reglamento de la LOPSRM, como el de Neodata). Necesita al menos el valor de
+// adquisición y la vida económica; lo que falte cuenta como 0. Devuelve el costo activo y, con los % de la pestaña C.H.,
+// el de espera y el de reserva; null si no hay datos suficientes.
+//   Vm = Va − llantas − piezas; Vr = Vm × rescate %; D = (Vm − Vr) / Ve; Im = (Vm + Vr) × i / (2 Hea); Sm = (Vm + Vr) × s / (2 Hea)
+//   Mn = Ko × D; Co = Fc × Pnom × Pc; Lb = (Fa × Pnom + Cc / Tc) × Pa; N = Pn / Vn; Ae = Pa / Va; Otras = Co × factor %
+//   Po = salario por turno / (8 h × factor de operación %)
+function acrineoCostoHorario(array $d, array $ch): ?array
+{
+    $n = fn(string $k) => is_numeric($d[$k] ?? null) ? (float) $d[$k] : 0.0;
+    $va = $n('valor_adquisicion');
+    $ve = $n('vida_economica');
+    if ($va <= 0 || $ve <= 0) return null;
+    $hea = $n('horas_anio') ?: 2000.0;
+    $pnom = preg_match('/\d+(\.\d+)?/', str_replace(',', '', (string) ($d['potencia'] ?? '')), $m) ? (float) $m[0] : 0.0;
+    $f = $ch['factores'] ?? [];
+    $vm = max(0, $va - $n('valor_llantas') - $n('valor_piezas'));
+    $vr = $vm * $n('rescate') / 100;
+    $e = [];
+    $e['depreciacion'] = ($vm - $vr) / $ve;
+    $e['inversion'] = ($vm + $vr) * $n('tasa_interes') / 100 / (2 * $hea);
+    $e['seguros'] = ($vm + $vr) * $n('prima_seguros') / 100 / (2 * $hea);
+    $e['mantenimiento'] = $n('factor_mantenimiento') * $e['depreciacion'];
+    $fc = $n('factor_combustible') ?: (float) ($f['combustible_diesel'] ?? 0);
+    $e['combustible'] = $fc * $pnom * $n('precio_combustible');
+    $fa = $n('factor_lubricante') ?: (float) ($pnom > 0 ? ($f['lubricante_potencia_mayor'] ?? 0) : ($f['lubricante_potencia_0'] ?? 0));
+    $e['lubricante'] = ($fa * $pnom + ($n('horas_cambio') > 0 ? $n('capacidad_carter') / $n('horas_cambio') : 0)) * $n('precio_lubricante');
+    $e['llantas'] = $n('vida_llantas') > 0 ? $n('valor_llantas') / $n('vida_llantas') : 0;
+    $e['piezas_especiales'] = $n('vida_piezas') > 0 ? $n('valor_piezas') / $n('vida_piezas') : 0;
+    $ht = 8 * ($n('factor_operacion') ?: 100) / 100;
+    $e['operacion'] = $ht > 0 ? $n('salario_operacion') / $ht : 0;
+    $e['otras_fuentes'] = $e['combustible'] * $n('factor_otras') / 100;
+    $activo = $espera = $reserva = 0.0;
+    foreach ($e as $k => $v) {
+        $e[$k] = round($v, 6);
+        $p = $ch['parametros'][$k] ?? ['espera' => 0, 'reserva' => 0];
+        $activo += $v;
+        $espera += $v * (float) $p['espera'] / 100;
+        $reserva += $v * (float) $p['reserva'] / 100;
+    }
+    return ['activo' => round($activo, 6), 'espera' => round($espera, 6), 'reserva' => round($reserva, 6), 'elementos' => $e];
 }
 
 // ---------- Catálogos del presupuesto ----------
@@ -101,6 +180,15 @@ function acrineoCatalogoPresupuesto(array $ctx, string $tipo, string $q = ''): a
             $f = (float) ($d['datos']['fasar'] ?? 0) ?: ($fasar ?: null);
             $i['salario_real'] = $sb > 0 && $f ? round($sb * $f, 6) : null;
             $i['fasar_efectivo'] = $f;
+            $fi = (float) ($d['datos']['factor_integrado'] ?? 0);
+            $i['salario_integrado'] = $sb > 0 && $fi > 0 ? round($sb * $fi, 6) : null;
+        }
+        if ($i['tipo'] === 'EQ') {
+            $chs ??= acrineoChPresupuesto($ctx['id']);
+            $c = acrineoCostoHorario($d['datos'], $chs);
+            $i['ch_espera'] = $c['espera'] ?? null;
+            $i['ch_reserva'] = $c['reserva'] ?? null;
+            $i['ch_calculado'] = $c !== null;
         }
         $insumos[] = $i;
     }
@@ -114,7 +202,7 @@ function acrineoCatalogoPresupuesto(array $ctx, string $tipo, string $q = ''): a
         }
     }
     return ['tipo' => $tipo, 'insumos' => $insumos, 'conceptos' => $conceptos, 'tipos' => acrineoTiposInsumo(), 'fasar' => $fasar,
-            'campos' => ACRINEO_INSUMO_DATOS[$tipo] ?? [], 'disponible' => acrineoOpcionesDisponible()];
+            'campos' => ACRINEO_INSUMO_DATOS[$tipo] ?? [], 'tipos_fasar' => ACRINEO_TIPOS_FASAR, 'disponible' => acrineoOpcionesDisponible()];
 }
 
 // Pone el costo nuevo a los insumos [clave => costo] en TODAS las matrices del presupuesto donde están (menos los
@@ -181,8 +269,15 @@ function acrineoInsumoGuardar(array $ctx, array $in, string $usuario): array
     if (is_array($in['datos'] ?? null)) {
         foreach (ACRINEO_INSUMO_DATOS[$tipo] ?? [] as $k => $etiqueta) {
             if (!array_key_exists($k, $in['datos'])) continue;
-            if ($k === 'potencia') { $datos[$k] = mb_substr(trim((string) $in['datos'][$k]), 0, 40) ?: null; continue; }
-            $datos[$k] = acrineoNumeroCampo($in['datos'][$k], $etiqueta, $k === 'fasar' ? 9.9999 : 999999999);
+            if ($k === 'tipo_fasar') {
+                $v = trim((string) $in['datos'][$k]);
+                if ($v !== '' && !isset(ACRINEO_TIPOS_FASAR[$v])) throw new AcrineoError('Tipo FASAR no válido.', 422);
+                $datos[$k] = $v ?: null;
+                continue;
+            }
+            if (in_array($k, ACRINEO_INSUMO_TEXTO, true)) { $datos[$k] = mb_substr(trim((string) $in['datos'][$k]), 0, $k === 'potencia' ? 40 : 120) ?: null; continue; }
+            $max = $k === 'fasar' || $k === 'factor_integrado' ? 9.9999 : (in_array($k, ACRINEO_INSUMO_PCT, true) ? 100 : 999999999);
+            $datos[$k] = acrineoNumeroCampo($in['datos'][$k], $etiqueta, $max);
             if ($k === 'fasar' && $datos[$k] !== null && $datos[$k] <= 0) $datos[$k] = null;
         }
         $datos = array_filter($datos, fn($v) => $v !== null);
@@ -191,7 +286,10 @@ function acrineoInsumoGuardar(array $ctx, array $in, string $usuario): array
             $datos['costo_lab'] = round((float) $i['costo'], 6);
         }
     }
-    $costo = acrineoCostoDeDatos($tipo, $datos, acrineoFasarPresupuesto($ctx['id']));
+    $costo = acrineoCostoDeDatos($tipo, $datos, acrineoFasarPresupuesto($ctx['id']), $tipo === 'EQ' ? acrineoChPresupuesto($ctx['id']) : null);
+    if ($tipo === 'EQ' && $costo !== null && array_key_exists('costo', $in) && $in['costo'] !== null && $in['costo'] !== '') {
+        throw new AcrineoError('El costo de esta máquina sale de su costo horario: cambia sus datos, o borra el valor de adquisición para capturarlo directo.', 422);
+    }
     if (array_key_exists('costo', $in) && $in['costo'] !== null && $in['costo'] !== '') {
         $directo = acrineoNumeroCampo($in['costo'], 'Costo');
         // El costo capturado directo manda: en materiales se vuelve el costo LAB (sin los demás cargos) y en mano de obra
@@ -238,7 +336,7 @@ function acrineoInsumosFactor(array $ctx, array $claves, $factor, string $operac
         $d = $datos[$k]['datos'] ?? [];
         foreach ($d as $campo => $v) if (is_numeric($v) && !in_array($campo, ACRINEO_INSUMO_NO_DINERO, true)) $d[$campo] = round((float) $v * $mult, 6);
         if ($d) $escribir[$k] = [$i['tipo'], $d];
-        $nuevos[$k] = acrineoCostoDeDatos($i['tipo'], $d, $fasar) ?? round((float) $i['costo'] * $mult, 6);
+        $nuevos[$k] = acrineoCostoDeDatos($i['tipo'], $d, $fasar, $i['tipo'] === 'EQ' ? acrineoChPresupuesto($ctx['id']) : null) ?? round((float) $i['costo'] * $mult, 6);
     }
     if (!$nuevos) throw new AcrineoError('No hay insumos con costo propio para aplicar el factor.', 422);
     return acrineoTransaccion(function () use ($ctx, $nuevos, $escribir, $f, $operacion, $usuario) {

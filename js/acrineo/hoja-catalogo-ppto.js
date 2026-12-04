@@ -27,15 +27,33 @@
             { k: 'salario_base', t: 'Salario base', f: 'dinero', edit: 'dato' }, { k: 'fasar', t: 'FASAR', f: 'num', edit: 'dato', titulo: 'Vacío = el FASAR del presupuesto' },
             { k: 'salario_real', t: 'Salario real', f: 'dinero' }, { k: 'viaticos', t: 'Viáticos', f: 'dinero', edit: 'dato' },
             { k: 'alimentacion', t: 'Alimentación y hospedaje', f: 'dinero', edit: 'dato' }, { k: 'sepelio', t: 'Gastos de sepelio', f: 'dinero', edit: 'dato' },
-            { k: 'otras', t: 'Otras prestaciones', f: 'dinero', edit: 'dato' }, { k: 'costo', t: 'Costo total', f: 'dinero', edit: 'costo' }, { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }]),
+            { k: 'otras', t: 'Otras prestaciones', f: 'dinero', edit: 'dato' }, { k: 'costo', t: 'Costo total', f: 'dinero', edit: 'costo' },
+            { k: 'factor_integrado', t: 'Factor de salario integrado', f: 'num', edit: 'dato' }, { k: 'salario_integrado', t: 'Salario integrado', f: 'dinero', titulo: 'Salario base × factor de salario integrado' },
+            { k: 'tipo_fasar', t: 'Tipo FASAR', f: 'texto', edit: 'dato', opciones: 'tipos_fasar' }, { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }]),
         EQ: BASE.concat([
-            { k: 'costo', t: 'Costo', f: 'dinero', edit: 'costo' }, { k: 'vida_llantas', t: 'Vida económica llantas (h)', f: 'num', edit: 'dato' },
-            { k: 'vida_piezas', t: 'Vida económica piezas (h)', f: 'num', edit: 'dato' }, { k: 'potencia', t: 'Potencia', f: 'texto', edit: 'dato' },
+            { k: 'costo', t: 'Costo horario', f: 'dinero', edit: 'costo', titulo: 'Con valor de adquisición y vida económica se calcula solo (costo horario activo)' },
+            { k: 'ch_espera', t: 'C.H. espera', f: 'dinero', titulo: 'Con los % de espera de la pestaña C.H. del Detalle' },
+            { k: 'ch_reserva', t: 'C.H. reserva', f: 'dinero', titulo: 'Con los % de reserva de la pestaña C.H. del Detalle' },
+            { k: 'valor_adquisicion', t: 'Valor de adquisición', f: 'dinero', edit: 'dato' }, { k: 'vida_economica', t: 'Vida económica (h)', f: 'num', edit: 'dato' },
+            { k: 'horas_anio', t: 'Hrs x año', f: 'num', edit: 'dato', titulo: 'Vacío = 2,000' }, { k: 'vida_util', t: 'Vida útil (años)', f: 'num', edit: 'dato' },
+            { k: 'rescate', t: 'Valor de rescate %', f: 'num', edit: 'dato' }, { k: 'tasa_interes', t: 'Tasa de interés %', f: 'num', edit: 'dato' },
+            { k: 'prima_seguros', t: 'Prima anual de seguros %', f: 'num', edit: 'dato' }, { k: 'factor_mantenimiento', t: 'Factor de mantenimiento', f: 'num', edit: 'dato', titulo: 'Ko: mantenimiento = Ko × depreciación' },
+            { k: 'potencia', t: 'Potencia (HP)', f: 'texto', edit: 'dato' }, { k: 'factor_combustible', t: 'Factor combustible', f: 'num', edit: 'dato', titulo: 'Vacío = el factor de diésel de la pestaña C.H.' },
+            { k: 'precio_combustible', t: 'Precio combustible', f: 'dinero', edit: 'dato' }, { k: 'factor_otras', t: 'Factor otras fuentes %', f: 'num', edit: 'dato', titulo: '% sobre el costo de combustible' },
+            { k: 'factor_lubricante', t: 'Factor lubricante', f: 'num', edit: 'dato', titulo: 'Vacío = el factor de lubricante de la pestaña C.H.' },
+            { k: 'capacidad_carter', t: 'Capacidad del cárter', f: 'num', edit: 'dato' }, { k: 'horas_cambio', t: 'Hrs cambio', f: 'num', edit: 'dato' },
+            { k: 'precio_lubricante', t: 'Precio lubricante', f: 'dinero', edit: 'dato' },
+            { k: 'valor_llantas', t: 'Valor llantas', f: 'dinero', edit: 'dato' }, { k: 'vida_llantas', t: 'Vida económica llantas (h)', f: 'num', edit: 'dato' },
+            { k: 'valor_piezas', t: 'Valor piezas especiales', f: 'dinero', edit: 'dato' }, { k: 'vida_piezas', t: 'Vida económica piezas (h)', f: 'num', edit: 'dato' },
+            { k: 'salario_operacion', t: 'Salario operación (turno)', f: 'dinero', edit: 'dato' }, { k: 'factor_operacion', t: 'Factor de operación %', f: 'num', edit: 'dato', titulo: 'Horas efectivas del turno = 8 × factor. Vacío = 100 %' },
+            { k: 'marca', t: 'Marca', f: 'texto', edit: 'dato' }, { k: 'modelo', t: 'Modelo', f: 'texto', edit: 'dato' }, { k: 'serie', t: 'Número de serie', f: 'texto', edit: 'dato' },
+            { k: 'capacidad', t: 'Capacidad', f: 'texto', edit: 'dato' }, { k: 'ubicacion', t: 'Ubicación', f: 'texto', edit: 'dato' }, { k: 'propietario', t: 'Propietario', f: 'texto', edit: 'dato' },
             { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }])
     };
     // Familia y proveedor (menú Acciones › Asignar…) en todos los catálogos
     Object.keys(COLUMNAS).forEach(function (t) { COLUMNAS[t] = COLUMNAS[t].concat([{ k: 'familia', t: 'Familia', dato: true }, { k: 'proveedor', t: 'Proveedor', dato: true }]); });
 
+    var TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
     var st = { tipo: 'general', ver: 'todos', datos: null, marcados: new Set(), vistos: [], q: '', guardando: false };
 
     function estado(t, tipo) { var e = $('anCatPptoEstado'); e.textContent = t || ''; e.className = 'an-estado' + (tipo ? ' ' + tipo : ''); }
@@ -80,6 +98,15 @@
                 if (c.k === 'chk') return '<td class="an-col-chk">' + (insumo ? '<input type="checkbox" data-marca="' + i + '"' + (st.marcados.has(f.clave) ? ' checked' : '') + ' aria-label="Marcar">' : '') + '</td>';
                 if (c.k === 'p') return '<td class="an-col-p" title="' + (f.participa ? 'Participa' : 'No participa') + '">' + (f.participa ? '✔' : '✘') + '</td>';
                 var v = valor(c, f), num = c.f && c.f !== 'texto';
+                if (c.opciones && insumo && puede && f.editable) {
+                    var ops = st.datos[c.opciones] || {};
+                    return '<td class="an-catppto-edit"><select class="an-catppto-in" data-k="' + c.k + '" data-edit="dato" data-i="' + i + '" aria-label="' + esc(c.t) + '"><option value=""></option>'
+                        + Object.keys(ops).map(function (o) { return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(ops[o]) + '</option>'; }).join('') + '</select></td>';
+                }
+                if (c.opciones) v = (st.datos[c.opciones] || {})[v] || v;
+                if (c.edit === 'costo' && f.ch_calculado) {
+                    return '<td class="num" title="Costo horario calculado con los datos de la máquina">' + esc(texto(c, v)) + '</td>';
+                }
                 if (c.edit && insumo && puede && f.editable) {
                     var crudo = v === null || v === undefined ? '' : (num ? String(Math.round(Number(v) * 1e6) / 1e6) : String(v));
                     return '<td class="' + (num ? 'num ' : '') + 'an-catppto-edit"><input class="an-catppto-in' + (num ? ' num' : '') + '" data-k="' + c.k + '" data-edit="' + c.edit + '" data-i="' + i + '" value="' + esc(crudo) + '"'
@@ -140,7 +167,7 @@
         var f = st.vistos[+inp.dataset.i];
         if (!f || st.guardando) return;
         var v = inp.value.trim().replace(/[$,\s]/g, '');
-        if (inp.dataset.k === 'potencia') v = inp.value.trim();
+        if (TEXTO.indexOf(inp.dataset.k) >= 0) v = inp.value.trim();
         else if (v !== '' && (!isFinite(Number(v)) || Number(v) < 0)) { inp.classList.add('invalido'); estado('Escribe un número de 0 en adelante.', 'error'); return; }
         inp.classList.remove('invalido');
         var cuerpo = { accion: 'insumo_guardar', clave: f.clave, partida_id: H.sel || 0 };

@@ -27,7 +27,7 @@ function acrineoBusquedaGeneral(string $q, string $modo = 'contiene', bool $insu
     if ($insumos && bd_tiene_tabla('AW', 'acrineo_matriz')) {
         $mas = bd_filas('AW', "select p.presupuesto_id, p.codigo as presupuesto, p.nombre as presupuesto_nombre, p.propietario,
                                       'insumo' as nivel, c.concepto_id, m.codigo, m.descripcion, m.unidad, m.costo, m.tipo,
-                                      false as matriz, c.codigo as en_concepto, null as fecha
+                                      false as matriz, c.codigo as en_concepto, null as fecha, m.insumo_id
                                  from acrineo_matriz m join acrineo_conceptos c on c.concepto_id = m.concepto_id
                                  join acrineo_presupuestos p on p.presupuesto_id = c.presupuesto_id
                                 where p.deleted_at is null and (m.codigo ilike ? or m.descripcion ilike ?)$acc
@@ -36,7 +36,14 @@ function acrineoBusquedaGeneral(string $q, string $modo = 'contiene', bool $insu
     }
     $mas = count($filas) > ACRINEO_BUSQUEDA_LIMITE;
     $filas = array_slice($filas, 0, ACRINEO_BUSQUEDA_LIMITE);
+    // Fecha 1 / Fecha 2 (Neodata): en los insumos, la del último costo en pesos y en dólares del catálogo; en los
+    // conceptos, Fecha 1 es su última modificación
+    $fechas = acrineoFechasPrecios(array_map(fn($f) => $f['nivel'] === 'insumo' ? (int) ($f['insumo_id'] ?? 0) : 0, $filas));
     foreach ($filas as &$f) {
+        $fc = $f['nivel'] === 'insumo' ? ($fechas[(int) ($f['insumo_id'] ?? 0)] ?? ['mxn' => null, 'usd' => null]) : ['mxn' => $f['fecha'], 'usd' => null];
+        $f['fecha1'] = $fc['mxn'];
+        $f['fecha2'] = $fc['usd'];
+        unset($f['insumo_id']);
         $f['presupuesto_id'] = (int) $f['presupuesto_id'];
         $f['concepto_id'] = (int) $f['concepto_id'];
         $f['costo'] = (float) $f['costo'];

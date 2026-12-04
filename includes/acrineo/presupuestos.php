@@ -34,6 +34,25 @@ function acrineoDisponible(): bool
     return bd_motor('AW') === 'pgsql' && bd_tiene_tabla('AW', 'acrineo_presupuestos');
 }
 
+// Fechas de los costos de los insumos del catálogo (Neodata «Fecha 1 / Fecha 2»): la del último precio en pesos y la del
+// último precio en dólares (insumo_precios, vigentes a hoy). [insumo_id => ['mxn' => 'AAAA-MM-DD'|null, 'usd' => …]]
+function acrineoFechasPrecios(array $ids): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+    if (!$ids || !bd_tiene_tabla('AW', 'insumo_precios')) return [];
+    $r = [];
+    foreach (array_chunk($ids, 500) as $parte) {
+        $filas = bd_filas('AW', "select insumo_id,
+                                        to_char(max(vigente_desde) filter (where moneda = 'MXN'), 'YYYY-MM-DD') as mxn,
+                                        to_char(max(vigente_desde) filter (where moneda = 'USD'), 'YYYY-MM-DD') as usd
+                                   from insumo_precios
+                                  where vigente_desde <= current_date and insumo_id in (" . implode(',', array_fill(0, count($parte), '?')) . ")
+                                  group by insumo_id", $parte);
+        foreach ($filas as $f) $r[(int) $f['insumo_id']] = ['mxn' => $f['mxn'], 'usd' => $f['usd']];
+    }
+    return $r;
+}
+
 // ---------- Catálogo ----------
 
 function acrineoListar(array $f, ?string $usuario = null): array

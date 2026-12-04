@@ -62,6 +62,7 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
     <button type="button" id="rpExcel">Excel</button>
     <button type="button" id="rpWord">Word</button>
     <button type="button" id="rpPptx">PowerPoint</button>
+    <button type="button" id="rpHtml" title="Guardar como página HTML (se abre en cualquier navegador)">HTML</button>
     <?php endif; ?>
     <button type="button" onclick="window.close()">Cerrar</button>
 </div>

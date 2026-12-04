@@ -39,13 +39,13 @@
     }
 
     function pintar(items) {
-        if (!items.length) { filas.innerHTML = '<tr class="an-vacio"><td colspan="10">No hay datos que coincidan con el filtro.</td></tr>'; return; }
+        if (!items.length) { filas.innerHTML = '<tr class="an-vacio"><td colspan="11">No hay datos que coincidan con el filtro.</td></tr>'; return; }
         var grupo = null, html = '';
         items.forEach(function (f) {
             if (f.presupuesto_id !== grupo) {
                 grupo = f.presupuesto_id;
                 var n = items.filter(function (x) { return x.presupuesto_id === grupo; }).length;
-                html += '<tr class="an-grupo"><td colspan="10"><b>' + esc(f.presupuesto) + '</b> · ' + esc(f.presupuesto_nombre || '') + ' <span class="an-insignia">' + n + '</span></td></tr>';
+                html += '<tr class="an-grupo"><td colspan="11"><b>' + esc(f.presupuesto) + '</b> · ' + esc(f.presupuesto_nombre || '') + ' <span class="an-insignia">' + n + '</span></td></tr>';
             }
             var insumo = f.nivel === 'insumo';
             var url = 'acrineo-hoja.php?id=' + f.presupuesto_id;
@@ -54,7 +54,7 @@
                 + '<td title="' + (insumo ? 'Insumo de la matriz de ' + esc(f.en_concepto || '') : 'Concepto del presupuesto') + '">' + (insumo ? 'Insumo' : 'Concepto') + '</td>'
                 + '<td>' + esc(f.codigo || '') + '</td><td class="an-desc" title="' + esc(f.descripcion) + '">' + esc(f.descripcion) + (insumo ? ' <small class="an-ayuda">(en ' + esc(f.en_concepto || '') + ')</small>' : '') + '</td>'
                 + '<td>' + esc(f.unidad || '') + '</td><td class="num">' + AN.ui.dinero(f.costo) + (f.matriz ? '<span class="an-insignia" title="Costo de su matriz">M</span>' : '') + '</td>'
-                + '<td>' + esc(insumo ? (TIPOS[f.tipo] || f.tipo) : f.tipo) + '</td><td>' + esc(f.fecha ? AN.ui.fechaCorta(f.fecha) : '') + '</td>'
+                + '<td>' + esc(insumo ? (TIPOS[f.tipo] || f.tipo) : f.tipo) + '</td><td>' + esc(f.fecha1 ? AN.ui.fechaCorta(f.fecha1) : '') + '</td><td>' + esc(f.fecha2 ? AN.ui.fechaCorta(f.fecha2) : '') + '</td>'
                 + '<td style="white-space:nowrap"><a class="an-btn an-mini" href="' + url + '" title="Abrir el presupuesto">Abrir</a> '
                 + '<a class="an-btn an-mini" href="' + url + '&matriz=' + f.concepto_id + '" title="Abrir la matriz del concepto">Matriz</a></td></tr>';
         });

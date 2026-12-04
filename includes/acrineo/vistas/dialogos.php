@@ -113,9 +113,9 @@ require_once __DIR__ . '/campos.php';
                     <th><div class="an-th"><span>N</span></div></th><th><div class="an-th"><span>Código</span></div></th>
                     <th><div class="an-th"><span>Descripción completa</span></div></th><th><div class="an-th"><span>Unidad</span></div></th>
                     <th class="num"><div class="an-th"><span>Costo</span></div></th><th><div class="an-th"><span>Tipo</span></div></th>
-                    <th><div class="an-th"><span>Fecha</span></div></th><th><div class="an-th"><span></span></div></th>
+                    <th title="Fecha del costo en pesos (en los conceptos, su última modificación)"><div class="an-th"><span>Fecha 1</span></div></th><th title="Fecha del costo en dólares"><div class="an-th"><span>Fecha 2</span></div></th><th><div class="an-th"><span></span></div></th>
                 </tr></thead>
-                <tbody id="anBgFilas"><tr class="an-vacio"><td colspan="10">Escribe un texto y presiona Buscar. Busca en los conceptos de todos los presupuestos.</td></tr></tbody>
+                <tbody id="anBgFilas"><tr class="an-vacio"><td colspan="11">Escribe un texto y presiona Buscar. Busca en los conceptos de todos los presupuestos.</td></tr></tbody>
             </table>
         </div>
     </div>

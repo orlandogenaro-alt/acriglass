@@ -110,6 +110,35 @@
         bajar(new Blob(['﻿', html], { type: 'application/msword' }), nombreArchivo('doc'));
     }
 
+    // ---------- HTML (como Neodata «Guardar como HTML»): una página que se abre sola, con estilos e imágenes dentro ----------
+    function aDatos(src) {
+        return fetch(src).then(function (res) { return res.blob(); }).then(function (b) {
+            return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { ok(src); }; fr.readAsDataURL(b); });
+        }).catch(function () { return src; });
+    }
+    async function html() {
+        var boton = $('rpHtml');
+        if (boton) boton.disabled = true;
+        try {
+            var copia = main.cloneNode(true);
+            var originales = main.querySelectorAll('*'), copias = copia.querySelectorAll('*'), quitar = [];
+            for (var i = 0; i < originales.length; i++) if (!visible(originales[i]) && originales[i].tagName !== 'COL') quitar.push(copias[i]);
+            quitar.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+            copia.querySelectorAll('[contenteditable]').forEach(function (n) { n.removeAttribute('contenteditable'); });
+            await Promise.all(Array.prototype.map.call(copia.querySelectorAll('img'), function (img) {
+                return aDatos(new URL(img.getAttribute('src'), location.href).href).then(function (d) { img.setAttribute('src', d); });
+            }));
+            var css = '';
+            Array.prototype.forEach.call(document.styleSheets, function (s) {
+                try { Array.prototype.forEach.call(s.cssRules, function (x) { css += x.cssText + '\n'; }); } catch (e) { /* hoja de otro origen */ }
+            });
+            var doc = '<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">'
+                + '<title>' + xml(document.title) + '</title><style>' + css + '\nbody{background:#f3f4f6} .rp-barra,.rp-disenador{display:none!important}</style></head><body>'
+                + copia.outerHTML + '</body></html>';
+            bajar(new Blob([doc], { type: 'text/html;charset=utf-8' }), nombreArchivo('html'));
+        } finally { if (boton) boton.disabled = false; }
+    }
+
     // ---------- PowerPoint ----------
     function xml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
     function texto(el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); }
@@ -263,6 +292,7 @@
 
     if ($('rpWord')) $('rpWord').addEventListener('click', word);
     if ($('rpPptx')) $('rpPptx').addEventListener('click', pptx);
+    if ($('rpHtml')) $('rpHtml').addEventListener('click', html);
     var q = new URLSearchParams(location.search);
     if (q.get('word') === '1') word();
     else if (q.get('pptx') === '1') pptx();

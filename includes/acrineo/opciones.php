@@ -172,11 +172,16 @@ function acrineoCatalogoPresupuesto(array $ctx, string $tipo, string $q = ''): a
     $datos = acrineoInsumosDatos($ctx['id']);
     $fasar = acrineoFasarPresupuesto($ctx['id']);
     $insumos = [];
+    // Fecha 1 (costo en pesos: la del presupuesto o, si no, la del catálogo) y Fecha 2 (costo en dólares, del catálogo)
+    $fechasCat = $tipo === 'general' ? acrineoFechasPrecios(array_column($exp['insumos'], 'insumo_id')) : [];
     foreach ($exp['insumos'] as $i) {
         if ($tipo !== 'general' && $i['tipo'] !== $tipo) continue;
         $d = $datos[$i['clave']] ?? ['datos' => [], 'fecha' => null];
         $i['datos'] = (object) $d['datos'];
         $i['fecha'] = $d['fecha'];
+        $fc = $fechasCat[(int) ($i['insumo_id'] ?? 0)] ?? ['mxn' => null, 'usd' => null];
+        $i['fecha1'] = $d['fecha'] ?: $fc['mxn'];
+        $i['fecha2'] = $fc['usd'];
         $i['editable'] = !$i['pct'] && !$i['n'];
         $i['participa'] = $i['cantidad'] > 0 || $i['importe'] > 0;
         if ($i['tipo'] === 'MO') {

@@ -193,8 +193,15 @@
     AN.hojaConceptos = {
         marcados: function () { return enMaestro() ? [] : Array.from(st.marcados.keys()); },
         // Marca (M) desde el Presupuesto completo: es la misma de este catálogo
-        marcar: function (id, si) { if (si) st.marcados.set(id, st.marcados.get(id) || '1'); else st.marcados.delete(id); pintar(); }
+        marcar: function (id, si) { if (si) st.marcados.set(id, st.marcados.get(id) || '1'); else st.marcados.delete(id); pintar(); },
+        marcarVarios: function (ids, si) {
+            ids.forEach(function (id) { if (si) st.marcados.set(id, st.marcados.get(id) || '1'); else st.marcados.delete(id); });
+            pintar(); avisarMarcas();
+        },
+        desmarcarTodos: function () { st.marcados.clear(); pintar(); avisarMarcas(); }
     };
+    // El Presupuesto completo repinta sus casillas (M) cuando las marcas cambian en bloque
+    function avisarMarcas() { document.dispatchEvent(new CustomEvent('an-marcas')); }
 
     // Gráfica «Explosión de insumos» (js/acrineo/grafica.js): importe de los conceptos en el presupuesto (precio × cantidad
     // en todas sus partidas) agrupado por tipo; si hay conceptos marcados, solo esos (como en Neodata).
@@ -223,9 +230,9 @@
             return [
                 { texto: 'Marcar todos', accion: function () {
                     st.items.forEach(function (c) { if (!st.marcados.has(c.id)) { var i = tbody.querySelector('input[data-cant="' + c.id + '"]'); st.marcados.set(c.id, i ? i.value : '1'); } });
-                    pintar();
+                    pintar(); avisarMarcas();
                 }, desactivado: !st.items.length },
-                { texto: 'Desmarcar todos', accion: function () { st.marcados.clear(); pintar(); }, desactivado: !st.marcados.size },
+                { texto: 'Desmarcar todos', accion: function () { st.marcados.clear(); pintar(); avisarMarcas(); }, desactivado: !st.marcados.size },
                 { texto: 'Copiar los marcados a la partida', accion: copiar, desactivado: !H.partida() || !st.marcados.size }];
         }
     });

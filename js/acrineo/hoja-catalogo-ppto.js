@@ -18,7 +18,8 @@
     var BASE = [{ k: 'chk' }, { k: 'p', t: 'P', titulo: 'Participa en el presupuesto' }, { k: 'codigo', t: 'Código' }, { k: 'descripcion', t: 'Descripción completa' }, { k: 'unidad', t: 'Unidad' }];
     var COLUMNAS = {
         general: [{ k: 'chk' }, { k: 'n', t: 'N', titulo: 'Niveles de análisis debajo' }].concat(BASE.slice(1), [
-            { k: 'tipo', t: 'Tipo' }, { k: 'costo', t: 'Costo', f: 'dinero', edit: 'costo' }, { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }, { k: 'importe', t: 'Importe', f: 'dinero' }]),
+            { k: 'tipo', t: 'Tipo' }, { k: 'costo', t: 'Costo', f: 'dinero', edit: 'costo' }, { k: 'cantidad', t: 'Cant. exp. ins.', f: 'cant' }, { k: 'importe', t: 'Importe', f: 'dinero' },
+            { k: 'fecha1', t: 'Fecha 1', titulo: 'Fecha del costo en pesos' }, { k: 'fecha2', t: 'Fecha 2', titulo: 'Fecha del costo en dólares' }]),
         MAT: BASE.concat([
             { k: 'costo_lab', t: 'Costo LAB', f: 'dinero', edit: 'dato' }, { k: 'fletes', t: 'Fletes', f: 'dinero', edit: 'dato' }, { k: 'maniobra', t: 'Maniobra', f: 'dinero', edit: 'dato' },
             { k: 'almacenaje', t: 'Almacenaje', f: 'dinero', edit: 'dato' }, { k: 'derechos', t: 'Derechos', f: 'dinero', edit: 'dato' }, { k: 'mermas', t: 'Mermas', f: 'dinero', edit: 'dato' },

@@ -360,11 +360,13 @@
             { texto: 'Regenerar WBS', accion: regenerarWbs, desactivado: ed || !H.partidas.length },
             { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
             { texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
+            { texto: 'Desmarcar todos los conceptos del presupuesto', accion: function () { if (AN.hojaConceptos) AN.hojaConceptos.desmarcarTodos(); },
+              desactivado: !AN.hojaConceptos || !AN.hojaConceptos.marcados().length },
             { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
             { texto: 'Ajustar al total (descuento)…', accion: function () { ajustarTotal(null); }, desactivado: ed || !H.partidas.length },
             { texto: 'Ajustar partida ' + (p ? nombre(p) + ' ' : '') + 'al total…', accion: function () { ajustarTotal(p); }, desactivado: ed || !p }
         ];
     }
 
-    AN.hojaPartidas = { menu: menu, menuExtras: menuExtras, detalle: detalle };
+    AN.hojaPartidas = { menu: menu, menuExtras: menuExtras, detalle: detalle, expresion: expresion, renumerar: renumerar };
 })(window.AcriNeo = window.AcriNeo || {});

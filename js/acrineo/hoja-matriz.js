@@ -541,8 +541,12 @@
         AN.ui.aviso(datos.length + ' renglón(es) copiados. Abre la matriz de otro concepto y usa «Pegar renglones» (Ctrl+V).', 'ok', 5000);
         botones();
     }
+    function seleccionadas() { return Array.prototype.map.call(tbody.querySelectorAll('tr.an-fila.sel[data-clave]'), function (tr) { return tr.dataset.clave; }); }
+    function seleccionarTodo(si) { tbody.querySelectorAll('tr.an-fila[data-clave]').forEach(function (tr) { tr.classList.toggle('sel', si); }); }
     function aCopiar(f) {
         if (st.marcados.size) return st.filas.filter(function (x) { return st.marcados.has(x.clave); });
+        var sel = seleccionadas();
+        if (sel.length) return st.filas.filter(function (x) { return sel.indexOf(x.clave) >= 0; });
         return f ? [f] : [];
     }
     function pegarRenglones() {
@@ -1028,7 +1032,10 @@
             { texto: 'Ver matriz', atajo: 'Ctrl+M', desactivado: !f || !!f.base, accion: function () { verMatrizDe(f); } },
             { texto: 'Participa', desactivado: !f, accion: function () { participa(claveExplosion(f), f.codigo || f.descripcion); } },
             null,
-            { texto: st.marcados.size ? 'Copiar renglones marcados (' + st.marcados.size + ')' : 'Copiar renglón', atajo: 'Ctrl+C',
+            { texto: 'Seleccionar todo', desactivado: !st.filas.length, accion: function () { seleccionarTodo(true); } },
+            { texto: 'Deseleccionar todo', desactivado: !seleccionadas().length, accion: function () { seleccionarTodo(false); } },
+            null,
+            { texto: st.marcados.size ? 'Copiar renglones marcados (' + st.marcados.size + ')' : seleccionadas().length ? 'Copiar renglones seleccionados (' + seleccionadas().length + ')' : 'Copiar renglón', atajo: 'Ctrl+C',
               desactivado: !aCopiar(f).length, accion: function () { copiarRenglones(aCopiar(f)); } },
             { texto: 'Copiar todos los renglones', desactivado: !st.filas.length, accion: function () { copiarRenglones(st.filas.slice()); } },
             { texto: 'Pegar renglones' + ((portapapeles() || {}).filas ? ' (' + portapapeles().filas.length + ')' : ''), atajo: 'Ctrl+V',

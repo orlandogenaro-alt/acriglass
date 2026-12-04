@@ -31,16 +31,20 @@
             var t = leerLS('acri-tema', 'auto');
             cfgDlg.querySelectorAll('[name="anCfgTema"]').forEach(function (r) { r.checked = r.value === t; });
             $('anCfgAcoplador').checked = leerLS('acrineo.config.acoplador', '1') !== '0';
+            $('anCfgIdioma').value = leerLS('acrineo.idioma', 'es') === 'en' ? 'en' : 'es';
             if (!cfgDlg.open) cfgDlg.showModal();
         };
         $('anCfgAceptar').addEventListener('click', function () {
             var sel = cfgDlg.querySelector('[name="anCfgTema"]:checked'), t = sel ? sel.value : 'auto';
-            try { localStorage.setItem('acri-tema', t); localStorage.setItem('acrineo.config.acoplador', $('anCfgAcoplador').checked ? '1' : '0'); } catch (e) { /* sin memoria */ }
+            var idiomaAntes = leerLS('acrineo.idioma', 'es'), idioma = $('anCfgIdioma').value;
+            try { localStorage.setItem('acri-tema', t); localStorage.setItem('acrineo.config.acoplador', $('anCfgAcoplador').checked ? '1' : '0'); localStorage.setItem('acrineo.idioma', idioma); } catch (e) { /* sin memoria */ }
             // Mismo efecto que el botón de tema (js/tema.js)
             if (t === 'auto') document.documentElement.removeAttribute('data-theme');
             else document.documentElement.setAttribute('data-theme', t === 'oscuro' ? 'dark' : 'light');
             document.querySelectorAll('[data-tema]').forEach(function (b) { b.dataset.tema = t; });
             cfgDlg.close();
+            // El idioma se aplica al cargar la página (js/acrineo/idioma.js)
+            if (idioma !== idiomaAntes) { location.reload(); return; }
             AN.ui.aviso('Configuración guardada. El acoplador se aplica al abrir un presupuesto.', 'ok');
         });
         document.addEventListener('keydown', function (e) {

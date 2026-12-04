@@ -176,8 +176,8 @@ require_once __DIR__ . '/campos.php';
     </div>
     <div class="an-cuerpo">
         <div class="an-campo"><label for="anCfgIdioma">Idioma</label>
-            <select id="anCfgIdioma" disabled><option>ES · Español</option></select>
-            <small class="an-ayuda">ACRINEO está solo en español.</small></div>
+            <select id="anCfgIdioma"><option value="es">ES · Español</option><option value="en">EN · English</option></select>
+            <small class="an-ayuda">En inglés se traducen los menús, botones y títulos; los datos de los presupuestos, los reportes y algunos avisos siguen en español.</small></div>
         <fieldset class="an-og-grupo"><legend>Tema</legend>
             <div class="an-cfg-temas" role="radiogroup" aria-label="Tema">
                 <label class="an-check"><input type="radio" name="anCfgTema" value="claro"> Claro</label>

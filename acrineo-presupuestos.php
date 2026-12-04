@@ -137,6 +137,7 @@ $cfgCliente = [
 <script src="<?= recurso('js/acrineo/rejilla.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/busqueda-general.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/teclas.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/idioma.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/opciones-generales.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/compartir.js') ?>"></script>
 <?php if ($puede['presupuestos.crear']): ?><script src="<?= recurso('js/acrineo/importar-neodata.js') ?>"></script><?php endif; ?>

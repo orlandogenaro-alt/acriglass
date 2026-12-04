@@ -489,10 +489,10 @@ return [
                 'titulo' => 'Mi configuración (Shift+H)',
                 'pasos' => [
                     'Botón **Configuración** del catálogo, o `Shift+H` fuera de un campo de captura.',
-                    'Elige tema **Claro, Oscuro o Automático** y si se muestra la explosión de insumos acoplada al abrir.',
-                    '**Aceptar**.',
+                    'Elige el **Idioma** (Español o English), el tema **Claro, Oscuro o Automático** y si se muestra la explosión de insumos acoplada al abrir.',
+                    '**Aceptar**. Si cambiaste el idioma, la página se vuelve a cargar.',
                 ],
-                'notas' => ['Es de cada usuario y se recuerda en este navegador. Solo hay español.'],
+                'notas' => ['Es de cada usuario y se recuerda en este navegador.', 'En inglés se traducen los menús, botones, pestañas y títulos de ACRINEO; los datos de los presupuestos (descripciones, nombres, notas), los reportes impresos y algunos avisos del servidor siguen en español.'],
             ],
             [
                 'id' => 'catalogos-generales',

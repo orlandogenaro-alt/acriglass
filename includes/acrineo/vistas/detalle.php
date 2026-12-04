@@ -38,7 +38,7 @@ $pestanas = ['presupuesto' => 'Presupuesto', 'generales' => 'Generales', 'docume
                 </div>
                 <div class="an-separador">Clasificación en el catálogo</div>
                 <div class="an-rejilla an-rejilla-3">
-                    <?= anCampo('presupuesto.tipo', ['ayuda' => 'Agrupa el catálogo, p. ej. 01_Propios']) ?>
+                    <?= anCampo('presupuesto.tipo', ['ayuda' => 'Agrupa el catálogo: 01_Propios (obra privada, de la empresa) o 02_Públicos (obra pública / licitación), u otro', 'sugerencias' => ['01_Propios', '02_Públicos']]) ?>
                     <?= anCampo('presupuesto.agrupador') ?>
                     <?= anCampo('presupuesto.estatus') ?>
                 </div>

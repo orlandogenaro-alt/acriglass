@@ -14,9 +14,10 @@ require_once __DIR__ . '/calculo.php';
 
 // Campos de cada catálogo (los de dinero se multiplican con «Factor»)
 const ACRINEO_INSUMO_DATOS = [
-    'MAT' => ['costo_lab' => 'Costo LAB', 'fletes' => 'Fletes', 'maniobra' => 'Maniobra', 'almacenaje' => 'Almacenaje', 'derechos' => 'Derechos', 'mermas' => 'Mermas'],
+    'MAT' => ['costo_lab' => 'Costo LAB', 'fletes' => 'Fletes', 'maniobra' => 'Maniobra', 'almacenaje' => 'Almacenaje', 'derechos' => 'Derechos', 'mermas' => 'Mermas',
+              'url' => 'URL contenido'],
     'MO'  => ['salario_base' => 'Salario base', 'fasar' => 'FASAR', 'viaticos' => 'Viáticos', 'alimentacion' => 'Alimentación y hospedaje', 'sepelio' => 'Gastos de sepelio', 'otras' => 'Otras prestaciones',
-              'factor_integrado' => 'Factor de salario integrado', 'tipo_fasar' => 'Tipo FASAR'],
+              'factor_integrado' => 'Factor de salario integrado', 'tipo_fasar' => 'Tipo FASAR', 'url' => 'URL contenido'],
     'EQ'  => ['valor_adquisicion' => 'Valor de adquisición', 'valor_llantas' => 'Valor de llantas', 'valor_piezas' => 'Valor de piezas especiales',
               'vida_economica' => 'Vida económica (h)', 'horas_anio' => 'Horas por año', 'vida_util' => 'Vida útil (años)', 'rescate' => 'Valor de rescate %',
               'tasa_interes' => 'Tasa de interés %', 'prima_seguros' => 'Prima anual de seguros %', 'factor_mantenimiento' => 'Factor de mantenimiento',
@@ -24,13 +25,16 @@ const ACRINEO_INSUMO_DATOS = [
               'factor_otras' => 'Factor otras fuentes %', 'factor_lubricante' => 'Factor lubricante', 'capacidad_carter' => 'Capacidad del cárter',
               'horas_cambio' => 'Horas entre cambios', 'precio_lubricante' => 'Precio del lubricante', 'vida_llantas' => 'Vida económica llantas',
               'vida_piezas' => 'Vida económica piezas', 'salario_operacion' => 'Salario de operación por turno', 'factor_operacion' => 'Factor de operación %',
-              'marca' => 'Marca', 'modelo' => 'Modelo', 'serie' => 'Número de serie', 'capacidad' => 'Capacidad', 'ubicacion' => 'Ubicación', 'propietario' => 'Propietario'],
+              'marca' => 'Marca', 'modelo' => 'Modelo', 'serie' => 'Número de serie', 'capacidad' => 'Capacidad', 'ubicacion' => 'Ubicación', 'propietario' => 'Propietario',
+              'url' => 'URL contenido'],
 ];
+// Cargos de un material: su costo es la suma de estos
+const ACRINEO_MAT_CARGOS = ['costo_lab', 'fletes', 'maniobra', 'almacenaje', 'derechos', 'mermas'];
 // Datos que no son dinero («Factor» no los toca), los de texto y los porcentajes (máximo 100)
 const ACRINEO_INSUMO_NO_DINERO = ['fasar', 'factor_integrado', 'tipo_fasar', 'vida_economica', 'horas_anio', 'vida_util', 'rescate', 'tasa_interes', 'prima_seguros',
     'factor_mantenimiento', 'potencia', 'factor_combustible', 'factor_otras', 'factor_lubricante', 'capacidad_carter', 'horas_cambio', 'vida_llantas', 'vida_piezas',
-    'factor_operacion', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
-const ACRINEO_INSUMO_TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
+    'factor_operacion', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario', 'url'];
+const ACRINEO_INSUMO_TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario', 'url'];
 const ACRINEO_INSUMO_PCT = ['rescate', 'tasa_interes', 'prima_seguros', 'factor_otras', 'factor_operacion'];
 const ACRINEO_TIPOS_FASAR = ['normal' => 'Jornada normal', 'extras' => 'Jornada con horas extras', 'pemex_28x14' => 'PEMEX 28x14', '14x14' => '14x14'];
 
@@ -81,7 +85,7 @@ function acrineoCostoDeDatos(string $tipo, array $d, ?float $fasarPpto, ?array $
 {
     $n = fn(string $k) => (float) ($d[$k] ?? 0);
     if ($tipo === 'MAT') {
-        foreach (array_keys(ACRINEO_INSUMO_DATOS['MAT']) as $k) if (($d[$k] ?? null) !== null && $d[$k] !== '') return round(array_sum(array_map($n, array_keys(ACRINEO_INSUMO_DATOS['MAT']))), 6);
+        foreach (ACRINEO_MAT_CARGOS as $k) if (($d[$k] ?? null) !== null && $d[$k] !== '') return round(array_sum(array_map($n, ACRINEO_MAT_CARGOS)), 6);
         return null;
     }
     if ($tipo === 'MO') {
@@ -275,6 +279,13 @@ function acrineoInsumoGuardar(array $ctx, array $in, string $usuario): array
                 $datos[$k] = $v ?: null;
                 continue;
             }
+            if ($k === 'url') {
+                $v = trim((string) $in['datos'][$k]);
+                if ($v !== '' && !preg_match('~^https?://\S+$~i', $v)) throw new AcrineoError('«URL contenido» debe empezar con http:// o https://', 422);
+                if (mb_strlen($v) > 500) throw new AcrineoError('«URL contenido» puede tener hasta 500 caracteres.', 422);
+                $datos[$k] = $v ?: null;
+                continue;
+            }
             if (in_array($k, ACRINEO_INSUMO_TEXTO, true)) { $datos[$k] = mb_substr(trim((string) $in['datos'][$k]), 0, $k === 'potencia' ? 40 : 120) ?: null; continue; }
             $max = $k === 'fasar' || $k === 'factor_integrado' ? 9.9999 : (in_array($k, ACRINEO_INSUMO_PCT, true) ? 100 : 999999999);
             $datos[$k] = acrineoNumeroCampo($in['datos'][$k], $etiqueta, $max);
@@ -282,7 +293,7 @@ function acrineoInsumoGuardar(array $ctx, array $in, string $usuario): array
         }
         $datos = array_filter($datos, fn($v) => $v !== null);
         // Primer desglose de un material: lo que costaba se vuelve su costo LAB (los cargos se suman encima)
-        if ($tipo === 'MAT' && $datos && !array_key_exists('costo_lab', $datos) && acrineoCostoDeDatos('MAT', $guardados, null) === null) {
+        if ($tipo === 'MAT' && array_intersect(ACRINEO_MAT_CARGOS, array_keys($datos)) && !array_key_exists('costo_lab', $datos) && acrineoCostoDeDatos('MAT', $guardados, null) === null) {
             $datos['costo_lab'] = round((float) $i['costo'], 6);
         }
     }

@@ -52,8 +52,11 @@
     };
     // Familia y proveedor (menú Acciones › Asignar…) en todos los catálogos
     Object.keys(COLUMNAS).forEach(function (t) { COLUMNAS[t] = COLUMNAS[t].concat([{ k: 'familia', t: 'Familia', dato: true }, { k: 'proveedor', t: 'Proveedor', dato: true }]); });
+    // URL contenido (ficha técnica, catálogo del proveedor…) en Materiales, Mano de obra y Maquinaria
+    ['MAT', 'MO', 'EQ'].forEach(function (t) { COLUMNAS[t].push({ k: 'url', t: 'URL contenido', f: 'texto', edit: 'dato', url: true, titulo: 'Enlace a la ficha técnica o catálogo (http:// o https://)' }); });
 
-    var TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario'];
+    var TEXTO = ['potencia', 'tipo_fasar', 'marca', 'modelo', 'serie', 'capacidad', 'ubicacion', 'propietario', 'url'];
+    function enlace(v) { return /^https?:\/\/\S+$/i.test(String(v || '')) ? '<a class="an-catppto-url" href="' + esc(v) + '" target="_blank" rel="noopener noreferrer" title="Abrir ' + esc(v) + '">↗</a>' : ''; }
     var st = { tipo: 'general', ver: 'todos', datos: null, marcados: new Set(), vistos: [], q: '', guardando: false };
 
     function estado(t, tipo) { var e = $('anCatPptoEstado'); e.textContent = t || ''; e.className = 'an-estado' + (tipo ? ' ' + tipo : ''); }
@@ -110,8 +113,9 @@
                 if (c.edit && insumo && puede && f.editable) {
                     var crudo = v === null || v === undefined ? '' : (num ? String(Math.round(Number(v) * 1e6) / 1e6) : String(v));
                     return '<td class="' + (num ? 'num ' : '') + 'an-catppto-edit"><input class="an-catppto-in' + (num ? ' num' : '') + '" data-k="' + c.k + '" data-edit="' + c.edit + '" data-i="' + i + '" value="' + esc(crudo) + '"'
-                        + (c.k === 'fasar' && !crudo && f.fasar_efectivo ? ' placeholder="' + esc(fmtNum.format(f.fasar_efectivo)) + '"' : '') + ' aria-label="' + esc(c.t) + '"></td>';
+                        + (c.k === 'fasar' && !crudo && f.fasar_efectivo ? ' placeholder="' + esc(fmtNum.format(f.fasar_efectivo)) + '"' : '') + ' aria-label="' + esc(c.t) + '">' + (c.url ? enlace(v) : '') + '</td>';
                 }
+                if (c.url) return '<td>' + (enlace(v) ? enlace(v) + ' <span class="an-ayuda">' + esc(v) + '</span>' : '') + '</td>';
                 return '<td' + (num ? ' class="num"' : '') + (c.k === 'descripcion' ? ' title="' + esc(v) + '"' : '') + '>' + esc(texto(c, v)) + '</td>';
             }).join('') + '</tr>';
         }).join('');

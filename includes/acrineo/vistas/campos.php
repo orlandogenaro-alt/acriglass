@@ -116,7 +116,11 @@ function anCampo(string $ruta, array $op = []): string
         default:
             $tipo = $def['tipo'] === 'correo' ? 'email' : 'text';
             $extra = $def['tipo'] === 'correo' ? ' autocomplete="email"' : ($def['tipo'] === 'cp' ? ' inputmode="numeric"' : '');
-            $control = "<input type=\"$tipo\" id=\"$id\" data-campo=\"$campo\"$attrs$extra>";
+            if (!empty($op['sugerencias'])) {
+                $extra .= " list=\"$id-lista\"";
+                $op['despues'] = ($op['despues'] ?? '') . "<datalist id=\"$id-lista\">" . implode('', array_map(fn($o) => '<option value="' . e($o) . '">', $op['sugerencias'])) . '</datalist>';
+            }
+            $control = "<input type=\"$tipo\" id=\"$id\" data-campo=\"$campo\"$attrs$extra>" . ($op['despues'] ?? '');
             if (!empty($op['buscar'])) {
                 $control = '<div class="an-ref an-ref-texto">' . $control
                     . '<button type="button" class="an-btn-buscar" data-buscar="' . e($op['buscar']) . '" data-destino-texto="' . $campo . '"'

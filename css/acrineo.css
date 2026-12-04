@@ -1204,3 +1204,5 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-teclas .an-cuerpo { max-height: 75vh; overflow: auto; }
 .an-teclas-tabla td:first-child { white-space: nowrap; width: 1%; padding-right: 16px; }
 .an-teclas-tabla kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--borde-2, var(--borde)); border-bottom-width: 2px; border-radius: 4px; background: var(--tarjeta); font: 600 12px/1.4 inherit; text-align: center; }
+.an-catppto-edit:has(.an-catppto-url) { display: flex; align-items: center; gap: 4px; }
+.an-catppto-url { flex: none; color: var(--azul-texto); text-decoration: none; font-weight: 700; }

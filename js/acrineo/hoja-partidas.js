@@ -252,7 +252,10 @@
     // ---------- Ajustar al total: el precio de venta (sin IVA) queda exacto en el total pactado (p. ej. con descuento) ----------
     var dlgT = $('anTotalDlg');
     var ivaTotal = 16;
-    function totalActual() { return Number(H.ctx && H.ctx.precio_venta) || 0; }
+    var partidaTot = null;   // null = todo el presupuesto; si no, la partida que se ajusta (con sus subpartidas)
+    var AYUDA_TODO = 'Todos los conceptos con costo directo se multiplican por el mismo factor; los centavos del redondeo se acomodan en un concepto para que dé exacto. Los conceptos con matriz no cambian.';
+    var AYUDA_PARTIDA = 'Solo cambian los conceptos de esta partida (y sus subpartidas), en la misma proporción: sin matriz cambia su costo; con matriz su costo no se toca y se le pone su propio % de sobrecosto (Ind. esp.). Un concepto que también está en otra partida no cambia, para no mover la otra. Los centavos del redondeo se acomodan en un concepto.';
+    function totalActual() { return partidaTot ? Number(partidaTot.venta) || 0 : Number(H.ctx && H.ctx.precio_venta) || 0; }
     // Total sin IVA que se manda: si la casilla dice que ya trae IVA, se divide entre 1 + % IVA
     function totalSinIva(t) { return $('anTotConIva').checked ? Math.round(t / (1 + ivaTotal / 100) * 100) / 100 : t; }
     function leerTotal() { var v = String($('anTotValor').value).trim().replace(/[$,\s]/g, ''); return v === '' || !isFinite(Number(v)) ? null : Number(v); }
@@ -263,8 +266,14 @@
         $('anTotEjemplo').textContent = 'Sin IVA: ' + AN.ui.dinero(s) + ' + IVA ' + ivaTotal + ' % ' + AN.ui.dinero(Math.round(s * ivaTotal) / 100)
             + ' = ' + AN.ui.dinero(Math.round(s * (100 + ivaTotal)) / 100) + '. Diferencia contra hoy: ' + AN.ui.dinero(s - a) + ' (' + (((s / a) - 1) * 100).toFixed(2) + ' %).';
     }
-    async function ajustarTotal() {
+    async function ajustarTotal(p) {
         if (!sinPendientes()) return;
+        partidaTot = p && p.id ? p : null;
+        $('anTotalTitulo').textContent = partidaTot ? 'Ajustar partida ' + nombre(partidaTot) + ' al total' : 'Ajustar al total';
+        $('anTotTexto').innerHTML = partidaTot
+            ? 'Deja el <b>precio de venta</b> de la partida <b>' + AN.ui.esc(partidaTot.codigo + ' · ' + partidaTot.descripcion) + '</b> (con sus subpartidas, sin IVA) en el total que escribas. Las demás partidas no cambian.'
+            : 'Deja el <b>precio de venta</b> del presupuesto (sin IVA) en el total que escribas, por ejemplo el total pactado con el cliente después de un descuento.';
+        $('anTotAyuda').textContent = partidaTot ? AYUDA_PARTIDA : AYUDA_TODO;
         try { ivaTotal = (await AN.api.get(H.url({ recurso: 'iva' }))).iva || 16; } catch (e) { ivaTotal = 16; }
         $('anTotConIva').checked = false;
         $('anTotActual').textContent = AN.ui.dinero(totalActual());
@@ -282,17 +291,20 @@
         var t = leerTotal();
         if (!t || t <= 0) { $('anTotValor').classList.add('invalido'); estado('anTotEstado', 'Escribe el total.', 'error'); return; }
         t = totalSinIva(t);
-        if (!(await AN.ui.confirmar({ titulo: 'Ajustar al total',
-            mensaje: 'El precio de venta pasará de ' + AN.ui.dinero(totalActual()) + ' a ' + AN.ui.dinero(t) + ' (sin IVA).\n'
-                + 'Los precios de los conceptos cambian en la misma proporción. Queda en la bitácora.',
+        var pt = partidaTot;
+        if (!(await AN.ui.confirmar({ titulo: pt ? 'Ajustar partida ' + nombre(pt) + ' al total' : 'Ajustar al total',
+            mensaje: (pt ? 'El precio de venta de la partida ' + nombre(pt) : 'El precio de venta') + ' pasará de ' + AN.ui.dinero(totalActual()) + ' a ' + AN.ui.dinero(t) + ' (sin IVA).\n'
+                + (pt ? 'Los precios de sus conceptos cambian en la misma proporción; las demás partidas no cambian.' : 'Los precios de los conceptos cambian en la misma proporción.') + ' Queda en la bitácora.',
             aceptar: 'Ajustar' }))) return;
         var b = this;
         b.disabled = true;
         try {
-            var r = (await H.post({ accion: 'ajustar_total', total: t })).ajustar_total;
+            var r = pt ? (await H.post({ accion: 'ajustar_partida', partida_id: pt.id, total: t })).ajustar_partida
+                       : (await H.post({ accion: 'ajustar_total', total: t })).ajustar_total;
             dlgT.close();
-            AN.ui.aviso('Precio de venta: ' + AN.ui.dinero(r.total) + (Math.abs(r.diferencia) >= 0.005 ? ' (faltaron ' + AN.ui.dinero(r.diferencia) + ' por redondeo)' : ' exacto')
+            AN.ui.aviso((pt ? 'Partida ' + r.partida + ': ' : 'Precio de venta: ') + AN.ui.dinero(r.total) + (Math.abs(r.diferencia) >= 0.005 ? ' (faltaron ' + AN.ui.dinero(r.diferencia) + ' por redondeo)' : ' exacto')
                 + '. ' + r.cambiados + ' concepto' + (r.cambiados === 1 ? '' : 's') + ' ajustado' + (r.cambiados === 1 ? '' : 's')
+                + (r.compartidos && r.compartidos.length ? '; sin cambiar por estar en otras partidas: ' + r.compartidos.slice(0, 8).join(', ') : '')
                 + (r.omitidos.length ? '; sin cambiar (tienen matriz): ' + r.omitidos.slice(0, 8).join(', ') : '') + '.', 'ok', 9000);
         } catch (e) {
             if (e.errores && e.errores.total) $('anTotValor').classList.add('invalido');
@@ -322,7 +334,8 @@
         if (puede) {
             op.push({ texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
                 { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
-                { texto: 'Ajustar al total (descuento)…', accion: ajustarTotal, desactivado: ed || !H.partidas.length },
+                { texto: 'Ajustar al total (descuento)…', accion: function () { ajustarTotal(null); }, desactivado: ed || !H.partidas.length },
+                { texto: 'Ajustar partida ' + (p ? nombre(p) + ' ' : '') + 'al total…', accion: function () { ajustarTotal(p); }, desactivado: ed || !p },
                 { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
                 null,
                 { texto: "Duplicar 'n' veces la partida " + (p ? nombre(p) : ''), accion: duplicarN, desactivado: ed || !p });
@@ -345,7 +358,8 @@
             { texto: 'Renumerar renglón', accion: renumerar, desactivado: ed || !H.partidas.length },
             { texto: 'Aplicar expresión', accion: expresion, desactivado: ed },
             { texto: 'Quitar IVA incluido en los costos', accion: quitarIva, desactivado: ed || !H.partidas.length },
-            { texto: 'Ajustar al total (descuento)…', accion: ajustarTotal, desactivado: ed || !H.partidas.length }
+            { texto: 'Ajustar al total (descuento)…', accion: function () { ajustarTotal(null); }, desactivado: ed || !H.partidas.length },
+            { texto: 'Ajustar partida ' + (p ? nombre(p) + ' ' : '') + 'al total…', accion: function () { ajustarTotal(p); }, desactivado: ed || !p }
         ];
     }
 

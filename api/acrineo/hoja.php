@@ -16,6 +16,7 @@
 //        partida_eliminar {partida_id} · partida_restablecer {historial_id} · partida_duplicar {partida_id, veces?} · partida_mover {partida_id, direccion: arriba|abajo|izquierda|derecha}
 //        partidas_agregar {padre_id?, n} · wbs_regenerar · renglon_renumerar {inicio, paso}
 //        expresion {alcance: partida|todo, partida_id, operacion: multiplicar|dividir|sumar|restar|igualar, valor}
+//        ajustar_total {total} · ajustar_partida {partida_id, total}  precio de venta (sin IVA) de todo / de una partida
 //        (partida_crear y partida_guardar aceptan también codigo_auxiliar, descripcion_corta y renglon)
 //        renglones_guardar {partida_id, filas, quitar} · copiar {partida_id, conceptos: [{concepto_id, cantidad}]}
 //        pegado_especial {partidas, conceptos, partida_id?} (includes/acrineo/pegado.php) ·
@@ -152,6 +153,9 @@ try {
             break;
         case 'ajustar_total':
             $extra['ajustar_total'] = acrineoAjustarTotal($ctx, $in['total'] ?? null, $usuario);
+            break;
+        case 'ajustar_partida':
+            $extra['ajustar_partida'] = acrineoAjustarPartida($ctx, $partida, $in['total'] ?? null, $usuario);
             break;
         case 'partida_mover':
             acrineoPartidaMover($ctx, $partida, (string) ($in['direccion'] ?? ''));

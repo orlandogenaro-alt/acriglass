@@ -83,9 +83,10 @@
         if (busqueda) busqueda.abort();
         busqueda = new AbortController();
         try {
-            var r = await AN.api.get(url({ q: $('anObQ').value.trim() }), { signal: busqueda.signal });
+            var r = await AN.api.get(url({ buscar: 1, q: $('anObQ').value.trim() }), { signal: busqueda.signal });
             var tb = $('anObResultados');
-            tb.innerHTML = r.obras.length ? r.obras.map(function (o) {
+            var obras = r.obras || [];
+            tb.innerHTML = obras.length ? obras.map(function (o) {
                 return '<tr><td>' + o.obra_id + '</td><td>' + esc(o.nom_obra || '') + '</td><td class="an-lg-det" title="' + esc(o.direccion || '') + '">' + esc(o.direccion || '') + '</td>'
                     + '<td>' + esc(o.estatus || '') + '</td><td class="num">' + o.avance_obra + ' %</td>'
                     + '<td><button type="button" class="an-btn an-primario an-mini" data-ob-ligar="' + o.obra_id + '">Ligar</button></td></tr>';

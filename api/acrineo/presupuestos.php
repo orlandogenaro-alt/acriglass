@@ -225,7 +225,8 @@ try {
             if (!acrineoObtener($id)) error('El presupuesto no existe o fue eliminado.', 404);
             if (!acrineoObraPuedeVer()) error('No tienes permiso para ver Obras.', 403);
             if ($metodo === 'GET') {
-                if (isset($_GET['q'])) responder(['ok' => true, 'obras' => acrineoObrasBuscar((string) $_GET['q'])]);
+                // buscar=1 marca la búsqueda: con el texto vacío «q» no viaja (AN.api.url omite los vacíos) y se esperan las recientes
+                if (isset($_GET['q']) || isset($_GET['buscar'])) responder(['ok' => true, 'obras' => acrineoObrasBuscar((string) ($_GET['q'] ?? ''))]);
                 responder(['ok' => true] + acrineoObraDe($id));
             }
             necesita($puede, 'presupuestos.editar');

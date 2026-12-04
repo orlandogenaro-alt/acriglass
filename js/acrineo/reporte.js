@@ -13,8 +13,9 @@
     var X = function (v) { return { v: v || '', e: 'texto' }; };
     var TOT = function (v) { return { v: Number(v) || 0, e: 'total' }; };
 
+    var DIS = window.AcrineoReporteDiseno;
     function cabecera(n) {
-        var f = [[B(r.titulo.toUpperCase())], ['Presupuesto', e.codigo], ['Obra', e.nombre], ['Cliente', e.cliente], ['Lugar', e.lugar], ['Fecha', e.fecha.split('-').reverse().join('/')], []];
+        var f = [[B((DIS ? DIS.titulo() : r.titulo).toUpperCase())], ['Presupuesto', e.codigo], ['Obra', e.nombre], ['Cliente', e.cliente], ['Lugar', e.lugar], ['Fecha', e.fecha.split('-').reverse().join('/')], []];
         f.forEach(function (x) { while (x.length < n) x.push(''); });
         return f;
     }
@@ -145,10 +146,36 @@
         return { anchos: [14, 60, 10, 14, 16, 18], filas: f, fijarFila: fija };
     }
 
+    // Reportes en tabla (insumos, resumen, básicos, costos horarios): sin las columnas que se ocultaron en «Diseñar»
+    function tabla() {
+        var t = r.tabla, ocultas = DIS ? DIS.columnasOcultas() : [];
+        var idx = t.columnas.map(function (c, i) { return i; }).filter(function (i) { return ocultas.indexOf(i) < 0; });
+        var fmt = function (v, tipo) {
+            if (v == null || v === '') return '';
+            if (tipo === 'dinero') return D(v);
+            if (tipo === 'cantidad') return Q(v);
+            if (tipo === 'pct') return { v: Number(v) / 100, e: 'pct' };
+            if (tipo === 'entero') return Number(v);
+            if (tipo === 'fecha') return String(v).split('-').reverse().join('/');
+            return tipo === 'largo' ? X(v) : String(v);
+        };
+        var f = cabecera(idx.length);
+        f.push(idx.map(function (i) { return T(t.columnas[i][0]); }));
+        var fija = f.length;
+        var totCol = t.total_col != null ? t.total_col : t.columnas.length - 1;
+        t.grupos.forEach(function (g) {
+            if (g.nombre) f.push([B(g.nombre + (g.subtitulo ? '  ·  ' + g.subtitulo : ''))]);
+            g.filas.forEach(function (x) { f.push(idx.map(function (i) { return x[0] === 'TOTAL' && i === 0 ? B('TOTAL') : fmt(x[i], t.columnas[i][1]); })); });
+            if (g.total != null) f.push(idx.map(function (i, k) { return i === totCol ? TOT(g.total) : k === 1 ? B(g.total_texto || 'Total') : ''; }));
+        });
+        if (t.total != null) f.push([], idx.map(function (i, k) { return i === totCol ? TOT(t.total) : k === 1 ? B(t.total_texto || 'TOTAL') : ''; }));
+        return { anchos: idx.map(function (i) { return Math.max(8, Math.round(t.columnas[i][2] * 1.4)); }), filas: f, fijarFila: fija };
+    }
+
     async function excel() {
-        var h = r.tipo === 'analisis' ? analisis() : r.tipo === 'explosion' ? explosion() : await presupuestoFormato();
+        var h = r.tabla ? tabla() : r.tipo === 'analisis' ? analisis() : r.tipo === 'explosion' ? explosion() : await presupuestoFormato();
         h.nombre = r.titulo.slice(0, 31);
-        var nombre = (r.titulo + ' ' + e.codigo + (e.nombre ? ' ' + e.nombre : '')).replace(/[\\\/:*?"<>|]+/g, ' ').trim();
+        var nombre = ((DIS ? DIS.titulo() : r.titulo) + ' ' + e.codigo + (e.nombre ? ' ' + e.nombre : '')).replace(/[\\\/:*?"<>|]+/g, ' ').trim();
         window.XlsxSimple.descargar(window.XlsxSimple.crear(h), nombre + '.xlsx');
     }
 

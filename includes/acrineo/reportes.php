@@ -3,18 +3,133 @@
 //   presupuesto  · partidas con sus conceptos (código, concepto, unidad, cantidad, P.U., importe), subtotal, IVA y total con letra
 //   analisis     · análisis de precios unitarios: la matriz de cada concepto por tipo de insumo, costo directo, sobrecosto y P.U.
 //   explosion    · explosión de insumos de todo el presupuesto (con submatrices) por tipo de insumo
+//   insumos, resumen_insumos, basicos, costos_horarios · reportes en «tabla» (columnas + grupos de renglones), que la
+//   página pinta, imprime y exporta a Excel, Word y PowerPoint con el mismo código (y el diseñador oculta columnas)
 // Los datos salen igual que en la hoja; la página acrineo-reporte.php los imprime (PDF) o los baja a Excel.
 require_once __DIR__ . '/hoja.php';
 require_once __DIR__ . '/calculo.php';
 require_once __DIR__ . '/sobrecosto.php';
 require_once __DIR__ . '/presupuestos.php';
 require_once __DIR__ . '/tipos-insumo.php';
+require_once __DIR__ . '/opciones.php';
 
 const ACRINEO_REPORTES = [
-    'presupuesto' => 'Presupuesto',
-    'analisis'    => 'Análisis de precios unitarios',
-    'explosion'   => 'Explosión de insumos',
+    'presupuesto'     => 'Presupuesto',
+    'analisis'        => 'Análisis de precios unitarios',
+    'explosion'       => 'Explosión de insumos',
+    'insumos'         => 'Insumos',
+    'resumen_insumos' => 'Resumen de insumos',
+    'basicos'         => 'Matrices de básicos',
+    'costos_horarios' => 'Costos horarios',
 ];
+// Reportes que son de todo el presupuesto (no se filtran por los conceptos marcados)
+const ACRINEO_REPORTES_TODO = ['explosion', 'insumos', 'resumen_insumos', 'basicos', 'costos_horarios'];
+
+// Orden de los tipos de insumo (el del catálogo de tipos; los desconocidos al final)
+function acrineoReporteOrdenTipos(array &$grupos): void
+{
+    $orden = array_keys(acrineoTiposInsumo());
+    $pos = fn($t) => array_search($t, $orden, true) === false ? 99 : array_search($t, $orden, true);
+    uksort($grupos, fn($a, $b) => [$pos($a), $a] <=> [$pos($b), $b]);
+}
+
+// Insumos del presupuesto por tipo: código, descripción, unidad, costo, familia y proveedor (sin cantidades)
+function acrineoReporteInsumos(array $ctx): array
+{
+    $tipos = acrineoTiposInsumo();
+    $grupos = [];
+    foreach (acrineoCatalogoPresupuesto($ctx, 'general')['insumos'] as $i) {
+        $t = $i['tipo'];
+        $d = (array) $i['datos'];
+        $grupos[$t] = $grupos[$t] ?? ['nombre' => $tipos[$t] ?? $t, 'filas' => []];
+        $grupos[$t]['filas'][] = [$i['codigo'], $i['descripcion'], $i['pct'] ? '%' : $i['unidad'], $i['pct'] ? null : (float) $i['costo'],
+                                  $d['familia'] ?? '', $d['proveedor'] ?? '', $i['fecha'] ? substr((string) $i['fecha'], 0, 10) : ''];
+    }
+    acrineoReporteOrdenTipos($grupos);
+    foreach ($grupos as &$g) usort($g['filas'], fn($a, $b) => strnatcasecmp((string) $a[0], (string) $b[0]));
+    unset($g);
+    return ['tabla' => [
+        'columnas' => [['Código', 'texto', 12], ['Descripción', 'largo', 40], ['Unidad', 'texto', 7], ['Costo', 'dinero', 12],
+                       ['Familia', 'texto', 10], ['Proveedor', 'texto', 12], ['Fecha', 'fecha', 7]],
+        'grupos' => array_values($grupos),
+    ]];
+}
+
+// Resumen de insumos: importe de la explosión por tipo de insumo y su % del total
+function acrineoReporteResumenInsumos(array $ctx): array
+{
+    $exp = acrineoReporteExplosion($ctx);
+    $filas = [];
+    foreach ($exp['grupos'] as $g) {
+        $filas[] = [$g['tipo'], $g['nombre'], count($g['insumos']), (float) $g['total'], $exp['total'] ? round($g['total'] / $exp['total'] * 100, 2) : 0.0];
+    }
+    return ['tabla' => [
+        'columnas' => [['Tipo', 'texto', 10], ['Tipo de insumo', 'texto', 40], ['Insumos', 'entero', 12], ['Importe', 'dinero', 20], ['% del total', 'pct', 18]],
+        'grupos' => [['nombre' => '', 'filas' => $filas]],
+        'total' => $exp['total'], 'total_texto' => 'TOTAL DE INSUMOS', 'total_col' => 3,
+    ]];
+}
+
+// Matrices de básicos: cada insumo que tiene su propia matriz (básicos, cuadrillas…) con sus componentes, una vez por código
+function acrineoReporteBasicos(array $ctx): array
+{
+    $tipos = acrineoTiposInsumo();
+    $grupos = [];
+    $vistos = [];
+    foreach (acrineoCalculoMatrices($ctx) as $niveles) {
+        foreach ($niveles as $filas) {
+            foreach ($filas as $f) {
+                if (empty($niveles[$f['matriz_id']])) continue;
+                $k = mb_strtoupper(trim((string) $f['codigo'])) ?: '#' . $f['matriz_id'];
+                if (isset($vistos[$k])) continue;
+                $vistos[$k] = true;
+                $calc = acrineoCalcularMatriz($niveles[$f['matriz_id']], $ctx['dec_costos']);
+                $comp = [];
+                foreach ($calc['filas'] as $c) {
+                    $comp[] = [$c['codigo'], $c['descripcion'], $c['base'] ? '%' : $c['unidad'], $tipos[$c['tipo']] ?? $c['tipo'],
+                               $c['base'] ? null : (float) $c['costo'], (float) $c['cantidad'], (float) $c['importe']];
+                }
+                $grupos[] = ['nombre' => trim(($f['codigo'] ? $f['codigo'] . ' · ' : '') . $f['descripcion']), 'subtitulo' => 'Unidad: ' . ($f['unidad'] ?: '—'),
+                             'filas' => $comp, 'total' => $calc['total'], 'total_texto' => 'Costo de ' . ($f['codigo'] ?: 'la matriz')];
+            }
+        }
+    }
+    usort($grupos, fn($a, $b) => strnatcasecmp($a['nombre'], $b['nombre']));
+    return ['tabla' => [
+        'columnas' => [['Código', 'texto', 12], ['Descripción', 'largo', 38], ['Unidad', 'texto', 7], ['Tipo', 'texto', 11],
+                       ['Costo', 'dinero', 11], ['Cantidad', 'cantidad', 9], ['Importe', 'dinero', 12]],
+        'grupos' => $grupos, 'total_col' => 6,
+        'vacio' => 'Ningún insumo de las matrices tiene su propia matriz (básicos o cuadrillas).',
+    ]];
+}
+
+// Costos horarios: cada máquina con datos de costo horario, sus elementos (activo, espera y reserva con los % de C.H.)
+function acrineoReporteCostosHorarios(array $ctx): array
+{
+    $ch = acrineoChPresupuesto($ctx['id']);
+    $grupos = [];
+    foreach (acrineoCatalogoPresupuesto($ctx, 'EQ')['insumos'] as $i) {
+        $d = (array) $i['datos'];
+        $c = acrineoCostoHorario($d, $ch);
+        if (!$c) continue;
+        $filas = [];
+        foreach ($c['elementos'] as $k => $v) {
+            $p = $ch['parametros'][$k] ?? ['espera' => 0, 'reserva' => 0];
+            $filas[] = [ACRINEO_CH_ELEMENTOS[$k][0] ?? $k, $v, (float) $p['espera'], round($v * $p['espera'] / 100, 6), (float) $p['reserva'], round($v * $p['reserva'] / 100, 6)];
+        }
+        $filas[] = ['TOTAL', $c['activo'], null, $c['espera'], null, $c['reserva']];
+        $datos = array_filter(['Marca' => $d['marca'] ?? '', 'Modelo' => $d['modelo'] ?? '', 'Serie' => $d['serie'] ?? '', 'Potencia' => $d['potencia'] ?? '',
+                               'Valor de adquisición' => isset($d['valor_adquisicion']) ? '$' . number_format((float) $d['valor_adquisicion'], 2) : '',
+                               'Vida económica' => isset($d['vida_economica']) ? number_format((float) $d['vida_economica']) . ' h' : '']);
+        $grupos[] = ['nombre' => trim(($i['codigo'] ? $i['codigo'] . ' · ' : '') . $i['descripcion']),
+                     'subtitulo' => implode(' · ', array_map(fn($k, $v) => "$k: $v", array_keys($datos), $datos)), 'filas' => $filas];
+    }
+    return ['tabla' => [
+        'columnas' => [['Elemento', 'texto', 30], ['Activo', 'dinero', 14], ['% Espera', 'pct', 10], ['Espera', 'dinero', 14], ['% Reserva', 'pct', 10], ['Reserva', 'dinero', 14]],
+        'grupos' => $grupos,
+        'vacio' => 'Ninguna máquina tiene datos de costo horario: captura su valor de adquisición y vida económica en Opciones › Maquinaria.',
+    ]];
+}
 
 // Número entero con letra, en mayúsculas («MIL DOSCIENTOS»)
 function acrineoNumeroConLetra(int $n): string
@@ -239,6 +354,11 @@ function acrineoReporte(array $ctx, string $tipo, array $marcados = []): array
         'presupuesto' => acrineoReportePresupuesto($ctx, $marcados),
         'analisis'    => acrineoReporteAnalisis($ctx, $marcados),
         'explosion'   => acrineoReporteExplosion($ctx),
+        'insumos'         => acrineoReporteInsumos($ctx),
+        'resumen_insumos' => acrineoReporteResumenInsumos($ctx),
+        'basicos'         => acrineoReporteBasicos($ctx),
+        'costos_horarios' => acrineoReporteCostosHorarios($ctx),
     };
+    if (in_array($tipo, ACRINEO_REPORTES_TODO, true)) $marcados = [];
     return ['tipo' => $tipo, 'titulo' => ACRINEO_REPORTES[$tipo], 'encabezado' => acrineoReporteEncabezado($ctx), 'marcados' => count($marcados)] + $datos;
 }

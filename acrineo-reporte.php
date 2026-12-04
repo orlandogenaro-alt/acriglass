@@ -1,5 +1,7 @@
 <?php
-// ACRINEO › reporte impreso de un presupuesto (?id=N&tipo=presupuesto|analisis|explosion[&marcados=1,2][&imprimir=1|&excel=1]).
+// ACRINEO › reporte impreso de un presupuesto (?id=N&tipo=presupuesto|analisis|explosion|insumos|resumen_insumos|basicos|
+// costos_horarios[&marcados=1,2][&imprimir=1|&excel=1|&word=1|&pptx=1]). «Diseñar» (barra de arriba) cambia el título, la
+// letra, la orientación, el encabezado y las columnas que salen; se recuerda por reporte en el navegador.
 // &formato=cotizacion[&partida=N] = el presupuesto con el formato de cotización (includes/acrineo/reporte-cotizacion.php).
 // Hoja carta con la Hoja Membretada del sistema; «Imprimir» la manda a la impresora o a PDF y «Excel» la baja como .xlsx.
 require __DIR__ . '/includes/sesion.php';
@@ -55,11 +57,27 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
     <b><?= e($titulo) ?></b>
     <span class="rp-flex"></span>
     <?php if ($r): ?>
+    <button type="button" id="rpDisenar" aria-expanded="false" aria-controls="rpDisenador">Diseñar ▾</button>
     <button type="button" id="rpImprimir" class="rp-primario">Imprimir / PDF</button>
-    <button type="button" id="rpExcel">Exportar a Excel</button>
+    <button type="button" id="rpExcel">Excel</button>
+    <button type="button" id="rpWord">Word</button>
+    <button type="button" id="rpPptx">PowerPoint</button>
     <?php endif; ?>
     <button type="button" onclick="window.close()">Cerrar</button>
 </div>
+<?php if ($r): ?>
+<form class="rp-disenador" id="rpDisenador" hidden>
+    <label>Título <input type="text" id="rpDTitulo" maxlength="120"></label>
+    <label>Letra <select id="rpDLetra"><option value="9">Chica</option><option value="10" selected>Normal</option><option value="11.5">Grande</option></select></label>
+    <label>Hoja <select id="rpDHoja"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option></select></label>
+    <label class="rp-check"><input type="checkbox" id="rpDEncabezado" checked> Encabezado de la empresa</label>
+    <label class="rp-check"><input type="checkbox" id="rpDDatos" checked> Datos del presupuesto</label>
+    <?php if (isset($r['tabla'])): ?>
+    <fieldset><legend>Columnas</legend><span id="rpDColumnas"></span></fieldset>
+    <?php endif; ?>
+    <button type="button" id="rpDRestablecer">Restablecer</button>
+</form>
+<?php endif; ?>
 <?php if (!$r): ?>
 <p class="rp-aviso"><?= e($aviso) ?></p>
 <?php else: ?>
@@ -151,6 +169,34 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
             </section>
             <?php endforeach; ?>
             <?php if (!$r['conceptos']): ?><p class="rp-vacio">Sin conceptos</p><?php endif; ?>
+<?php elseif (isset($r['tabla'])): ?>
+<?php
+    $t = $r['tabla'];
+    $fmt = function ($v, string $f) use ($din, $cant, $fecha) {
+        if ($v === null || $v === '') return '';
+        return match ($f) {
+            'dinero' => $din($v), 'cantidad' => $cant($v, 4), 'entero' => number_format((float) $v),
+            'pct' => number_format((float) $v, 2) . ' %', 'fecha' => $fecha($v), default => e((string) $v),
+        };
+    };
+    $nCols = count($t['columnas']);
+    $totCol = $t['total_col'] ?? ($nCols - 1);
+?>
+            <table class="rp-tabla rp-generica">
+                <colgroup><?php foreach ($t['columnas'] as [, , $a]): ?><col style="width:<?= (float) $a ?>%"><?php endforeach; ?></colgroup>
+                <thead><tr class="rp-cols"><?php foreach ($t['columnas'] as $i => [$tt]): ?><th data-col="<?= $i ?>"><?= e($tt) ?></th><?php endforeach; ?></tr></thead>
+                <tbody>
+                <?php foreach ($t['grupos'] as $g): ?>
+                    <?php if (($g['nombre'] ?? '') !== ''): ?><tr class="rp-grupo"><td colspan="<?= $nCols ?>"><?= e($g['nombre']) ?><?php if (!empty($g['subtitulo'])): ?> <small class="rp-subtitulo"><?= e($g['subtitulo']) ?></small><?php endif; ?></td></tr><?php endif; ?>
+                    <?php foreach ($g['filas'] as $f): ?>
+                    <tr<?= ($f[0] ?? '') === 'TOTAL' ? ' class="rp-fuerte"' : '' ?>><?php foreach ($t['columnas'] as $i => [, $tipoCol]): ?><td data-col="<?= $i ?>" class="<?= in_array($tipoCol, ['dinero', 'cantidad', 'entero', 'pct'], true) ? 'num' : ($tipoCol === 'largo' ? 'rp-texto' : '') ?>"><?= $fmt($f[$i] ?? null, $tipoCol) ?></td><?php endforeach; ?></tr>
+                    <?php endforeach; ?>
+                    <?php if (isset($g['total'])): ?><tr class="rp-subtotal"><?php for ($i = 0; $i < $nCols; $i++): ?><td data-col="<?= $i ?>" class="<?= $i === $totCol ? 'num' : '' ?>"><?= $i === 1 ? e($g['total_texto'] ?? 'Total') : ($i === $totCol ? $din($g['total']) : '') ?></td><?php endfor; ?></tr><?php endif; ?>
+                <?php endforeach; ?>
+                <?php if (!$t['grupos']): ?><tr><td colspan="<?= $nCols ?>" class="rp-vacio"><?= e($t['vacio'] ?? 'Sin datos') ?></td></tr><?php endif; ?>
+                </tbody>
+            </table>
+            <?php if (isset($t['total'])): ?><table class="rp-totales"><tr><td><?= e($t['total_texto'] ?? 'TOTAL') ?>:</td><td class="num"><?= $din($t['total']) ?></td></tr></table><?php endif; ?>
 <?php else: ?>
             <table class="rp-tabla">
                 <colgroup><col style="width:12%"><col style="width:42%"><col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:14%"></colgroup>
@@ -181,6 +227,7 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
         'color' => $m['cc_color'] ?: '#000000', 'logo' => $m['logo']], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
 <script src="<?= recurso('js/xlsx-simple.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/reporte-disenar.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/reporte.js') ?>"></script>
 <?php endif; ?>
 </body>

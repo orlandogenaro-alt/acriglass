@@ -550,10 +550,26 @@ return [
                 'titulo' => 'Imprimir reportes (Ctrl+P)',
                 'pasos' => [
                     'Dentro del presupuesto: **Imprimir ▾**, `Ctrl+P` o `Ctrl+Shift+P`.',
-                    'Elige el reporte: **Presupuesto**, **Análisis de precios unitarios** o **Explosión de insumos** (todos o solo los conceptos marcados).',
-                    'En la vista: **Imprimir / PDF** o **Exportar a Excel**.',
+                    'Elige el reporte: **Presupuesto**, **Análisis de precios unitarios** (estos dos, todos o solo los conceptos marcados), **Explosión de insumos**, **Insumos**, **Resumen de insumos**, **Matrices de básicos** o **Costos horarios**.',
+                    'Da **Vista previa**, **Imprimir / PDF**, **Excel**, **Word** o **PowerPoint**. También están en la barra azul de la vista.',
                 ],
-                'notas' => ['El logotipo es el de la Hoja Membretada. El Presupuesto trae Subtotal, IVA (el % de Detalle › Cálculo), Total e importe con letra.'],
+                'notas' => [
+                    'El logotipo es el de la Hoja Membretada. El Presupuesto trae Subtotal, IVA (el % de Detalle › Cálculo), Total e importe con letra.',
+                    '**Insumos**: el catálogo de insumos del presupuesto por tipo, con costo, familia, proveedor y fecha. **Resumen de insumos**: cuánto suma cada tipo (materiales, mano de obra, equipo…) y su %. **Matrices de básicos**: cada básico o cuadrilla con sus componentes. **Costos horarios**: cada máquina con sus elementos en activo, espera y reserva (ver «Calcular el costo horario de una máquina»).',
+                    '**Word** baja un .doc que se abre y edita en Word. **PowerPoint** baja un .pptx con una portada y las tablas del reporte, 12 renglones por diapositiva.',
+                ],
+            ],
+            [
+                'id' => 'disenar-reporte',
+                'titulo' => 'Diseñar un reporte (título, letra, hoja y columnas)',
+                'pasos' => [
+                    'Abre el reporte en **Vista previa** y da clic en **Diseñar ▾** (barra azul).',
+                    'Cambia el **Título** (vacío = el de siempre), la **Letra** (chica, normal, grande) y la **Hoja** (vertical u horizontal).',
+                    'Quita la palomita a **Encabezado de la empresa** o **Datos del presupuesto** para que no salgan.',
+                    'En los reportes de tabla (Insumos, Resumen de insumos, Matrices de básicos, Costos horarios) quita las **Columnas** que no quieras.',
+                    'Los cambios se ven al momento y valen para Imprimir, Excel, Word y PowerPoint. **Restablecer** regresa al diseño original.',
+                ],
+                'notas' => ['El diseño se recuerda por tipo de reporte en tu navegador: la próxima vez sale igual.'],
             ],
             [
                 'id' => 'grafica',
@@ -797,7 +813,6 @@ return [
                 'titulo' => 'Funciones de Neodata que aún no están',
                 'para' => 'Para que nadie las busque: estas partes del manual de Neodata todavía no existen en ACRINEO.',
                 'pasos' => [
-                    'Reportes de Insumos, Resumen de insumos, Matrices de básicos y Costos horarios; diseñador de reportes y exportar a Word / PowerPoint.',
                     'Avisos por correo (al compartir, al eliminar y respaldo por correo).',
                     'Mi consumo y licencias (no aplican a ACRINEO).',
                 ],

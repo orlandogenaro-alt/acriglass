@@ -285,5 +285,5 @@ window.XlsxSimple = (function () {
         setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 60000);   // la descarga puede tardar en tomar el archivo
     }
 
-    return { crear: crear, leer: leer, hojas: hojas, abrirZip: abrirZip, aTexto: aTexto, descargar: descargar };
+    return { crear: crear, leer: leer, hojas: hojas, abrirZip: abrirZip, aTexto: aTexto, descargar: descargar, zip: zip };
 })();

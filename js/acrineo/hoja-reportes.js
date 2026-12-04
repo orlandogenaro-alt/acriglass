@@ -11,11 +11,11 @@
     function tipo() { return (form.querySelector('[name=tipo]:checked') || {}).value || 'presupuesto'; }
     function marcados() { return AN.hojaConceptos ? AN.hojaConceptos.marcados() : []; }
     function pintar() {
-        var n = marcados().length, explosion = tipo() === 'explosion';
+        var n = marcados().length, explosion = ['explosion', 'insumos', 'resumen_insumos', 'basicos', 'costos_horarios'].indexOf(tipo()) >= 0;
         $('anRpMarcados').disabled = !n || explosion;
         if (!n || explosion) $('anRpMarcados').checked = false;
         $('anRpMarcadosTexto').textContent = 'Sólo los conceptos marcados del catálogo' + (n ? ' (' + n + ')' : ' (no hay marcados)');
-        $('anRpMarcadosCaja').title = explosion ? 'La explosión de insumos es de todo el presupuesto' : '';
+        $('anRpMarcadosCaja').title = explosion ? 'Este reporte es de todo el presupuesto' : '';
     }
     function url(extra) {
         var q = new URLSearchParams({ id: H.ctx.id, tipo: tipo() });
@@ -45,6 +45,8 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); abrirReporte('imprimir'); });
     $('anRpVer').addEventListener('click', function () { abrirReporte(null); });
     $('anRpExcel').addEventListener('click', function () { abrirReporte('excel'); });
+    $('anRpWord').addEventListener('click', function () { abrirReporte('word'); });
+    $('anRpPptx').addEventListener('click', function () { abrirReporte('pptx'); });
     dlg.querySelectorAll('[data-rp-cerrar]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
     // Ctrl+P en la hoja abre los reportes (la hoja de trabajo no se imprime)
     document.addEventListener('keydown', function (e) {

@@ -59,10 +59,23 @@ body { margin: 0; background: #e9edf2; color: #111; font: 10px/1.35 Arial, Helve
 .rp-fuerte td { font-weight: 700; }
 .rp-pu td { font-weight: 700; font-size: 11px; border-top: 2px solid #333; padding-top: 3px; }
 
+.rp-subtitulo { margin-left: 8px; font-weight: 400; text-transform: none; color: #555; }
+.rp-generica .rp-fuerte td { border-top: 1px solid #999; }
+.rp-col-oculta { display: none; }
+.rp-sin-encabezado .rp-enc, .rp-sin-datos .rp-datos { display: none; }
+.rp-disenador { position: sticky; top: 46px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccd; font-size: 12px; }
+.rp-disenador[hidden] { display: none; }
+.rp-disenador label { display: inline-flex; align-items: center; gap: 6px; }
+.rp-disenador input[type=text] { width: 280px; }
+.rp-disenador fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 4px 8px; border: 1px solid #ccd; border-radius: 6px; }
+.rp-disenador legend { padding: 0 4px; font-weight: 700; }
+.rp-disenador button { height: 26px; padding: 0 12px; border: 1px solid #1f5fae; border-radius: 13px; background: #fff; color: #1f5fae; cursor: pointer; }
+.rp.rp-horizontal { width: 279mm; }
+
 @page { size: letter; margin: 10mm 9mm 12mm; }
 @media print {
     body { background: #fff; }
-    .rp-barra { display: none; }
+    .rp-barra, .rp-disenador { display: none; }
     .rp { width: auto; margin: 0; padding: 0; box-shadow: none; }
     .rp-cols th, .rp-partida.rp-nivel-0 td, .rp-datos { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

@@ -369,9 +369,41 @@ function acrineoReporteExplosionConcepto(array $ctx, int $conceptoId): array
             'moneda' => $x['moneda']['descripcion'] ?? ''];
 }
 
-function acrineoReporte(array $ctx, string $tipo, array $marcados = [], int $concepto = 0): array
+// Explosión de insumos de la ventana «Resultado del cálculo» (botón PDF): todo el presupuesto o los conceptos marcados,
+// en la moneda elegida, con las opciones guardadas del Cálculo. Lo mismo que muestra la ventana, por tipo de insumo.
+function acrineoReporteExplosionCalculo(array $ctx, string $alcance, array $marcados, int $numMoneda): array
+{
+    $o = acrineoCalculoOpciones($ctx);
+    $o['tipo_explosion'] = $alcance === 'marcados' && $marcados ? 'marcados' : 'todo';
+    $o['explosion_x_concepto'] = false;
+    $o['moneda'] = $numMoneda === 2 ? 2 : 1;
+    $monedas = acrineoHojaMonedas($ctx['id']);
+    $moneda = $monedas[$o['moneda'] - 1] ?? $monedas[0];
+    $tc = $o['moneda'] === 2 ? max(0.000001, (float) $moneda['tipo_cambio']) : 1.0;
+    $x = acrineoExplosion($ctx, acrineoCalculoMatrices($ctx), $o, $o['tipo_explosion'] === 'marcados' ? $marcados : [], $tc);
+    $tipos = acrineoTiposInsumo();
+    $grupos = [];
+    foreach ($x['items'] as $i) {
+        $t = $i['tipo'];
+        $grupos[$t] = $grupos[$t] ?? ['tipo' => $t, 'nombre' => $tipos[$t] ?? $t, 'insumos' => [], 'total' => 0.0];
+        $grupos[$t]['insumos'][] = ['codigo' => $i['codigo'], 'descripcion' => $i['descripcion'], 'unidad' => $i['unidad'], 'n' => 0,
+                                    'costo' => $i['pct'] ? null : $i['costo'], 'cantidad' => $i['pct'] ? null : $i['cantidad'], 'importe' => $i['importe']];
+        $grupos[$t]['total'] += $i['importe'];
+    }
+    foreach ($grupos as &$g) $g['total'] = round($g['total'], $ctx['dec_costos']);
+    unset($g);
+    $n = $o['tipo_explosion'] === 'marcados' ? count($marcados) : 0;
+    return ['grupos' => array_values($grupos), 'total' => round((float) $x['total'], $ctx['dec_costos']),
+            'subtitulo' => ($n ? $n . ' concepto' . ($n === 1 ? '' : 's') . ' marcado' . ($n === 1 ? '' : 's') : 'Todo el presupuesto') . ' · ' . ($moneda['descripcion'] ?? '')];
+}
+
+function acrineoReporte(array $ctx, string $tipo, array $marcados = [], int $concepto = 0, ?array $calculo = null): array
 {
     if (!isset(ACRINEO_REPORTES[$tipo])) throw new AcrineoError('Ese reporte no existe.', 404);
+    if ($tipo === 'explosion' && $calculo !== null) {
+        return ['tipo' => $tipo, 'titulo' => ACRINEO_REPORTES[$tipo], 'encabezado' => acrineoReporteEncabezado($ctx), 'marcados' => 0]
+               + acrineoReporteExplosionCalculo($ctx, (string) ($calculo['alcance'] ?? 'todo'), $marcados, (int) ($calculo['moneda'] ?? 1));
+    }
     if ($tipo === 'explosion' && $concepto > 0) {
         return ['tipo' => $tipo, 'titulo' => 'Explosión de insumos por concepto', 'encabezado' => acrineoReporteEncabezado($ctx), 'marcados' => 0]
                + acrineoReporteExplosionConcepto($ctx, $concepto);

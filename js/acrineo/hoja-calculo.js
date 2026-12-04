@@ -126,7 +126,7 @@
         }
         $('anExplosionCuerpo').innerHTML = html;
         $('anExplosionExcel').hidden = !x || !x.items.length;
-        $('anExplosionPdf').hidden = !x || !x.items.length || !c.concepto;
+        $('anExplosionPdf').hidden = !x || !x.items.length;
         res.showModal();
     }
 
@@ -152,8 +152,17 @@
     $('anExplosionExcel').addEventListener('click', exportar);
     // PDF de la explosión del concepto con la Hoja Membretada (acrineo-reporte.php; «Imprimir» → Guardar como PDF)
     $('anExplosionPdf').addEventListener('click', function () {
-        if (!ultimo || !ultimo.concepto) return;
-        var w = window.open('acrineo-reporte.php?' + new URLSearchParams({ id: H.ctx.id, tipo: 'explosion', concepto: ultimo.concepto.concepto_id || ultimo.concepto.id, imprimir: 1 }), '_blank');
+        if (!ultimo || !ultimo.explosion) return;
+        var q = { id: H.ctx.id, tipo: 'explosion', imprimir: 1 };
+        if (ultimo.concepto) q.concepto = ultimo.concepto.concepto_id || ultimo.concepto.id;
+        else {   // la del cálculo: todo el presupuesto o los conceptos marcados, en la moneda elegida
+            var o = ultimo.opciones || {};
+            q.calculo = 1;
+            q.explosion = o.tipo_explosion === 'marcados' ? 'marcados' : 'todo';
+            q.moneda = (ultimo.moneda && ultimo.moneda.numero) || o.moneda || 1;
+            if (q.explosion === 'marcados') q.marcados = (AN.hojaConceptos ? AN.hojaConceptos.marcados() : []).join(',');
+        }
+        var w = window.open('acrineo-reporte.php?' + new URLSearchParams(q), '_blank');
         if (!w) AN.ui.aviso('El navegador bloqueó la ventana del PDF: permite las ventanas emergentes de este sitio.', 'error');
     });
     $('anCalculoBoton').addEventListener('click', abrir);

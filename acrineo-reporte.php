@@ -19,7 +19,8 @@ $r = null;
 $aviso = '';
 try {
     acrineoExigirAcceso($id, (string) $usuarioSesion, 'lectura');
-    $r = acrineoReporte(acrineoHojaContexto($id), $tipo, $marcados, max(0, (int) ($_GET['concepto'] ?? 0)));
+    $calculo = ($_GET['calculo'] ?? '') === '1' ? ['alcance' => (string) ($_GET['explosion'] ?? 'todo'), 'moneda' => (int) ($_GET['moneda'] ?? 1)] : null;
+    $r = acrineoReporte(acrineoHojaContexto($id), $tipo, $marcados, max(0, (int) ($_GET['concepto'] ?? 0)), $calculo);
 } catch (AcrineoError $e) {
     $aviso = $e->getMessage();
 } catch (Throwable $e) {
@@ -101,6 +102,7 @@ $titulo = $r ? $r['titulo'] . ' · ' . $enc['codigo'] : 'Reporte';
                 <tr><th>En atención a:</th><td><?= e($enc['contacto']) ?></td><th>Lugar:</th><td><?= e($tipo === 'presupuesto' ? $enc['ciudad'] : $enc['lugar']) ?></td></tr>
             </table>
             <h1 class="rp-titulo"><?= e($tipo === 'presupuesto' ? ($m['cc_titulo'] ?: 'PRESUPUESTO DE OBRA') : mb_strtoupper($r['titulo'])) ?><?= $r['marcados'] ? ' <small>(' . $r['marcados'] . ' concepto(s) marcados)</small>' : '' ?></h1>
+            <?php if (!empty($r['subtitulo'])): ?><p class="rp-concepto-x"><?= e($r['subtitulo']) ?></p><?php endif; ?>
             <?php if (!empty($r['concepto'])): ?><p class="rp-concepto-x"><b><?= e($r['concepto']['codigo']) ?></b> <?= e($r['concepto']['descripcion']) ?><?= $r['moneda'] ? ' <small>· ' . e($r['moneda']) . '</small>' : '' ?></p><?php endif; ?>
         </td></tr></thead>
         <tbody><tr><td>

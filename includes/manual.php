@@ -469,6 +469,7 @@ return [
                     'Botón **Búsqueda general** del catálogo o `F8`.',
                     'Escribe el texto; marca **Insumos de matrices** para buscar también ahí.',
                     '**Abrir** abre el presupuesto; **Matriz** abre directo la matriz del concepto.',
+                    'Clic derecho en un resultado: **Abrir como maestro** (solo consulta: sale «Maestro · solo lectura» y nada se puede cambiar; clic en esa etiqueta para abrirlo normal), la matriz, otra pestaña del navegador o el **Detalle del presupuesto**.',
                 ],
             ],
             [

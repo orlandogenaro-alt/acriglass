@@ -20,7 +20,9 @@ try {
         $ctx['monedas'] = acrineoHojaMonedas($id);
         $acceso = acrineoAcceso($id, (string) $usuarioSesion);
         if ($acceso === null) { $ctx = null; throw new AcrineoError('Este presupuesto está compartido solo con algunos usuarios y tú no estás en la lista (o tu acceso venció).'); }
-        $soloLectura = $acceso === 'lectura';
+        // «Abrir como maestro» (Búsqueda general F8): se consulta sin poder cambiar nada, aunque se tenga permiso
+        $maestro = !empty($_GET['maestro']);
+        $soloLectura = $acceso === 'lectura' || $maestro;
     }
 } catch (AcrineoError $e) {
     $aviso = $e->getMessage();
@@ -38,7 +40,7 @@ $cfgCliente = [
     'docExt'   => array_keys(ACRINEO_DOC_EXTENSIONES),
     'hoja'     => $ctx,
 ];
-$titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
+$titulo = $ctx ? (!empty($maestro) ? 'Maestro · ' : '') . $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -76,6 +78,9 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
         <a class="an-doc-pestana" href="acrineo-presupuestos.php" title="Volver al catálogo de presupuestos">
             <span id="anHojaTitulo"><?= e($titulo) ?></span><span aria-hidden="true">×</span>
         </a>
+        <?php if (!empty($maestro)): ?>
+        <a class="an-insignia an-insignia-maestro" href="acrineo-hoja.php?id=<?= (int) $id ?>" title="Abierto como maestro: solo consulta. Clic para abrirlo normal (para editar).">Maestro · solo lectura</a>
+        <?php endif; ?>
         <button type="button" class="an-btn an-mini" id="anHojaDetalle"><?= anIcono('editar') ?>Detalle</button>
         <button type="button" class="an-btn an-mini" id="anHojaLigados" title="Facturas y pedidos de Microsip y presupuestos de Easy-Glass ligados a este presupuesto"><?= anIcono('ligar') ?>Facturas y Easy-Glass</button>
         <button type="button" class="an-btn an-mini" id="anHojaResumen" title="Para dirección: cuánto cuesta el material y la mano de obra, cuántas visitas a la obra y cuánto se gana, presupuestado contra real"><?= anIcono('grafica') ?>Resumen</button>

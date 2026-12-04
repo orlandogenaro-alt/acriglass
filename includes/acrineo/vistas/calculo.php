@@ -28,7 +28,7 @@ $icoCalc = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y=
                         <span class="an-calculo-num an-calculo-fecha"><input type="date" name="fecha_insumos" aria-label="Fecha de los insumos"></span>
                     </div>
                 </fieldset>
-                <label class="an-check an-calculo-suelto" title="Todavía no está disponible el envío por correo"><input type="checkbox" name="respaldo_correo" disabled> Enviar respaldo por correo <small class="an-ayuda">(próximamente)</small></label>
+                <label class="an-check an-calculo-suelto" id="anCalculoRespaldo" title="Al calcular, manda el respaldo del presupuesto (JSON) a tu correo"><input type="checkbox" name="respaldo_correo"> Enviar respaldo por correo</label>
             </div>
             <div class="an-calculo-col">
                 <fieldset class="an-calculo-caja">

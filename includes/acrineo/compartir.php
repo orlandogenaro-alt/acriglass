@@ -5,6 +5,7 @@
 // (ADMIN_USER) y los compartidos vigentes, y solo el propietario, los administradores y «Escritura» lo modifican.
 // Requiere includes/sesion.php (tienePermiso) cargado antes.
 require_once __DIR__ . '/presupuestos.php';
+require_once __DIR__ . '/avisos.php';
 
 const ACRINEO_NIVELES_COMPARTIR = ['lectura' => 'Lectura', 'escritura' => 'Escritura'];
 
@@ -80,6 +81,7 @@ function acrineoCompartirGuardar(int $id, array $filas, string $usuario): array
         $limpias[mb_strtolower($u)] = [$u, $nivel, $vig === '' ? null : $vig];
     }
     if ($errores) throw new AcrineoError('Revisa los usuarios marcados.', 422, $errores);
+    $previos = array_map(fn($c) => mb_strtolower($c['usuario']), acrineoCompartidos($id));
     acrineoTransaccionPpto(function () use ($id, $limpias, $usuario, $p) {
         $antes = count(acrineoCompartidos($id));
         bd_ejecutar('AW', 'delete from acrineo_presupuesto_compartidos where presupuesto_id = ?', [$id]);
@@ -89,6 +91,7 @@ function acrineoCompartirGuardar(int $id, array $filas, string $usuario): array
         }
         acrineoRegistrar($id, $usuario, 'MODIFICAR', [['Compartido con', "$antes usuario(s)", implode(', ', array_map(fn($l) => "{$l[0]} ({$l[1]}" . ($l[2] ? " hasta {$l[2]}" : '') . ')', $limpias)) ?: 'nadie (abierto a todos)']]);
     });
+    acrineoAvisarCompartido($id, array_values(array_diff_key($limpias, array_flip($previos))), $usuario);
     return acrineoCompartidos($id);
 }
 

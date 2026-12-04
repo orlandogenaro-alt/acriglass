@@ -345,7 +345,8 @@ function acrineoGuardar(?int $id, array $entrada, string $usuario, ?int $version
 
 // ---------- Eliminar (lógico) ----------
 
-function acrineoEliminar(array $ids, string $usuario): int
+// $avisar: manda el aviso por correo al propietario y a los compartidos (includes/acrineo/avisos.php)
+function acrineoEliminar(array $ids, string $usuario, bool $avisar = false): int
 {
     $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
     if (!$ids) throw new AcrineoError('No se indicó ningún presupuesto.');
@@ -355,7 +356,7 @@ function acrineoEliminar(array $ids, string $usuario): int
     try {
         $filas = bd_filas('AW', 'update acrineo_presupuestos set deleted_at = now(), updated_by = ?, updated_at = now()
                                   where presupuesto_id in (' . implode(',', array_fill(0, count($ids), '?')) . ') and deleted_at is null
-                                  returning presupuesto_id, codigo, nombre', array_merge([mb_substr($usuario, 0, 50)], $ids));
+                                  returning presupuesto_id, codigo, nombre, propietario', array_merge([mb_substr($usuario, 0, 50)], $ids));
         foreach ($filas as $f) acrineoRegistrar((int) $f['presupuesto_id'], $usuario, 'ELIMINAR', [['Presupuesto', $f['codigo'] . ' · ' . $f['nombre'], null]]);
         $pdo->commit();
     } catch (Throwable $e) {
@@ -363,6 +364,7 @@ function acrineoEliminar(array $ids, string $usuario): int
         throw $e;
     }
     if (!$filas) throw new AcrineoError('El presupuesto no existe o ya fue eliminado.', 404);
+    if ($avisar) { require_once __DIR__ . '/avisos.php'; acrineoAvisarEliminados($filas, $usuario); }
     return count($filas);
 }
 

@@ -89,7 +89,8 @@ try {
             case 'explosion':
                 responder(['ok' => true] + acrineoExplosionConcepto($ctx, (int) ($_GET['concepto'] ?? 0)));
             case 'calculo':
-                responder(['ok' => true, 'opciones' => acrineoCalculoOpciones($ctx), 'monedas' => acrineoHojaMonedas($id)]);
+                require_once __DIR__ . '/../../includes/acrineo/avisos.php';
+                responder(['ok' => true, 'opciones' => acrineoCalculoOpciones($ctx), 'monedas' => acrineoHojaMonedas($id), 'correo' => acriCorreoConfigurado()]);
             case 'iva':
                 responder(['ok' => true, 'iva' => acrineoIvaPresupuesto($id)]);
             case 'filtrar':

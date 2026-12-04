@@ -214,6 +214,7 @@ function acrineoCalculoEjecutar(array $ctx, array $in, string $usuario): array
           'avisos' => $avisos, 'moneda' => $moneda + ['factor' => $tc]];
     if ($o['tipo_explosion'] !== 'no') $r['explosion'] = acrineoExplosion($ctx, $res['matrices'], $o, $marcados, $tc);
     if ($o['errores_potenciales']) $r['errores'] = acrineoErroresPotenciales($ctx, $res['matrices'], $avisos);
+    if ($o['respaldo_correo']) { require_once __DIR__ . '/avisos.php'; $r['respaldo'] = acrineoRespaldoCorreo($ctx['id'], $usuario); }
     return $r;
 }
 

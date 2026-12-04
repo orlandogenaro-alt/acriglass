@@ -572,6 +572,20 @@ return [
                 'notas' => ['El diseño se recuerda por tipo de reporte en tu navegador: la próxima vez sale igual.'],
             ],
             [
+                'id' => 'avisos-correo',
+                'titulo' => 'Avisos por correo y respaldo por correo',
+                'pasos' => [
+                    'Cada usuario necesita su **correo** en Administración › Usuarios.',
+                    '**Al compartir**: cuando el propietario agrega a alguien en Compartir, a esa persona le llega un correo con el presupuesto, el permiso (lectura o escritura), la vigencia y un botón para abrirlo.',
+                    '**Al eliminar**: cuando alguien elimina un presupuesto, al propietario y a los usuarios con quienes estaba compartido les llega un aviso (a quien lo eliminó no).',
+                    '**Respaldo por correo**: en la ventana **Cálculo** palomea **Enviar respaldo por correo** y da Aceptar; al terminar de calcular te llega el respaldo del presupuesto (.json) como adjunto.',
+                ],
+                'notas' => [
+                    'Lo configura el administrador en Vercel › Settings › Environment Variables: **RESEND_API_KEY** (clave de resend.com), **CORREO_REMITENTE** (p. ej. «ACRINEO <avisos@acriglass.com>», de un dominio verificado en Resend) y, opcional, **ACRI_URL** (la dirección del sistema para el botón «Abrir»). Después hay que volver a desplegar.',
+                    'Sin esas variables no se manda ningún correo y la casilla del respaldo sale deshabilitada; lo demás funciona igual.',
+                ],
+            ],
+            [
                 'id' => 'grafica',
                 'titulo' => 'Gráfica de la explosión de insumos',
                 'pasos' => [
@@ -813,7 +827,6 @@ return [
                 'titulo' => 'Funciones de Neodata que aún no están',
                 'para' => 'Para que nadie las busque: estas partes del manual de Neodata todavía no existen en ACRINEO.',
                 'pasos' => [
-                    'Avisos por correo (al compartir, al eliminar y respaldo por correo).',
                     'Mi consumo y licencias (no aplican a ACRINEO).',
                 ],
             ],

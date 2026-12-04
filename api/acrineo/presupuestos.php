@@ -138,7 +138,7 @@ try {
                 responder(['ok' => true, 'presupuesto' => $p + ['documentos' => []], 'mensaje' => 'Presupuesto creado.'], 201);
             case 'DELETE':
                 necesita($puede, 'presupuestos.eliminar');
-                $n = acrineoEliminar(idsParametro(), $usuario);
+                $n = acrineoEliminar(idsParametro(), $usuario, true);
                 responder(['ok' => true, 'eliminados' => $n]);
         }
         error('Método no permitido.', 405);
@@ -159,7 +159,7 @@ try {
                     responder(['ok' => true, 'presupuesto' => $p + ['documentos' => acrineoDocListar($id)], 'mensaje' => 'Guardado correctamente.']);
                 case 'DELETE':
                     necesita($puede, 'presupuestos.eliminar');
-                    acrineoEliminar([$id], $usuario);
+                    acrineoEliminar([$id], $usuario, true);
                     responder(['ok' => true, 'eliminados' => 1]);
             }
             break;

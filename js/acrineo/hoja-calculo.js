@@ -37,6 +37,9 @@
             form.querySelector('input[name=moneda][value="' + o.moneda + '"]').checked = true;
             BOOL.forEach(function (n) { campo(n).checked = !!o[n]; });
             campo('respaldo_correo').checked = false;
+            campo('respaldo_correo').disabled = !r.correo;
+            $('anCalculoRespaldo').title = r.correo ? 'Al calcular, manda el respaldo del presupuesto (JSON) al correo de tu usuario'
+                : 'El envío de correo no está configurado en el servidor (RESEND_API_KEY y CORREO_REMITENTE)';
             ['ch_tasa', 'decimales_costos', 'decimales_explosion', 'fecha_insumos'].forEach(function (n) { campo(n).value = o[n] == null ? '' : o[n]; });
             (r.monedas || []).forEach(function (m) {
                 var s = form.querySelector('[data-moneda="' + m.numero + '"]');
@@ -60,6 +63,7 @@
             marcados: AN.hojaConceptos ? AN.hojaConceptos.marcados() : []
         };
         BOOL.forEach(function (n) { o[n] = campo(n).checked; });
+        o.respaldo_correo = campo('respaldo_correo').checked;
         form.querySelectorAll('.invalido').forEach(function (i) { i.classList.remove('invalido'); });
         $('anCalculoAceptar').disabled = true;
         estado('Calculando…', 'info');
@@ -68,7 +72,8 @@
             H.aplicar(r);
             dlg.close();
             mostrar(r.calculo);
-            AN.ui.aviso('Presupuesto calculado: ' + AN.ui.dinero(r.presupuesto.costo_directo) + ' de costo directo.', 'ok');
+            AN.ui.aviso('Presupuesto calculado: ' + AN.ui.dinero(r.presupuesto.costo_directo) + ' de costo directo.'
+                + (r.calculo.respaldo ? ' ' + r.calculo.respaldo : ''), r.calculo.respaldo && /^No se/.test(r.calculo.respaldo) ? 'error' : 'ok');
         } catch (err) {
             Object.keys(err.errores || {}).forEach(function (k) { var i = campo(k); if (i && i.classList) i.classList.add('invalido'); });
             var k1 = Object.keys(err.errores || {})[0];

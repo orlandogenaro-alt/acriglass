@@ -243,13 +243,48 @@
         }
     }
 
-    // Copia completa (datos, opciones, partidas, conceptos y matrices) como otro ACN-… en BORRADOR (includes/acrineo/copiar.php)
-    async function copiar(f) {
-        if (!(await AN.ui.confirmar({ titulo: 'Copiar presupuesto', aceptar: 'Copiar',
-            mensaje: '¿Hacer una copia de ' + f.codigo + ' «' + f.nombre + '»?\nSe crea otro presupuesto con su código nuevo, en BORRADOR y a tu nombre, '
+    // Copiar: los renglones seleccionados, con las columnas que se ven y sus encabezados, al portapapeles separados por
+    // tabulador (se pegan en Excel o en un correo)
+    function copiarFilas() {
+        var tabla = $('anTabla');
+        var ths = Array.from(tabla.tHead.rows[0].cells);
+        var usar = ths.map(function (th) {
+            var t = th.textContent.trim();
+            return !th.classList.contains('an-col-sel') && t !== '' && t !== 'URL' && getComputedStyle(th).display !== 'none';
+        });
+        var limpio = function (c) { return c.textContent.replace(/[\t\r\n]+/g, ' ').trim(); };
+        var linea = function (celdas) { return Array.from(celdas).filter(function (c, i) { return usar[i]; }).map(limpio).join('\t'); };
+        var filas = Array.from(tbody.querySelectorAll('tr[data-id]')).filter(function (tr) { return st.sel.has(+tr.dataset.id); });
+        if (!filas.length) return;
+        var txt = [linea(ths)].concat(filas.map(function (tr) { return linea(tr.cells); })).join('\r\n');
+        var listo = function () { AN.ui.aviso(filas.length === 1 ? 'Renglón copiado: pégalo en Excel con Ctrl+V.' : filas.length + ' renglones copiados: pégalos en Excel con Ctrl+V.', 'ok'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, function () { copiarViejo(txt) && listo(); });
+        else if (copiarViejo(txt)) listo();
+    }
+    function copiarViejo(txt) {
+        var a = document.createElement('textarea');
+        a.value = txt;
+        a.style.position = 'fixed'; a.style.opacity = '0';
+        document.body.appendChild(a);
+        a.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { /* sin portapapeles */ }
+        a.remove();
+        if (!ok) AN.ui.aviso('El navegador no dejó copiar al portapapeles.', 'error');
+        return ok;
+    }
+    document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && e.target.closest && e.target.closest('#anTabla tbody')
+            && !e.target.closest('input, textarea') && !String(window.getSelection())) { e.preventDefault(); copiarFilas(); }
+    });
+
+    // Duplicar: copia completa (datos, opciones, partidas, conceptos y matrices) como otro ACN-… en BORRADOR (includes/acrineo/copiar.php)
+    async function duplicar(f) {
+        if (!(await AN.ui.confirmar({ titulo: 'Duplicar presupuesto', aceptar: 'Duplicar',
+            mensaje: '¿Duplicar ' + f.codigo + ' «' + f.nombre + '»?\nSe crea otro presupuesto con su código nuevo, en BORRADOR y a tu nombre, '
                 + 'con los mismos datos, opciones, partidas, conceptos y matrices. No se copian el historial, los documentos, '
                 + 'Facturas y Easy-Glass ni la obra.' }))) return;
-        AN.ui.aviso('Copiando ' + f.codigo + '…', 'info');
+        AN.ui.aviso('Duplicando ' + f.codigo + '…', 'info');
         try {
             var r = await AN.api.post(AN.api.url(AN.api.PRESUPUESTOS, { id: f.id, recurso: 'copiar' }), {});
             AN.ui.aviso(r.mensaje, 'ok', 6000);
@@ -485,7 +520,8 @@
         var acciones = [
             { texto: 'Abrir ' + f.codigo, accion: function () { location.href = hoja; } },
             { texto: 'Abrir en otra pestaña del navegador', accion: function () { window.open(hoja, '_blank', 'noopener'); } },
-            { texto: 'Copiar', accion: function () { copiar(f); }, desactivado: !puede['presupuestos.crear'] },
+            { texto: varios ? 'Copiar los ' + st.sel.size + ' renglones' : 'Copiar renglón', atajo: 'Ctrl+C', accion: copiarFilas },
+            { texto: 'Duplicar', accion: function () { duplicar(f); }, desactivado: !puede['presupuestos.crear'] },
             null,
             { texto: 'Detalle del presupuesto', atajo: 'Enter', accion: function () { abrirDetalle(id); } },
             { texto: 'Ver historial', accion: function () { historial(id); } }

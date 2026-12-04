@@ -25,11 +25,12 @@ return [
                     'Arrastra un encabezado a otro lugar para **mover la columna**.',
                     'Con los botones de **ojo** y **chincheta** ocultas o fijas columnas; el número dice cuántas hay.',
                     '**⋮ › Quitar filtros** limpia todo; **Refrescar** vuelve a leer la lista.',
-                    '**Clic derecho** sobre un presupuesto: **Abrir ACN-…** (su hoja de partidas y conceptos), abrirlo en otra pestaña del navegador, **Copiar**, Detalle, Ver historial, Anclar, Compartir y Eliminar. Si tenías varios seleccionados y das clic derecho sobre uno de ellos, «Eliminar» toma todos los seleccionados.',
+                    '**Clic derecho** sobre un presupuesto: **Abrir ACN-…** (su hoja de partidas y conceptos), abrirlo en otra pestaña del navegador, **Copiar**, **Duplicar**, Detalle, Ver historial, Anclar, Compartir y Eliminar. Si tenías varios seleccionados y das clic derecho sobre uno de ellos, «Copiar» y «Eliminar» toman todos los seleccionados.',
                 ],
                 'notas' => [
                     'Lo que acomodas (columnas, orden, agrupación) se recuerda en tu navegador. «Restablecer config. grid» lo regresa a como venía.',
-                    '**Copiar** crea otro presupuesto con su propio código (ej. ACN-000146 → ACN-000149), con nombre «… (copia)», en BORRADOR y a tu nombre, con los mismos datos generales, opciones, partidas, conceptos y matrices; queda seleccionado en la lista. No copia el historial, los documentos, Facturas y Easy-Glass ni la obra. Pide el permiso de crear presupuestos.',
+                    '**Copiar** (`Ctrl+C`) pasa los renglones seleccionados al portapapeles con las columnas que se ven y sus encabezados: pégalos en Excel o en un correo con `Ctrl+V`.',
+                    '**Duplicar** crea otro presupuesto con su propio código (ej. ACN-000146 → ACN-000149), con nombre «… (copia)», en BORRADOR y a tu nombre, con los mismos datos generales, opciones, partidas, conceptos y matrices; queda seleccionado en la lista. No copia el historial, los documentos, Facturas y Easy-Glass ni la obra. Pide el permiso de crear presupuestos.',
                 ],
             ],
             [

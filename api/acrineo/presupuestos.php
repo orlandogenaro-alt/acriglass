@@ -15,7 +15,7 @@
 //          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
 //   GET    …/obra  la obra ligada (Control de obra)  ·  &q=texto busca obras sin presupuesto  ·  POST {obra_id} liga  ·  DELETE desliga
 //          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
-//   POST   api/acrineo/presupuestos/{id}/copiar          copia completa como otro ACN-… (includes/acrineo/copiar.php)
+//   POST   api/acrineo/presupuestos/{id}/copiar          Duplicar: copia completa como otro ACN-… (includes/acrineo/copiar.php)
 //   GET    api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS&ini=&fin=   tablero de Bienvenido
 // Equivalente sin rutas limpias: api/acrineo/presupuestos.php?id={id}&recurso=historial|documentos|respaldo
 define('ACRI_API', true);
@@ -68,14 +68,14 @@ try {
         acrineoFijar($id, $usuario, !empty(entrada()['fijar']));
         responder(['ok' => true]);
     }
-    // ----- Copiar el presupuesto completo (Catálogo › clic derecho › Copiar): otro ACN-… a nombre de quien copia -----
+    // ----- Duplicar el presupuesto completo (Catálogo › clic derecho › Duplicar): otro ACN-… a nombre de quien copia -----
     //   POST ?id=N&recurso=copiar
     if ($recurso === 'copiar' && $id && $metodo === 'POST') {
         necesita($puede, 'presupuestos.crear');
         acrineoExigirAcceso($id, $usuario, 'lectura');
         require_once __DIR__ . '/../../includes/acrineo/copiar.php';
         $r = acrineoCopiarPresupuesto($id, $usuario);
-        responder(['ok' => true, 'copia' => $r, 'mensaje' => "Se copió {$r['origen']} como {$r['codigo']}."], 201);
+        responder(['ok' => true, 'copia' => $r, 'mensaje' => "Se duplicó {$r['origen']}: el nuevo es {$r['codigo']}."], 201);
     }
     // Acceso por presupuesto (compartidos): consultar pide Lectura; cambiar, Escritura
     if ($id) acrineoExigirAcceso($id, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');

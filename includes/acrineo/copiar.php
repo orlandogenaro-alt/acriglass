@@ -1,5 +1,5 @@
 <?php
-// ACRINEO · Copiar un presupuesto completo (Catálogo de presupuestos › clic derecho › Copiar): crea otro ACN-… con los
+// ACRINEO · Copiar un presupuesto completo (Catálogo de presupuestos › clic derecho › Duplicar): crea otro ACN-… con los
 // mismos datos generales, opciones, partidas, conceptos y matrices (con sus submatrices), en BORRADOR y a nombre de
 // quien copia. NO copia lo que es del original: historial, documentos, Facturas y Easy-Glass (ligados y archivos),
 // compartidos, anclados ni su obra.
@@ -94,8 +94,8 @@ function acrineoCopiarPresupuesto(int $origenId, string $usuario): array
         }
 
         $codigo = 'ACN-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
-        acrineoRegistrar($id, $usuario, 'CREAR', [['Presupuesto', null, "$codigo · copia de {$o['codigo']} · {$o['nombre']}"]]);
-        acrineoRegistrar($origenId, $usuario, 'COPIAR', [['Se copió a', null, $codigo]]);
+        acrineoRegistrar($id, $usuario, 'CREAR', [['Presupuesto', null, "$codigo · duplicado de {$o['codigo']} · {$o['nombre']}"]]);
+        acrineoRegistrar($origenId, $usuario, 'COPIAR', [['Se duplicó como', null, $codigo]]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

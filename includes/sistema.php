@@ -133,7 +133,11 @@ function avatarContenido(?string $foto, string $inicial): string
 function recurso(string $ruta): string
 {
     $archivo = ACRI_RAIZ . '/' . $ruta;
-    return e($ruta . (is_file($archivo) ? '?v=' . filemtime($archivo) : ''));
+    // En Vercel la fecha de los archivos no cambia entre despliegues: se agrega el commit / despliegue para que el
+    // navegador baje el JS y el CSS nuevos (si no, se queda con los viejos en caché)
+    static $despliegue = null;
+    $despliegue ??= substr((string) (getenv('VERCEL_GIT_COMMIT_SHA') ?: getenv('VERCEL_DEPLOYMENT_ID') ?: ''), 0, 12);
+    return e($ruta . (is_file($archivo) ? '?v=' . filemtime($archivo) . ($despliegue !== '' ? '-' . $despliegue : '') : ''));
 }
 
 function e($texto): string

@@ -15,7 +15,8 @@
 //          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
 //   GET    …/obra  la obra ligada (Control de obra)  ·  &q=texto busca obras sin presupuesto  ·  POST {obra_id} liga  ·  DELETE desliga
 //          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
-//   POST   api/acrineo/presupuestos/{id}/copiar          Duplicar: copia completa como otro ACN-… (includes/acrineo/copiar.php)
+//   GET    …/resumen  material, mano de obra, visitas y ganancia (presupuestado y real)  ·  PUT {visitas}  visitas planeadas
+//   POST   api/acrineo/presupuestos/{id}/copiar         Duplicar: copia completa como otro ACN-… (includes/acrineo/copiar.php)
 //   GET    api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS&ini=&fin=   tablero de Bienvenido
 // Equivalente sin rutas limpias: api/acrineo/presupuestos.php?id={id}&recurso=historial|documentos|respaldo
 define('ACRI_API', true);
@@ -232,6 +233,14 @@ try {
             necesita($puede, 'presupuestos.editar');
             if ($metodo === 'POST') responder(['ok' => true, 'mensaje' => 'Obra ligada.'] + acrineoObraLigar($id, (int) (entrada()['obra_id'] ?? 0), $usuario));
             if ($metodo === 'DELETE') responder(['ok' => true, 'mensaje' => 'Obra desligada.'] + acrineoObraDesligar($id, $usuario));
+            break;
+
+        case 'resumen':   // Resumen para dirección: material, mano de obra, visitas y ganancia (includes/acrineo/resumen.php)
+            require_once __DIR__ . '/../../includes/acrineo/resumen.php';
+            if (!acrineoObtener($id)) error('El presupuesto no existe o fue eliminado.', 404);
+            if ($metodo === 'GET') responder(['ok' => true] + acrineoResumen($id));
+            necesita($puede, 'presupuestos.editar');
+            if ($metodo === 'PUT') responder(['ok' => true, 'mensaje' => 'Visitas planeadas guardadas.'] + acrineoResumenVisitas($id, entrada()['visitas'] ?? null, $usuario));
             break;
 
         default:

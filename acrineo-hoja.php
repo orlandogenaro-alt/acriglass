@@ -78,6 +78,7 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
         </a>
         <button type="button" class="an-btn an-mini" id="anHojaDetalle"><?= anIcono('editar') ?>Detalle</button>
         <button type="button" class="an-btn an-mini" id="anHojaLigados" title="Facturas y pedidos de Microsip y presupuestos de Easy-Glass ligados a este presupuesto"><?= anIcono('ligar') ?>Facturas y Easy-Glass</button>
+        <button type="button" class="an-btn an-mini" id="anHojaResumen" title="Para dirección: cuánto cuesta el material y la mano de obra, cuántas visitas a la obra y cuánto se gana, presupuestado contra real"><?= anIcono('grafica') ?>Resumen</button>
         <?php if (acrineoObraPuedeVer()): ?><button type="button" class="an-btn an-mini" id="anHojaObra" title="La obra de este presupuesto en Registro de Obras: avance, facturación, material, mano de obra, gastos, estimaciones…"><?= anIcono('obra') ?>Control de obra</button><?php endif; ?>
         <span class="an-menu-cont">
             <button type="button" class="an-btn an-mini" id="anHojaImprimir" aria-haspopup="menu" aria-expanded="false" title="Imprimir el presupuesto o exportarlo a Excel con la Hoja Membretada"><?= anIcono('imprimir') ?>Imprimir ▾</button>
@@ -313,6 +314,7 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
 <?php require __DIR__ . '/includes/acrineo/vistas/reportes.php'; ?>
 <?php require __DIR__ . '/includes/acrineo/vistas/ligados.php'; ?>
 <?php if (acrineoObraPuedeVer()) require __DIR__ . '/includes/acrineo/vistas/obra.php'; ?>
+<?php require __DIR__ . '/includes/acrineo/vistas/resumen.php'; ?>
 <?php require __DIR__ . '/includes/acrineo/vistas/opciones.php'; ?>
 <script>
     window.ACRINEO = <?= json_encode($cfgCliente, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_PRESERVE_ZERO_FRACTION) ?>;
@@ -342,6 +344,7 @@ $titulo = $ctx ? $ctx['codigo'] . ' · ' . $ctx['nombre'] : 'Presupuesto';
 <script src="<?= recurso('js/acrineo/opciones-generales.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-ligados.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-obra.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/hoja-resumen.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-catalogo-ppto.js') ?>"></script>
 <?php if ($puede['presupuestos.crear']): ?><script src="<?= recurso('js/acrineo/importar-neodata.js') ?>"></script><?php endif; ?>
 <script src="<?= recurso('js/acrineo/hoja-procesos.js') ?>"></script>

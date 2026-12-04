@@ -1161,3 +1161,28 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-ob-opciones { display: flex; gap: 8px; }
 .an-ob-opciones .an-btn svg.i, #anObAbrir svg.i { width: 14px; height: 14px; margin-right: 4px; }
 .an-ob-sub { margin: 6px 0 0; font-size: 13px; }
+
+/* ---------- Resumen del presupuesto para dirección (includes/acrineo/vistas/resumen.php) ---------- */
+.an-resumen-dlg { width: min(900px, 96vw); max-height: 92vh; }
+.an-resumen-dlg .an-titulo-barra > svg.i { width: 18px; height: 18px; }
+#anRsRefrescar svg.i { width: 14px; height: 14px; margin-right: 4px; }
+.an-rs-cuerpo { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; overflow: auto; min-height: 0; }
+.an-rs-cab { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.an-rs-tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.an-rs-tarjeta { border: 1px solid var(--borde); border-radius: 8px; background: var(--sub); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.an-rs-tarjeta h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.an-rs-cifra { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.an-rs-cifra small { font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.an-rs-ganancia .an-rs-cifra { color: var(--verde); }
+.an-rs-real { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.an-rs-visitas { display: flex; align-items: baseline; gap: 6px; }
+.an-rs-visitas input { width: 80px; font: inherit; font-size: 20px; font-weight: 700; padding: 0 4px; border: 1px solid var(--borde); border-radius: 4px; background: var(--input, transparent); color: inherit; }
+.an-rs-visitas input:disabled { border-color: transparent; background: transparent; }
+.an-rs-tabla td.num, .an-rs-tabla th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.an-rs-tabla .an-rs-pct { color: var(--texto-2); }
+.an-rs-tabla tr.an-rs-sub td { font-weight: 600; border-top: 1px solid var(--borde); }
+.an-rs-tabla tr.an-rs-total td { font-weight: 700; font-size: 13px; border-top: 2px solid var(--borde); }
+.an-rs-mal, .an-rs-ganancia .an-rs-cifra.an-rs-mal { color: var(--rojo); }
+.an-rs-bien { color: var(--verde); }
+.an-rs-visitas-det summary { cursor: pointer; font-size: 13px; }
+@media (max-width: 720px) { .an-rs-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

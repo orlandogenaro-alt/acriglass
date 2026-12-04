@@ -112,12 +112,37 @@ return [
             [
                 'id' => 'respaldar',
                 'titulo' => 'Respaldar presupuestos',
+                'para' => 'Guardar una copia completa de uno o varios presupuestos en un archivo, para restaurarla después si algo se borra o se descompone.',
                 'pasos' => [
-                    'Marca uno o varios presupuestos en el catálogo.',
-                    'Da clic en **Respaldar**: se descarga un archivo `.json` con todo (partidas, conceptos y matrices).',
-                    'Guárdalo en un lugar seguro.',
+                    'Marca uno o varios presupuestos en el catálogo (hasta 100).',
+                    'Da clic en **Respaldar**: se descarga un archivo `.json` (ej. `acrineo-respaldo-2026-12-04.json`).',
+                    'Guárdalo en un lugar seguro (carpeta de la obra, Drive…).',
                 ],
-                'notas' => ['El respaldo no se manda por correo; queda en tus Descargas.'],
+                'notas' => [
+                    'Trae **todo el presupuesto**: Detalle (cliente, licitación, cálculo, configuración), opciones (FASAR, monedas, insumos, costos horarios), partidas y subpartidas, conceptos con sus cantidades y matrices con submatrices.',
+                    'NO trae el historial, los archivos de Documentos (solo su lista), Facturas y Easy-Glass, con quién está compartido ni la obra ligada.',
+                    'Los respaldos bajados **antes del 04/12/2026** solo traían el Detalle y no se pueden restaurar: vuelve a respaldar.',
+                    'También puedes recibirlo por correo desde la ventana **Cálculo** (Enviar respaldo por correo); es el mismo archivo.',
+                ],
+            ],
+            [
+                'id' => 'restaurar-respaldo',
+                'titulo' => 'Restaurar un respaldo',
+                'para' => 'Volver a poner un presupuesto como estaba cuando se respaldó, desde el archivo `.json` de «Respaldar».',
+                'pasos' => [
+                    'En el catálogo de presupuestos da clic en **⋮** (junto a Respaldar) › **Restaurar respaldo…**',
+                    'En la ventana elige el archivo `.json`. Sale la fecha del respaldo, quién lo hizo y un renglón por presupuesto con sus partidas, conceptos y si **ya existe en el sistema**.',
+                    'En la columna **Restaurar** elige para **cada** presupuesto: **Como presupuesto nuevo**, **Encima del actual (ACN-…)** o **No restaurar**.',
+                    'Da clic en **Restaurar**. Si elegiste «Encima del actual» te pide confirmar.',
+                    'En **Resultado** sale ✔ con el código que quedó (y cuántas partidas y conceptos) o ✖ con el motivo. El catálogo se refresca solo.',
+                    'Abre el presupuesto, revisa los importes y, si hace falta, da **Calcular**.',
+                ],
+                'notas' => [
+                    '**Como presupuesto nuevo**: crea otro ACN-… con nombre «… (restaurado)», en **BORRADOR** y a tu nombre. El presupuesto actual no se toca; compara los dos y elimina el que sobre. Pide permiso de crear presupuestos.',
+                    '**Encima del actual**: reemplaza en el presupuesto con el mismo código el Detalle, las opciones, partidas, conceptos y matrices por lo del respaldo. Conserva su código, propietario, historial, documentos, Facturas y Easy-Glass, compartidos y obra. **Lo que se hizo después del respaldo se pierde.** Si estaba eliminado, vuelve a aparecer. Pide permiso de modificar presupuestos (y Escritura si está compartido contigo).',
+                    'Queda en la Bitácora: «Creó el presupuesto · restaurado del respaldo de ACN-…» o «Modificó · Restauró el respaldo».',
+                    'Si el presupuesto ya no existe en el sistema, solo se puede restaurar como nuevo.',
+                ],
             ],
             [
                 'id' => 'eliminar-presupuesto',

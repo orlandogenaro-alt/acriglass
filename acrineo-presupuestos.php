@@ -85,6 +85,9 @@ $cfgCliente = [
                 <div class="an-menu" id="anMenuMas" role="menu" hidden>
                     <button type="button" role="menuitem" data-menu="abrir"><?= anIcono('editar') ?>Abrir detalle</button>
                     <button type="button" role="menuitem" data-menu="historial"><?= anIcono('historial') ?>Ver historial</button>
+                    <?php if ($puede['presupuestos.crear'] || $puede['presupuestos.editar']): ?>
+                    <button type="button" role="menuitem" data-menu="restaurar" title="Sube un archivo de «Respaldar» y restaura sus presupuestos"><?= anIcono('subir') ?>Restaurar respaldo…</button>
+                    <?php endif; ?>
                     <?php if ($puede['presupuestos.eliminar']): ?>
                     <button type="button" role="menuitem" data-menu="eliminar"><?= anIcono('borrar') ?>Eliminar seleccionados</button>
                     <?php endif; ?>
@@ -124,6 +127,7 @@ $cfgCliente = [
 <?php require __DIR__ . '/includes/acrineo/vistas/detalle.php'; ?>
 <?php require __DIR__ . '/includes/acrineo/vistas/dialogos.php'; ?>
 <?php if ($puede['presupuestos.crear']) require __DIR__ . '/includes/acrineo/vistas/neodata.php'; ?>
+<?php if ($puede['presupuestos.crear'] || $puede['presupuestos.editar']) require __DIR__ . '/includes/acrineo/vistas/restaurar.php'; ?>
 <script>
     window.ACRINEO = <?= json_encode($cfgCliente, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_PRESERVE_ZERO_FRACTION) ?>;
 </script>
@@ -141,6 +145,7 @@ $cfgCliente = [
 <script src="<?= recurso('js/acrineo/opciones-generales.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/compartir.js') ?>"></script>
 <?php if ($puede['presupuestos.crear']): ?><script src="<?= recurso('js/acrineo/importar-neodata.js') ?>"></script><?php endif; ?>
+<?php if ($puede['presupuestos.crear'] || $puede['presupuestos.editar']): ?><script src="<?= recurso('js/acrineo/restaurar-respaldo.js') ?>"></script><?php endif; ?>
 <?php endif; ?>
 </body>
 </html>

@@ -9,7 +9,8 @@
 //   GET    api/acrineo/presupuestos/{id}/documentos      lista  ·  &doc={n}&modo=ver|descargar  el archivo
 //   POST   api/acrineo/presupuestos/{id}/documentos      subir (multipart: tipo, moneda, archivo)
 //   DELETE api/acrineo/presupuestos/{id}/documentos?doc={n}
-//   GET    api/acrineo/presupuestos/respaldo?ids=1,2     descarga el respaldo JSON
+//   GET    api/acrineo/presupuestos/respaldo?ids=1,2     descarga el respaldo JSON (completo, includes/acrineo/respaldo.php)
+//   POST   api/acrineo/presupuestos.php?recurso=restaurar  restaura un presupuesto del respaldo (nuevo o encima del actual)
 //   GET    api/acrineo/presupuestos/{id}/ligados         facturas y folios de Easy-Glass ligados  ·  &q=texto  busca para ligar
 //   POST   api/acrineo/presupuestos/{id}/ligados         liga un folio de la búsqueda  ·  DELETE …/ligados?ligado={n}
 //          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
@@ -82,9 +83,36 @@ try {
     if ($id) acrineoExigirAcceso($id, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
     foreach ($metodo === 'DELETE' || $recurso === 'respaldo' ? idsParametro() : [] as $x) acrineoExigirAcceso($x, $usuario, $metodo === 'GET' ? 'lectura' : 'escritura');
 
+    // ----- Restaurar respaldo (Catálogo › ⋮ › Restaurar respaldo): un presupuesto del archivo por petición -----
+    //   POST ?recurso=restaurar {modo: nuevo|reemplazar, generado, presupuesto: {… datos: {tabla: [renglones]}}}
+    //   nuevo = otro ACN-… en BORRADOR (pide crear) · reemplazar = encima del que tiene su mismo código (pide editar y Escritura)
+    if ($recurso === 'restaurar' && !$id && $metodo === 'POST') {
+        require_once __DIR__ . '/../../includes/acrineo/respaldo.php';
+        $in = entrada();
+        $modo = (string) ($in['modo'] ?? '');
+        necesita($puede, $modo === 'reemplazar' ? 'presupuestos.editar' : 'presupuestos.crear');
+        $p = is_array($in['presupuesto'] ?? null) ? $in['presupuesto'] : [];
+        $p['respaldo_generado'] = (string) ($in['generado'] ?? '');
+        $r = acrineoRestaurar($p, $modo, $usuario, fn(int $x) => acrineoExigirAcceso($x, $usuario, 'escritura'));
+        responder(['ok' => true, 'restaurado' => $r, 'mensaje' => $modo === 'nuevo'
+            ? "Se restauró {$r['origen']} como {$r['codigo']}." : "Se restauró {$r['codigo']} con el respaldo."]);
+    }
+    // ----- Restaurar: qué presupuestos del archivo ya existen (para ofrecer «encima del actual») -----
+    //   POST ?recurso=restaurar_existen {codigos: [...]}  → {codigo: {id, nombre, eliminado}}
+    if ($recurso === 'restaurar_existen' && !$id && $metodo === 'POST') {
+        require_once __DIR__ . '/../../includes/acrineo/respaldo.php';
+        $out = [];
+        foreach (array_slice((array) (entrada()['codigos'] ?? []), 0, 100) as $c) {
+            $f = acrineoRestDestino((string) $c);
+            if ($f) $out[(string) $c] = ['id' => (int) $f['presupuesto_id'], 'nombre' => $f['nombre'], 'eliminado' => in_array($f['eliminado'], [true, 't', 1, '1'], true)];
+        }
+        responder(['ok' => true, 'existen' => (object) $out]);
+    }
+
     // ----- Respaldo (descarga) -----
     if ($recurso === 'respaldo' && $metodo === 'GET') {
         necesita($puede, 'presupuestos.respaldar');
+        require_once __DIR__ . '/../../includes/acrineo/respaldo.php';
         $ids = $id ? [$id] : idsParametro();
         $json = json_encode(acrineoRespaldo($ids, $usuario), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         header('Content-Type: application/json; charset=utf-8');

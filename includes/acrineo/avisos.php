@@ -111,6 +111,7 @@ function acrineoRespaldoCorreo(int $id, string $usuario): string
     $correos = acrineoCorreosDe([$usuario]);
     if (!$correos) return 'No se envió el respaldo: tu usuario no tiene correo (Administración › Usuarios).';
     try {
+        require_once __DIR__ . '/respaldo.php';
         $r = acrineoRespaldo([$id], $usuario);
         $p = $r['presupuestos'][0];
         $nombre = 'respaldo-' . preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $p['codigo']) . '-' . date('Ymd-His') . '.json';

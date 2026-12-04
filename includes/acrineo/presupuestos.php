@@ -369,20 +369,3 @@ function acrineoEliminar(array $ids, string $usuario, bool $avisar = false): int
 }
 
 // ---------- Respaldo ----------
-
-// JSON con el detalle completo de los presupuestos (sin el contenido de los documentos, solo sus datos)
-function acrineoRespaldo(array $ids, string $usuario): array
-{
-    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
-    if (!$ids) throw new AcrineoError('Selecciona al menos un presupuesto.');
-    if (count($ids) > 100) throw new AcrineoError('Se pueden respaldar hasta 100 presupuestos a la vez.');
-    $lista = [];
-    foreach ($ids as $id) {
-        $p = acrineoObtener($id);
-        if ($p === null) continue;
-        $p['documentos'] = acrineoDocListar($id);
-        $lista[] = $p;
-    }
-    if (!$lista) throw new AcrineoError('Los presupuestos seleccionados ya no existen.', 404);
-    return ['sistema' => 'ACRINEO · ACRI GLASS', 'formato' => 1, 'generado' => date('c'), 'usuario' => $usuario, 'presupuestos' => $lista];
-}

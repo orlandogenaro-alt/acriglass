@@ -25,6 +25,7 @@ return [
                     'Arrastra un encabezado a otro lugar para **mover la columna**.',
                     'Con los botones de **ojo** y **chincheta** ocultas o fijas columnas; el número dice cuántas hay.',
                     '**⋮ › Quitar filtros** limpia todo; **Refrescar** vuelve a leer la lista.',
+                    '**Clic derecho** sobre un presupuesto: **Abrir ACN-…** (su hoja de partidas y conceptos), abrirlo en otra pestaña del navegador, Detalle, Ver historial, Anclar, Compartir y Eliminar. Si tenías varios seleccionados y das clic derecho sobre uno de ellos, «Eliminar» toma todos los seleccionados.',
                 ],
                 'notas' => ['Lo que acomodas (columnas, orden, agrupación) se recuerda en tu navegador. «Restablecer config. grid» lo regresa a como venía.'],
             ],

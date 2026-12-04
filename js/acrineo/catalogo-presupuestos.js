@@ -454,6 +454,34 @@
         var tr = e.target.closest('tr[data-id]');
         if (tr && !e.target.closest('button, input')) abrirDetalle(+tr.dataset.id);
     });
+    // Clic derecho sobre un presupuesto: Abrir (la hoja), detalle, historial, anclar, compartir y eliminar.
+    // Si el renglón no estaba seleccionado, queda seleccionado él solo (como en el explorador de Windows).
+    tbody.addEventListener('contextmenu', function (e) {
+        var tr = e.target.closest('tr[data-id]');
+        if (!tr || !AN.rejilla) return;
+        var id = +tr.dataset.id;
+        var f = todas().find(function (x) { return x.id === id; });
+        if (!f) return;
+        if (!st.sel.has(id)) { st.sel = new Set([id]); st.ancla = id; pintarSeleccion(); }
+        tr.focus();
+        var hoja = 'acrineo-hoja.php?id=' + id;
+        var varios = st.sel.size > 1;
+        var acciones = [
+            { texto: 'Abrir ' + f.codigo, accion: function () { location.href = hoja; } },
+            { texto: 'Abrir en otra pestaña del navegador', accion: function () { window.open(hoja, '_blank', 'noopener'); } },
+            null,
+            { texto: 'Detalle del presupuesto', atajo: 'Enter', accion: function () { abrirDetalle(id); } },
+            { texto: 'Ver historial', accion: function () { historial(id); } }
+        ];
+        if (st.fijarDisponible) acciones.push({ texto: f.fijado ? 'Desanclar (quitar de arriba)' : 'Anclar arriba del catálogo', accion: function () {
+            AN.api.post(AN.api.url(AN.api.PRESUPUESTOS, { id: id, recurso: 'fijar' }), { fijar: !f.fijado })
+                .then(function () { cargar(); }).catch(function (err) { AN.ui.aviso(err.message, 'error'); });
+        } });
+        if ($('anCompartir')) acciones.push({ texto: 'Compartir…', accion: compartir, desactivado: varios });
+        if (puede['presupuestos.eliminar']) acciones.push(null, { texto: varios ? 'Eliminar los ' + st.sel.size + ' seleccionados' : 'Eliminar', atajo: 'Supr',
+            accion: function () { eliminar(Array.from(st.sel)); } });
+        AN.rejilla.contextual('presupuestos', e, acciones);
+    });
     tbody.addEventListener('keydown', function (e) {
         var tr = e.target.closest('tr[data-id]');
         if (!tr || e.target !== tr) return;

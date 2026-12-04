@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-04',
+        'cambios' => [
+            ['nuevo', 'ACRINEO: clic derecho en el Catálogo de presupuestos', 'En la lista de presupuestos, el clic derecho sobre cualquier renglón abre un menú con «Abrir ACN-…» (la hoja del presupuesto), «Abrir en otra pestaña del navegador», Detalle del presupuesto, Ver historial, Anclar/Desanclar, Compartir y Eliminar (según tus permisos), además de Config. grid. El renglón queda seleccionado; si ya había varios seleccionados, Eliminar los toma todos. Está también en el Manual de usuario (Buscar, filtrar y ordenar presupuestos).'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-03',
         'cambios' => [
             ['mejora', 'Manual: liberar la obra del presupuesto y buscador F7', 'El Manual de usuario (capítulo 7) tiene los temas nuevos «Cambiar o liberar la obra del presupuesto» (Quitar liga o Cancelar la obra) y «Buscar una opción del menú (F7)», y en «Control de obra» el aviso de guardar la obra nueva con dirección, contacto y responsable.'],

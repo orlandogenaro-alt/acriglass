@@ -49,6 +49,47 @@ require_once __DIR__ . '/campos.php';
     </div>
 </dialog>
 
+<!-- Teclas rápidas F1 (js/acrineo/teclas.js) -->
+<dialog class="an-dialogo an-teclas" id="anTeclas" aria-labelledby="anTeclasTitulo">
+    <div class="an-titulo-barra">
+        <h2 id="anTeclasTitulo">Teclas rápidas</h2>
+        <button type="button" class="an-cerrar" data-cerrar aria-label="Cerrar"><?= anIcono('cerrar') ?></button>
+    </div>
+    <div class="an-cuerpo">
+        <table class="an-tabla an-teclas-tabla">
+            <tbody>
+                <tr class="an-grupo"><td colspan="2">En cualquier parte de ACRINEO</td></tr>
+                <tr><td><kbd>F1</kbd></td><td>Esta ventana de teclas rápidas</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>Catálogo de presupuestos</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></td><td>Catálogo de maestros (elige un presupuesto y se abre como maestro, solo consulta)</td></tr>
+                <tr><td><kbd>F8</kbd></td><td>Búsqueda general en todos los presupuestos</td></tr>
+                <tr><td><kbd>Shift</kbd>+<kbd>H</kbd></td><td>Configuración (tema, idioma, acoplador de insumos)</td></tr>
+                <tr><td><kbd>F11</kbd></td><td>Opciones generales</td></tr>
+                <tr><td><kbd>F7</kbd></td><td>Buscador del menú del sistema</td></tr>
+                <tr class="an-grupo"><td colspan="2">Catálogo de presupuestos</td></tr>
+                <tr><td><kbd>Enter</kbd></td><td>Detalle del presupuesto seleccionado</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Copiar los renglones seleccionados (para Excel)</td></tr>
+                <tr><td><kbd>Supr</kbd></td><td>Eliminar los seleccionados</td></tr>
+                <tr class="an-grupo"><td colspan="2">Hoja del presupuesto</td></tr>
+                <tr><td><kbd>F4</kbd></td><td>Presupuesto completo</td></tr>
+                <tr><td><kbd>F9</kbd></td><td>Catálogo general de insumos</td></tr>
+                <tr><td><kbd>F10</kbd></td><td>Cálculo</td></tr>
+                <tr><td><kbd>F12</kbd></td><td>Detalle del presupuesto</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Sobrecosto</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Actualizar costos y matrices</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>FASAR</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Imprimir reportes</td></tr>
+                <tr class="an-grupo"><td colspan="2">Matriz</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>N</kbd></td><td>Agregar un renglón</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Deshacer / rehacer</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Guardar la matriz</td></tr>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copiar / pegar renglones entre matrices</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Cerrar la ventana abierta</td></tr>
+            </tbody>
+        </table>
+    </div>
+</dialog>
+
 <!-- Búsqueda general F8 (js/acrineo/busqueda-general.js) -->
 <dialog class="an-dialogo an-historial an-busqueda-general" id="anBusquedaGeneral" aria-labelledby="anBgTitulo">
     <div class="an-titulo-barra">

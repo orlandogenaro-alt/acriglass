@@ -346,6 +346,7 @@ $titulo = $ctx ? (!empty($maestro) ? 'Maestro · ' : '') . $ctx['codigo'] . ' ·
 <script src="<?= recurso('js/acrineo/hoja-reportes.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-configurar.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/busqueda-general.js') ?>"></script>
+<script src="<?= recurso('js/acrineo/teclas.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/opciones-generales.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-ligados.js') ?>"></script>
 <script src="<?= recurso('js/acrineo/hoja-obra.js') ?>"></script>

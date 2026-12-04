@@ -1200,3 +1200,7 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-bg-menu button { display: block; width: 100%; padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 4px; cursor: pointer; }
 .an-bg-menu button:hover, .an-bg-menu button:focus-visible { background: var(--azul-suave); outline: none; }
 .an-bg-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--borde); }
+.an-teclas { width: min(620px, 96vw); }
+.an-teclas .an-cuerpo { max-height: 75vh; overflow: auto; }
+.an-teclas-tabla td:first-child { white-space: nowrap; width: 1%; padding-right: 16px; }
+.an-teclas-tabla kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--borde-2, var(--borde)); border-bottom-width: 2px; border-radius: 4px; background: var(--tarjeta); font: 600 12px/1.4 inherit; text-align: center; }

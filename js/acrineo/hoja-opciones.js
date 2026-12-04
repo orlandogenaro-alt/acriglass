@@ -12,6 +12,7 @@
     var ACCIONES = {
         completo: function () { if (AN.hojaCompleto) AN.hojaCompleto.abrir(); },
         busqueda: function () { if (AN.busquedaGeneral) AN.busquedaGeneral.abrir(); },
+        teclas: function () { if (AN.teclas) AN.teclas.abrir(); },
         configuracion: function () { if (AN.opcGenerales) AN.opcGenerales.configuracion(); },
         unir: function () { if (AN.hojaProcesos) AN.hojaProcesos.recibir(); },
         opc_generales: function () { if (AN.opcGenerales) AN.opcGenerales.abrir(); },

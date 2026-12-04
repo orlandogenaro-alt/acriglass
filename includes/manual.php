@@ -510,11 +510,13 @@ return [
                 'id' => 'teclas',
                 'titulo' => 'Teclas rápidas',
                 'pasos' => [
+                    '`F1` abre la ventana **Teclas rápidas** con la lista completa (también en Opciones del presupuesto › Teclas rápidas).',
+                    '`Ctrl+Shift+A` Catálogo de presupuestos · `Ctrl+Shift+M` Catálogo de maestros (eliges un presupuesto y se abre como maestro, solo consulta).',
                     '`F2` editar · `F4` Presupuesto completo · `F8` Búsqueda general · `F9` Catálogo general · `F10` Cálculo · `F11` Opciones generales · `F12` Detalle.',
                     '`Ctrl+P` / `Ctrl+Shift+P` Imprimir · `Ctrl+Shift+U` Actualizar costos · `Ctrl+Shift+F` FASAR · `Ctrl+Shift+S` Sobrecosto · `Shift+H` Configuración.',
                     'En edición: `Ctrl+Z` deshacer · `Ctrl+Y` rehacer · `Insert` nuevo · `Supr` borrar · `Esc` cancelar.',
                 ],
-                'notas' => ['Algunos navegadores usan `F11` para pantalla completa; si pasa, usa el botón «Opciones generales».'],
+                'notas' => ['Algunos navegadores usan `F11` para pantalla completa; si pasa, usa el botón «Opciones generales».', 'Si `Ctrl+Shift+A` abre la búsqueda de pestañas del navegador, da clic primero dentro de ACRINEO.'],
             ],
             [
                 'id' => 'facturas-easyglass',

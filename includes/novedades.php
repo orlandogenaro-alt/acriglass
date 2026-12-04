@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-04',
         'cambios' => [
+            ['nuevo', 'ACRINEO: Copiar un presupuesto', 'En el Catálogo de presupuestos, clic derecho › «Copiar» (abajo de «Abrir en otra pestaña del navegador») crea otro presupuesto con su propio código ACN-…, nombre «… (copia)», en BORRADOR y a nombre de quien copia, con los mismos datos generales, opciones, partidas, conceptos y matrices (con submatrices). No copia historial, documentos, Facturas y Easy-Glass ni la obra. Queda en el historial de los dos presupuestos. Pide el permiso de crear presupuestos. Está en el Manual de usuario.'],
             ['nuevo', 'ACRINEO: clic derecho en el Catálogo de presupuestos', 'En la lista de presupuestos, el clic derecho sobre cualquier renglón abre un menú con «Abrir ACN-…» (la hoja del presupuesto), «Abrir en otra pestaña del navegador», Detalle del presupuesto, Ver historial, Anclar/Desanclar, Compartir y Eliminar (según tus permisos), además de Config. grid. El renglón queda seleccionado; si ya había varios seleccionados, Eliminar los toma todos. Está también en el Manual de usuario (Buscar, filtrar y ordenar presupuestos).'],
         ],
     ],

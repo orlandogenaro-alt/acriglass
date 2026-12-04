@@ -12,6 +12,7 @@ const ACRINEO_ACCIONES_HISTORIAL = [
     'DESLIGAR'  => 'Quitó lo ligado',
     'ARCHIVO'   => 'Archivo (Facturas y Easy-Glass)',
     'OBRA'      => 'Control de obra',
+    'COPIAR'    => 'Copió el presupuesto',
 ];
 
 // IP de quien hace la petición (en Vercel llega en X-Forwarded-For)

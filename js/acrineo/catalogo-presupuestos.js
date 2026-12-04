@@ -243,6 +243,22 @@
         }
     }
 
+    // Copia completa (datos, opciones, partidas, conceptos y matrices) como otro ACN-… en BORRADOR (includes/acrineo/copiar.php)
+    async function copiar(f) {
+        if (!(await AN.ui.confirmar({ titulo: 'Copiar presupuesto', aceptar: 'Copiar',
+            mensaje: '¿Hacer una copia de ' + f.codigo + ' «' + f.nombre + '»?\nSe crea otro presupuesto con su código nuevo, en BORRADOR y a tu nombre, '
+                + 'con los mismos datos, opciones, partidas, conceptos y matrices. No se copian el historial, los documentos, '
+                + 'Facturas y Easy-Glass ni la obra.' }))) return;
+        AN.ui.aviso('Copiando ' + f.codigo + '…', 'info');
+        try {
+            var r = await AN.api.post(AN.api.url(AN.api.PRESUPUESTOS, { id: f.id, recurso: 'copiar' }), {});
+            AN.ui.aviso(r.mensaje, 'ok', 6000);
+            cargar({ seleccionar: r.copia.id });
+        } catch (e) {
+            AN.ui.aviso(e.message, 'error');
+        }
+    }
+
     async function historial(id) {
         var dlg = $('anHistorial');
         var f = todas().find(function (x) { return x.id === id; });
@@ -469,6 +485,7 @@
         var acciones = [
             { texto: 'Abrir ' + f.codigo, accion: function () { location.href = hoja; } },
             { texto: 'Abrir en otra pestaña del navegador', accion: function () { window.open(hoja, '_blank', 'noopener'); } },
+            { texto: 'Copiar', accion: function () { copiar(f); }, desactivado: !puede['presupuestos.crear'] },
             null,
             { texto: 'Detalle del presupuesto', atajo: 'Enter', accion: function () { abrirDetalle(id); } },
             { texto: 'Ver historial', accion: function () { historial(id); } }

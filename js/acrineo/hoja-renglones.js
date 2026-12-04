@@ -12,7 +12,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var esc = AN.ui.esc;
     var tbody = $('anRenglones');
-    var COLS = 13;
+    var COLS = 16;
     var CAMPOS = ['codigo', 'descripcion', 'unidad', 'cantidad', 'costo', 'precio_alzado', 'precio_fijo', 'url', 'tipo', 'pendiente_analizar', 'indirecto_especial_pct'];
     var ICONO_URL = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
     var urlValida = function (u) { return /^https?:\/\/\S+$/i.test(String(u || '').trim()); };
@@ -129,7 +129,8 @@
                     + '" aria-label="Precio"></td>'
                     + '<td class="num" data-importe>' + AN.ui.dinero(importe) + '</td>'
                     + '<td><input class="an-celda-in num" type="number" data-k="tipo" value="' + esc(b.tipo) + '" min="0" max="99" step="1" inputmode="numeric" aria-label="Tipo"></td>'
-                    + '<td><input class="an-celda-in num" type="number" data-k="indirecto_especial_pct" value="' + esc(b.indirecto_especial_pct || '') + '" min="-99.9999" max="1000" step="any" inputmode="decimal" placeholder="' + esc(String(H.ctx.sobrecosto_pct)) + '" title="Indirecto especial: % de sobrecosto propio de este concepto. Vacío = el % general del presupuesto." aria-label="% Indirecto especial"></td><td></td></tr>';
+                    + '<td><input class="an-celda-in num" type="number" data-k="indirecto_especial_pct" value="' + esc(b.indirecto_especial_pct || '') + '" min="-99.9999" max="1000" step="any" inputmode="decimal" placeholder="' + esc(String(H.ctx.sobrecosto_pct)) + '" title="Indirecto especial: % de sobrecosto propio de este concepto. Vacío = el % general del presupuesto." aria-label="% Indirecto especial"></td><td></td>'
+                    + H.celdasMoneda2(b.costo, precio, importe) + '</tr>';
             });
         } else {
             st.filas.forEach(function (r) {
@@ -141,7 +142,7 @@
                     + '<td class="num' + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? ' an-bajo-costo' : '') + '">' + AN.ui.dinero(r.precio) + (r.precio_alzado ? '<span class="an-insignia" title="Precio fijo (capturado, no sale de costo × sobrecosto)">Fijo</span>' : '') + (bajoCosto(r.precio_alzado, r.precio, r.costo) ? '<span class="an-insignia an-insignia-bajo" title="El precio fijo está ABAJO del costo directo: se vende con pérdida. Revisa el precio o bórralo para volver a costo × sobrecosto.">Bajo costo</span>' : '') + '</td><td class="num">' + AN.ui.dinero(r.importe) + '</td>'
                     + '<td class="num">' + esc(r.tipo) + '</td>'
                     + '<td class="num">' + (r.indirecto_especial ? '<span class="an-insignia" title="Indirecto especial: este concepto lleva su propio % de sobrecosto en vez del general">' + esc(Number(r.indirecto_especial_pct).toFixed(4)) + ' %</span>' : '') + '</td>'
-                    + '<td>' + botonPU(r) + '</td></tr>';
+                    + '<td>' + botonPU(r) + '</td>' + H.celdasMoneda2(r.costo, r.precio, r.importe) + '</tr>';
             });
         }
         if (!html && !st.editando && st.filas.length && H.filtro && H.filtro.q) {
@@ -309,6 +310,8 @@
         var pa = tr.querySelector('input[data-k="precio_alzado"]');
         if (pa) pa.checked = !!b.precio_alzado;
         tr.querySelector('[data-importe]').textContent = AN.ui.dinero(H.redondear(Number(b.cantidad) * precio, H.ctx.dec_costos));
+        var i2 = tr.querySelector('[data-importe2]');
+        if (i2) i2.textContent = AN.ui.dinero(H.enMoneda2(H.redondear(Number(b.cantidad) * precio, H.ctx.dec_costos)));
         tr.classList.toggle('modificado', !!b.renglon_id && modificado(b));
         total();
         botones();
@@ -728,6 +731,7 @@
 
     if (AN.rejilla) AN.rejilla.opciones('renglones', {
         fijas: 3,
+        ocultas: [14, 15, 16],   // Costo 2 · Precio 2 · Importe 2: se muestran con el ojo
         archivo: function () { var p = H.partida(); return 'Conceptos ' + (p ? p.codigo : ''); },
         trasExportar: function () { return H.puede ? [{ texto: 'Importar PDF', accion: importarPdf, desactivado: !H.partida() || st.guardando }] : []; },
         exportarPdf: exportarPdf

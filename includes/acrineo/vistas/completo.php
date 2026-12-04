@@ -10,6 +10,7 @@ require_once __DIR__ . '/campos.php';
                 <button type="button" class="an-buscar-ico an-buscar-modo" data-modo="contiene"></button>
                 <input type="search" id="anCompletoQ" placeholder="Filtrar por partida, descripción de la partida, código, descripción…" aria-label="Filtrar el presupuesto completo">
             </label>
+            <label class="an-check" title="Junta en un solo renglón cada código de concepto que está en varias partidas: suma su cantidad y su importe (como «Acumular códigos» de Neodata)"><input type="checkbox" id="anCompletoAcumular"> Acumular códigos</label>
             <span class="an-ayuda" id="anCompletoConteo"></span>
             <span class="an-flex"></span>
             <span class="an-ayuda" id="anCompletoEstado" role="status"></span>
@@ -39,6 +40,9 @@ require_once __DIR__ . '/campos.php';
                     <th scope="col" class="num"><div class="an-th"><span>Importe</span></div></th>
                     <th scope="col" class="num" title="Porcentaje del importe del presupuesto"><div class="an-th"><span>% Participación</span></div></th>
                     <th scope="col" class="num" title="Porcentaje acumulado"><div class="an-th"><span>Acumulado %</span></div></th>
+                    <th scope="col" class="num an-col-m2" title="Costo en la segunda moneda (Detalle › Otros: costo ÷ tipo de cambio)"><div class="an-th"><span>Costo 2</span></div></th>
+                    <th scope="col" class="num an-col-m2" title="Precio en la segunda moneda"><div class="an-th"><span>Precio 2</span></div></th>
+                    <th scope="col" class="num an-col-m2" title="Importe en la segunda moneda"><div class="an-th"><span>Importe 2</span></div></th>
                 </tr></thead>
                 <tbody id="anCompletoFilas"></tbody>
             </table>

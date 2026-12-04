@@ -12,7 +12,7 @@
     var tbody = $('anCompletoFilas');
     var panel = $('anCompleto');
     var st = { filas: [], abierta: false, cargando: 0 };
-    var COLS = 17;
+    var COLS = 20;
 
     function cantidad(n) { return (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: H.ctx.dec_cantidades, maximumFractionDigits: H.ctx.dec_cantidades }); }
     function estado(t, tipo) { var e = $('anCompletoEstado'); e.textContent = t || ''; e.className = 'an-ayuda an-estado' + (tipo ? ' ' + tipo : ''); }
@@ -57,12 +57,39 @@
         } catch (e) { tbody.innerHTML = '<tr class="an-vacio"><td colspan="' + COLS + '">' + esc(e.message) + '</td></tr>'; }
     }
 
+    // «Acumular códigos»: un renglón por código de concepto, con la cantidad y el importe de todas sus partidas
+    function acumuladas() {
+        var por = {}, lista = [];
+        st.filas.forEach(function (r) {
+            var k = String(r.codigo || '').trim().toUpperCase() || ('#' + r.concepto_id);
+            var a = por[k];
+            if (!a) {
+                a = por[k] = Object.assign({}, r, { cantidad: 0, importe: 0, partidas: [], acumulado: true });
+                lista.push(a);
+            }
+            a.cantidad += Number(r.cantidad) || 0;
+            a.importe += Number(r.importe) || 0;
+            if (a.partidas.indexOf(r.partida_codigo) < 0) a.partidas.push(r.partida_codigo);
+        });
+        lista.forEach(function (a) {
+            a.cantidad = H.redondear(a.cantidad, H.ctx.dec_cantidades);
+            a.importe = H.redondear(a.importe, H.ctx.dec_costos);
+            a.partida_codigo = a.partidas.length === 1 ? a.partidas[0] : a.partidas.length + ' partidas';
+            a.partida_descripcion = a.partidas.join(', ');
+            a.partida_wbs = a.partidas.length === 1 ? a.partida_wbs : '';
+            a.renglon = a.partidas.length === 1 ? a.renglon : '';
+        });
+        return lista;
+    }
+
     function pintar() {
         var q = $('anCompletoQ').value.trim(), modo = AN.ui.modo($('anCompletoQ'));
-        var filas = st.filas.filter(function (r) { return AN.ui.coincide([r.partida_codigo, r.partida_descripcion, r.codigo, r.descripcion, r.unidad], q, modo); });
+        var acumular = $('anCompletoAcumular').checked;
+        var base = acumular ? acumuladas() : st.filas;
+        var filas = base.filter(function (r) { return AN.ui.coincide([r.partida_codigo, r.partida_descripcion, r.codigo, r.descripcion, r.unidad], q, modo); });
         var total = st.filas.reduce(function (t, r) { return t + r.importe; }, 0), acum = 0;
         var marcado = function (id) { return AN.hojaConceptos && AN.hojaConceptos.marcados().indexOf(id) >= 0; };
-        var puede = H.puede;
+        var puede = H.puede && !acumular;
         tbody.innerHTML = filas.map(function (r) {
             var pct = total ? r.importe / total * 100 : 0;
             acum += pct;
@@ -78,9 +105,9 @@
                     : AN.ui.dinero(r.costo) + (r.matriz ? '<span class="an-insignia" title="Sale de su matriz">M</span>' : '')) + '</td>'
                 + '<td class="num">' + AN.ui.dinero(r.precio) + (r.precio_alzado ? '<span class="an-insignia" title="Precio fijo">Fijo</span>' : '') + '</td>'
                 + '<td class="num">' + AN.ui.dinero(r.importe) + '</td>'
-                + '<td class="num">' + pct.toFixed(2) + ' %</td><td class="num">' + acum.toFixed(2) + ' %</td></tr>';
+                + '<td class="num">' + pct.toFixed(2) + ' %</td><td class="num">' + acum.toFixed(2) + ' %</td>' + H.celdasMoneda2(r.costo, r.precio, r.importe) + '</tr>';
         }).join('') || '<tr class="an-vacio"><td colspan="' + COLS + '">' + (q ? 'Ningún concepto coincide con el filtro.' : 'El presupuesto todavía no tiene conceptos en sus partidas.') + '</td></tr>';
-        $('anCompletoConteo').textContent = (filas.length < st.filas.length ? filas.length + ' de ' : '') + st.filas.length + ' concepto' + (st.filas.length === 1 ? '' : 's');
+        $('anCompletoConteo').textContent = (filas.length < base.length ? filas.length + ' de ' : '') + base.length + (acumular ? ' código' + (base.length === 1 ? '' : 's') + ' acumulado' + (base.length === 1 ? '' : 's') : ' concepto' + (base.length === 1 ? '' : 's'));
         $('anCompletoTotal').textContent = AN.ui.dinero(total);
     }
 
@@ -128,11 +155,12 @@
     });
     $('anCompletoQ').addEventListener('input', AN.ui.retrasar(pintar, 150));
     $('anCompletoQ').addEventListener('modo', pintar);
+    $('anCompletoAcumular').addEventListener('change', pintar);
     $('anTabCompleto').addEventListener('click', function () { ver(true); cargar(); });
     $('anCompletoCerrar').addEventListener('click', cerrar);
     // Si cambia algo en la hoja (otra pestaña), al volver se recarga
     H.on(function (evento) { if (evento === 'estado' && st.abierta && panel.hidden) st.filas = []; });
 
-    if (AN.rejilla) AN.rejilla.opciones('completo_v2', { fijas: 0, archivo: function () { return 'Presupuesto completo ' + H.ctx.codigo; } });
+    if (AN.rejilla) AN.rejilla.opciones('completo_v2', { fijas: 0, ocultas: [18, 19, 20], archivo: function () { return 'Presupuesto completo ' + H.ctx.codigo; } });
     AN.hojaCompleto = { abrir: abrir };
 })(window.AcriNeo = window.AcriNeo || {});

@@ -37,7 +37,20 @@
             var s = pct === undefined || pct === null || pct === '' ? H.ctx.sobrecosto_pct : Number(pct);
             return redondear(Number(costo) * (1 + s / 100), H.ctx.dec_costos);
         },
-        redondear: function (n, d) { return redondear(n, d); }
+        redondear: function (n, d) { return redondear(n, d); },
+        // Segunda moneda del presupuesto (Detalle › Otros): { descripcion, tc }. Importe en moneda 2 = importe ÷ T.C.
+        moneda2: function () {
+            var ms = (H.ctx && H.ctx.monedas) || (window.ACRINEO && window.ACRINEO.hoja && window.ACRINEO.hoja.monedas) || [];
+            var m = (Array.isArray(ms) ? ms : Object.keys(ms).map(function (k) { return ms[k]; })).find(function (x) { return +x.numero === 2; });
+            return { descripcion: m ? m.descripcion : 'Moneda 2', tc: m && Number(m.tipo_cambio) > 0 ? Number(m.tipo_cambio) : 1 };
+        },
+        enMoneda2: function (v) { return redondear((Number(v) || 0) / H.moneda2().tc, H.ctx.dec_costos); },
+        // Celdas Costo 2 · Precio 2 · Importe 2 (columnas al final de las cuadrículas de conceptos)
+        celdasMoneda2: function (costo, precio, importe) {
+            var m = H.moneda2(), t = ' title="' + AN.ui.esc(m.descripcion + ' · T.C. ' + m.tc) + '"';
+            return '<td class="num an-col-m2"' + t + '>' + AN.ui.dinero(H.enMoneda2(costo)) + '</td><td class="num an-col-m2"' + t + '>' + AN.ui.dinero(H.enMoneda2(precio)) + '</td>'
+                + '<td class="num an-col-m2"' + t + ' data-importe2>' + AN.ui.dinero(H.enMoneda2(importe)) + '</td>';
+        }
     };
     function redondear(n, d) { var f = Math.pow(10, d); return Math.round((Number(n) || 0) * f + (n >= 0 ? 1e-9 : -1e-9)) / f; }
 

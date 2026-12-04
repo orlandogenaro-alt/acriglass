@@ -449,7 +449,19 @@ return [
                     'Cambia **cantidad** o **costo** en la misma celda (Enter o al salir del campo).',
                     'La marca **M** sirve para el Cálculo «Sólo conceptos marcados».',
                     'Doble clic abre la matriz del concepto.',
+                    '**Acumular códigos**: marca la casilla de arriba y cada código que está en varias partidas sale en un solo renglón, con la cantidad y el importe sumados; en Partida dice «3 partidas» (pasa el mouse para ver cuáles). Desmárcala para volver a cambiar cantidades y costos.',
                 ],
+            ],
+            [
+                'id' => 'segunda-moneda',
+                'titulo' => 'Ver costos, precios e importes en la segunda moneda',
+                'para' => 'Ver el presupuesto también en dólares (o la moneda 2 que tenga), sin cambiar nada.',
+                'pasos' => [
+                    'Revisa el tipo de cambio en **Detalle del presupuesto** (`F12`) › pestaña **Otros** › Moneda 2 (ej. DOLARES, T.C. `17.50`).',
+                    'En los conceptos de la partida o en **Presupuesto completo**, da clic en el **ojo** (columnas ocultas) y marca **Costo 2**, **Precio 2** e **Importe 2**.',
+                    'Salen al final: cada valor ÷ tipo de cambio (ej. $1,750.00 con T.C. 17.50 = 100.00). Pasa el mouse sobre la celda para ver la moneda y el T.C.',
+                ],
+                'notas' => ['Vienen ocultas. Si ya tenías acomodadas las columnas de la cuadrícula, pueden salir visibles: ocúltalas con el ojo si no las usas.', '«Exportar a Excel» las incluye cuando están visibles.'],
             ],
             [
                 'id' => 'calculo',
@@ -771,10 +783,8 @@ return [
                 'titulo' => 'Funciones de Neodata que aún no están',
                 'para' => 'Para que nadie las busque: estas partes del manual de Neodata todavía no existen en ACRINEO.',
                 'pasos' => [
-                    'Columnas en segunda moneda (Costo 2, Precio 2, Importe 2) en las cuadrículas.',
                     'Agrupador 2 y 3 y columna «Nivel de acceso».',
                     'Reportes de Insumos, Resumen de insumos, Matrices de básicos y Costos horarios; diseñador de reportes y exportar a Word / PowerPoint.',
-                    '«Acumular códigos» en Presupuesto completo.',
                     'Avisos por correo (al compartir, al eliminar y respaldo por correo).',
                     'Mi consumo y licencias (no aplican a ACRINEO).',
                 ],

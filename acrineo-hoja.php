@@ -226,6 +226,9 @@ $titulo = $ctx ? (!empty($maestro) ? 'Maestro · ' : '') . $ctx['codigo'] . ' ·
                             <th scope="col" class="num an-col-tipo" title="Tipo de concepto"><div class="an-th"><span>Tipo</span></div></th>
                             <th scope="col" class="num" title="Indirecto especial: % de sobrecosto propio del concepto (vacío = el general del presupuesto)"><div class="an-th"><span>% Ind. esp.</span></div></th>
                             <th scope="col" title="Matriz de precio unitario"><div class="an-th"><span>P.U.</span></div></th>
+                            <th scope="col" class="num an-col-m2" title="Costo en la segunda moneda (Detalle › Otros: costo ÷ tipo de cambio)"><div class="an-th"><span>Costo 2</span></div></th>
+                            <th scope="col" class="num an-col-m2" title="Precio en la segunda moneda"><div class="an-th"><span>Precio 2</span></div></th>
+                            <th scope="col" class="num an-col-m2" title="Importe en la segunda moneda"><div class="an-th"><span>Importe 2</span></div></th>
                         </tr></thead>
                         <tbody id="anRenglones"></tbody>
                     </table>

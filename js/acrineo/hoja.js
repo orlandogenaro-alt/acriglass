@@ -98,6 +98,13 @@
         $('anTotales').removeAttribute('title');
         var s = $('anSobrecosto');
         if (document.activeElement !== s) s.value = H.ctx.sobrecosto_pct;
+        // Obligatorio: en rojo mientras sea 0
+        var falta = !(Number(H.ctx.sobrecosto_pct) > 0);
+        s.classList.toggle('invalido', falta);
+        s.required = true;
+        s.closest('label').classList.toggle('an-sobrecosto-falta', falta);
+        s.title = falta ? 'Obligatorio: captura el % de sobrecosto (mayor que 0)' : '';
+        if (falta && !avisoSobrecosto) { avisoSobrecosto = true; AN.ui.aviso('Este presupuesto no tiene % de sobrecosto: es obligatorio. Captúralo arriba a la derecha o en Opciones › Sobrecosto (Ctrl+Shift+S).', 'error'); }
         $('anHojaTitulo').textContent = H.ctx.codigo + ' · ' + H.ctx.nombre;
         document.title = H.ctx.codigo + ' · ' + H.ctx.nombre + ' · ACRINEO';
     }
@@ -396,8 +403,14 @@
         document.querySelectorAll('[data-mover]').forEach(function (b) { b.addEventListener('click', function () { mover(b.dataset.mover); }); });
     }
 
+    var avisoSobrecosto;   // el aviso de «falta sobrecosto» sale una sola vez
     $('anSobrecosto').addEventListener('change', async function () {
         var v = this.value.trim();
+        if (!(Number(v) > 0)) {
+            this.value = H.ctx.sobrecosto_pct;
+            AN.ui.aviso('El % de sobrecosto es obligatorio: debe ser mayor que 0.', 'error');
+            return;
+        }
         try {
             await H.post({ accion: 'sobrecosto', sobrecosto_pct: v, partida_id: H.sel || 0 });
             AN.ui.aviso('% de sobrecosto guardado: los precios se recalcularon.', 'ok');

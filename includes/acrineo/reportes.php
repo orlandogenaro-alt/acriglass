@@ -400,6 +400,10 @@ function acrineoReporteExplosionCalculo(array $ctx, string $alcance, array $marc
 function acrineoReporte(array $ctx, string $tipo, array $marcados = [], int $concepto = 0, ?array $calculo = null): array
 {
     if (!isset(ACRINEO_REPORTES[$tipo])) throw new AcrineoError('Ese reporte no existe.', 404);
+    // Sin sobrecosto no sale el presupuesto ni los análisis de precios (el precio sería igual al costo)
+    if (in_array($tipo, ['presupuesto', 'analisis'], true) && (float) $ctx['sobrecosto_pct'] <= 0) {
+        throw new AcrineoError('Falta el % de sobrecosto del presupuesto: captúralo en la hoja (arriba a la derecha) o en Opciones › Sobrecosto (Ctrl+Shift+S) antes de imprimir.', 422);
+    }
     if ($tipo === 'explosion' && $calculo !== null) {
         return ['tipo' => $tipo, 'titulo' => ACRINEO_REPORTES[$tipo], 'encabezado' => acrineoReporteEncabezado($ctx), 'marcados' => 0]
                + acrineoReporteExplosionCalculo($ctx, (string) ($calculo['alcance'] ?? 'todo'), $marcados, (int) ($calculo['moneda'] ?? 1));

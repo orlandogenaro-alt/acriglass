@@ -1118,6 +1118,8 @@ function acrineoSobrecostoGuardar(array $ctx, $valor, string $usuario): void
 {
     [$v, $e] = acrineoValor($valor, ACRINEO_CAMPO_SOBRECOSTO);
     if ($e) throw new AcrineoError('Revisa el % de sobrecosto.', 422, ['sobrecosto_pct' => $e]);
+    // Obligatorio: el presupuesto siempre lleva sobrecosto (indirectos, financiamiento y utilidad)
+    if ($v <= 0) throw new AcrineoError('El % de sobrecosto es obligatorio: debe ser mayor que 0.', 422, ['sobrecosto_pct' => 'El % de sobrecosto es obligatorio: debe ser mayor que 0.']);
     if (abs($v - $ctx['sobrecosto_pct']) < 0.00005) return;
     acrineoTransaccion(function () use ($ctx, $v, $usuario) {
         bd_ejecutar('AW', 'update acrineo_presupuestos set sobrecosto_pct = ?, updated_at = now(), updated_by = ?, version = version + 1 where presupuesto_id = ?',

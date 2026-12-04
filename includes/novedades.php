@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-04',
         'cambios' => [
+            ['mejora', 'ACRINEO: se quitó el botón «Presupuestos» del encabezado', 'El encabezado de ACRINEO ya no muestra el botón «Presupuestos» junto al nombre del sistema; para volver al catálogo sigue estando Ctrl+Shift+A.'],
             ['nuevo', 'ACRINEO: menú de clic derecho en Presupuesto completo (F4)', 'Como en Neodata, el Presupuesto completo tiene menú de clic derecho: Ver matriz (Ctrl+M), Explosión de insumos por concepto, Seleccionar todo / Deseleccionar todo, Marcar todo / Desmarcar todo (la marca M del Cálculo «Sólo conceptos marcados»), Aplicar expresión, Renumerar renglón, Copiar (Ctrl+C) / Pegar (Ctrl+V, en la partida seleccionada por el Pegado especial) y Config. grid. Los renglones se seleccionan con clic, Ctrl+clic y Mayús+clic. Al aplicar una expresión o pegar, la lista se recarga sola.'],
             ['nuevo', 'ACRINEO: «Desmarcar todos los conceptos del presupuesto»', 'En el menú de partidas (clic derecho o ⋮ del árbol) está «Desmarcar todos los conceptos del presupuesto»: quita todas las marcas (M) de una vez, también en el Presupuesto completo.'],
             ['nuevo', 'ACRINEO: Seleccionar todo / Deseleccionar todo en la matriz', 'El clic derecho de la matriz tiene «Seleccionar todo» y «Deseleccionar todo»; con renglones seleccionados, «Copiar» copia esos renglones (sin entrar a edición).'],

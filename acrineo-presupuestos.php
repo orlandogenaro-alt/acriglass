@@ -46,9 +46,6 @@ $cfgCliente = [
             <span class="an-marca-icono"><?= anIcono('calc') ?></span>
             <div><b>ACRINEO</b><small>Sistema de presupuestos y control de costos</small></div>
         </div>
-        <nav class="an-modulos" aria-label="Módulos de ACRINEO">
-            <a href="acrineo-presupuestos.php" class="activo" aria-current="page">Presupuestos</a>
-        </nav>
     </header>
 
     <main class="an-ventana">

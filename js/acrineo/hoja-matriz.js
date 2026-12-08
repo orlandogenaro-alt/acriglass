@@ -492,11 +492,15 @@
     // ---------- Llenar el renglón con su código ----------
     // Al escribir un código que ya se usó (en otro renglón de esta matriz, en la matriz de otro concepto o en el catálogo
     // de insumos), el renglón se llena con su tipo, descripción, unidad, cálculo, cantidad, % desp. y costo. Ctrl+Z lo deshace.
+    // Todo lo llenado sigue editable: el cursor queda en la celda a la que iba el usuario (con Tab, la Descripción) y,
+    // si la respuesta del servidor tarda, lo que el usuario ya cambió en el renglón no se pisa.
     var LLENAR = ['insumo_id', 'tipo', 'codigo', 'descripcion', 'unidad', 'base', 'operador', 'cantidad', 'desperdicio_pct', 'costo'];
     function mismoCodigo(a, b) { return String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase(); }
     async function llenarPorCodigo(f) {
         var codigo = String(f.codigo || '').trim();
         if (!codigo || f.hijos || !editable()) return;
+        var antes = {};
+        LLENAR.forEach(function (k) { antes[k] = f[k]; });
         var origen = null, datos = null;
         var otra = st.filas.find(function (x) { return x !== f && mismoCodigo(x.codigo, codigo) && String(x.descripcion || '').trim(); });
         if (otra) { datos = otra; origen = 'el renglón ' + (st.filas.indexOf(otra) + 1) + ' de esta matriz'; }
@@ -510,16 +514,25 @@
         if (!datos || !editable() || st.filas.indexOf(f) < 0 || !mismoCodigo(f.codigo, codigo)) return;
         if (String(f.descripcion).trim() === String(datos.descripcion).trim() && String(f.unidad).trim() === String(datos.unidad || '').trim()
             && Number(f.costo) === Number(datos.costo)) return;
+        // Esperar a que el foco llegue a la celda siguiente (el «change» del código corre antes de moverlo)
+        await new Promise(function (ok) { setTimeout(ok, 0); });
+        if (!editable() || st.filas.indexOf(f) < 0 || !mismoCodigo(f.codigo, codigo)) return;
+        var a = document.activeElement, tr = a && tbody.contains(a) && a.dataset && a.dataset.k ? a.closest('tr[data-clave]') : null;
+        var foco = tr && !(tr.dataset.clave === f.clave && a.dataset.k === 'codigo') ? { clave: tr.dataset.clave, k: a.dataset.k }
+            : (!a || a === document.body || tr) ? { clave: f.clave, k: 'descripcion' } : null;   // fuera de la matriz: no se le quita el foco
         guardarFoto();
+        st.fotoPendiente = null;
         LLENAR.forEach(function (k) {
+            if (k !== 'codigo' && k !== 'insumo_id' && String(f[k] == null ? '' : f[k]) !== String(antes[k] == null ? '' : antes[k])) return;   // ya lo cambió el usuario
             var v = datos[k];
             f[k] = k === 'insumo_id' ? (v || null) : String(v == null ? '' : v);
         });
         calcular();
         pintar();
-        var c = tbody.querySelector('tr[data-clave="' + f.clave + '"] [data-k="cantidad"]');
-        if (c) { c.focus(); c.select(); }
-        estado('Renglón llenado con el código ' + codigo + ' de ' + origen + '. Revisa la cantidad (Ctrl+Z lo deshace).', 'info');
+        // El cursor vuelve a la celda a la que iba el usuario (si se quedó en el código, a la Descripción)
+        var c = foco && tbody.querySelector('tr[data-clave="' + foco.clave + '"] [data-k="' + foco.k + '"]');
+        if (c) { c.focus(); if (c.select) c.select(); }
+        estado('Renglón llenado con el código ' + codigo + ' de ' + origen + '. Puedes cambiar descripción, tipo, unidad, costo, cálculo, cantidad y % desp. (Ctrl+Z lo deshace).', 'info');
     }
 
     // ---------- Copiar y pegar renglones entre matrices ----------

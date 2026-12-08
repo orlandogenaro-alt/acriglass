@@ -172,12 +172,34 @@
         return null;
     }
 
+    // Busca Xn_Presupuesto.xlsx en el .zip: en la raíz o en una carpeta (con / o \ como separador, como deja Windows),
+    // y si el .zip trae otro .zip adentro (alguien comprimió el archivo de intercambio otra vez), también ahí
+    async function buscarXn(z, nivel) {
+        var es = function (n) { return /(^|[\\/])xn_presupuesto\.xlsx$/i.test(n.trim()); };
+        var nombre = z.nombres.find(es);
+        if (nombre) return { datos: await z.leer(nombre), nombres: z.nombres };
+        if (nivel < 2) {
+            var zips = z.nombres.filter(function (n) { return /\.zip$/i.test(n); });
+            for (var i = 0; i < zips.length; i++) {
+                try {
+                    var r = await buscarXn(XlsxSimple.abrirZip((await z.leer(zips[i])).slice().buffer), nivel + 1);
+                    if (r.datos) return r;
+                } catch (e) { /* no es un .zip legible */ }
+            }
+        }
+        return { datos: null, nombres: z.nombres };
+    }
+
     async function datosObra(file) {
         if (/\.json$/i.test(file.name)) return datosJson(file);
-        var z = XlsxSimple.abrirZip(await file.arrayBuffer());
-        var nombre = z.nombres.find(function (n) { return /(^|\/)xn_presupuesto\.xlsx$/i.test(n); });
-        if (!nombre) throw new Error('No es un archivo de intercambio de Neodata (no trae Xn_Presupuesto.xlsx).');
-        var libro = await XlsxSimple.hojas(await z.leer(nombre));
+        var xn = await buscarXn(XlsxSimple.abrirZip(await file.arrayBuffer()), 0);
+        if (!xn.datos) {
+            var vistos = xn.nombres.filter(function (n) { return !/\/$/.test(n); }).map(function (n) { return n.split(/[\\/]/).pop(); });
+            throw new Error('No es un archivo de intercambio de Neodata: no trae Xn_Presupuesto.xlsx'
+                + (vistos.length ? ' (trae: ' + vistos.slice(0, 6).join(', ') + (vistos.length > 6 ? '…' : '') + ')' : ' (el .zip está vacío)')
+                + '. Sube el archivo de intercambio que genera Neodata (C:\\NEODATAWinPlus\\Archivos Intercambio\\OBRA_d-m-aaaa_HrHMnM.zip), no el respaldo de la obra.');
+        }
+        var libro = await XlsxSimple.hojas(xn.datos);
 
         // Campos generales: renglones «nombre de celda | descripción | valor»
         var g = {};

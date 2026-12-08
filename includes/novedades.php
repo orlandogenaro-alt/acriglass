@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-08',
+        'cambios' => [
+            ['mejora', 'ACRINEO: Recibir archivo de intercambio acepta más .zip', 'Al recibir un archivo de Neodata, ahora se encuentra el Xn_Presupuesto.xlsx aunque venga dentro de una carpeta del .zip o dentro de otro .zip (por ejemplo, si se volvió a comprimir o se le cambió el nombre, como «PALMA CENTRAL 123.zip»). Si aun así no lo trae, el aviso dice qué archivos tiene el .zip, para saber si es un respaldo de la obra en lugar del archivo de intercambio.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-04',
         'cambios' => [
             ['mejora', 'ACRINEO: el % de sobrecosto es obligatorio', 'El % de sobrecosto del presupuesto ya no puede quedar en 0 ni vacío: no se guarda (ni capturado ni con los factores de Opciones › Sobrecosto), el campo sale en rojo con un aviso al abrir un presupuesto que no lo tiene, y el reporte del presupuesto, la cotización y los análisis de precios no se imprimen hasta capturarlo.'],

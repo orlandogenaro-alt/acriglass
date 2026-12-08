@@ -173,10 +173,13 @@
     }
 
     // Busca Xn_Presupuesto.xlsx en el .zip: en la raíz o en una carpeta (con / o \ como separador, como deja Windows),
-    // y si el .zip trae otro .zip adentro (alguien comprimió el archivo de intercambio otra vez), también ahí
+    // y si el .zip trae otro .zip adentro (alguien comprimió el archivo de intercambio otra vez), también ahí.
+    // Algunas versiones de Neodata le pegan el nombre de la obra delante («PALMA CENTRAL 123Xn_Presupuesto.xlsx»):
+    // primero el nombre exacto y, si no, el que termine en Xn_Presupuesto.xlsx
     async function buscarXn(z, nivel) {
-        var es = function (n) { return /(^|[\\/])xn_presupuesto\.xlsx$/i.test(n.trim()); };
-        var nombre = z.nombres.find(es);
+        var exacto = function (n) { return /(^|[\\/])xn_presupuesto\.xlsx$/i.test(n.trim()); };
+        var conPrefijo = function (n) { return /xn_presupuesto\.xlsx$/i.test(n.trim()); };
+        var nombre = z.nombres.find(exacto) || z.nombres.find(conPrefijo);
         if (nombre) return { datos: await z.leer(nombre), nombres: z.nombres };
         if (nivel < 2) {
             var zips = z.nombres.filter(function (n) { return /\.zip$/i.test(n); });

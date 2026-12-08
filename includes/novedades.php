@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-08',
         'cambios' => [
+            ['correccion', 'ACRINEO: Recibir archivo con el nombre de la obra en los Excel', 'Algunos archivos de intercambio de Neodata traen el nombre de la obra pegado al de cada Excel («PALMA CENTRAL 123Xn_Presupuesto.xlsx»). Antes se rechazaban con «no trae Xn_Presupuesto.xlsx»; ahora se reciben. Además, el aviso de error de esa ventana se lee a todo lo ancho en lugar de quedar en una columna angosta.'],
             ['mejora', 'ACRINEO: Recibir archivo de intercambio acepta más .zip', 'Al recibir un archivo de Neodata, ahora se encuentra el Xn_Presupuesto.xlsx aunque venga dentro de una carpeta del .zip o dentro de otro .zip (por ejemplo, si se volvió a comprimir o se le cambió el nombre, como «PALMA CENTRAL 123.zip»). Si aun así no lo trae, el aviso dice qué archivos tiene el .zip, para saber si es un respaldo de la obra en lugar del archivo de intercambio.'],
         ],
     ],

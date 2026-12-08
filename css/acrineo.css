@@ -1131,6 +1131,9 @@ input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: va
 .an-recibir-lista li { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-bottom: 1px solid var(--linea); font-size: 13px; }
 .an-recibir-lista li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-recibir-lista li small { color: var(--texto-3); }
+/* El aviso (errores largos) va en su propio renglón a todo lo ancho, arriba de los botones */
+.an-recibir-dlg .an-calculo-pie { flex-wrap: wrap; }
+.an-recibir-dlg #anRecibirEstado:not(:empty) { flex: 1 1 100%; order: -1; overflow-wrap: anywhere; white-space: normal; max-height: 160px; overflow: auto; }
 
 /* Partidas: Detalle, Agregar 'n', Renumerar renglón y Aplicar expresión (includes/acrineo/vistas/partidas.php) */
 .an-partida-dlg { width: min(560px, 94vw); }

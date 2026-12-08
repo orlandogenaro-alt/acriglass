@@ -165,6 +165,37 @@ window.XlsxSimple = (function () {
         ].concat(extra));
     }
 
+    // Libro de varias hojas (sin imágenes): XlsxSimple.libro([{ nombre, anchos, filas, fijarFila }]) → Blob del .xlsx
+    function archivosLibro(hojas) {
+        var CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+        var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+        var cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+        var vistos = {};
+        var nombres = hojas.map(function (h, i) {
+            var n = String(h.nombre || 'Hoja' + (i + 1)).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31), base = n;
+            for (var k = 2; vistos[n.toUpperCase()]; k++) n = base.slice(0, 28) + ' ' + k;
+            vistos[n.toUpperCase()] = true;
+            return n;
+        });
+        var archivos = [
+            { nombre: '[Content_Types].xml', texto: cab + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+                '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+                '<Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/>' +
+                hojas.map(function (h, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + CT + 'worksheet+xml"/>'; }).join('') +
+                '<Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/></Types>' },
+            { nombre: '_rels/.rels', texto: cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+                '<Relationship Id="rId1" Type="' + R + 'officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+            { nombre: 'xl/workbook.xml', texto: cab + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R.slice(0, -1) + '"><sheets>' +
+                nombres.map(function (n, i) { return '<sheet name="' + esc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+            { nombre: 'xl/_rels/workbook.xml.rels', texto: cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+                hojas.map(function (h, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + 'worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+                '<Relationship Id="rId' + (hojas.length + 1) + '" Type="' + R + 'styles" Target="styles.xml"/></Relationships>' },
+            { nombre: 'xl/styles.xml', texto: estilosXml() }
+        ].concat(hojas.map(function (h, i) { return { nombre: 'xl/worksheets/sheet' + (i + 1) + '.xml', texto: hojaXml(h) }; }));
+        return archivos;
+    }
+    function libro(hojas) { return zip(archivosLibro(hojas)); }
+
     // ---------- Leer: zip (guardado o deflate) → primera hoja ----------
     function inflar(datos) {
         var flujo = new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
@@ -285,5 +316,5 @@ window.XlsxSimple = (function () {
         setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 60000);   // la descarga puede tardar en tomar el archivo
     }
 
-    return { crear: crear, leer: leer, hojas: hojas, abrirZip: abrirZip, aTexto: aTexto, descargar: descargar, zip: zip };
+    return { crear: crear, libro: libro, leer: leer, hojas: hojas, abrirZip: abrirZip, aTexto: aTexto, descargar: descargar, zip: zip };
 })();

@@ -28,6 +28,7 @@
         cat_EQ: function () { if (AN.hojaCatalogo) AN.hojaCatalogo.abrir('EQ'); },
         actualizar: function () { if (AN.hojaProcesos) AN.hojaProcesos.actualizar(); },
         recibir: function () { if (AN.hojaProcesos) AN.hojaProcesos.recibir(); },
+        generar: function () { if (AN.hojaProcesos) AN.hojaProcesos.generar(); },
         depurar: function () { if (AN.hojaProcesos) AN.hojaProcesos.depurar(); },
         renumerar: function () { if (AN.hojaProcesos) AN.hojaProcesos.renumerar(); },
         fasar: function () { if (AN.hojaProcesos) AN.hojaProcesos.fasar(); }

@@ -1,5 +1,5 @@
 // ACRINEO · Procesos y factores de las Opciones del presupuesto: Actualizar costos y matrices (Ctrl+Shift+U),
-// Recibir archivo de intercambio, Depurar presupuesto, Renumerar control y FASAR (Ctrl+Shift+F).
+// Recibir y Generar archivo de intercambio, Depurar presupuesto, Renumerar control y FASAR (Ctrl+Shift+F).
 // Servidor: includes/acrineo/opciones.php.
 (function (AN) {
     'use strict';
@@ -222,6 +222,55 @@
         dlgR.addEventListener('cancel', function (e) { if (recibiendo) e.preventDefault(); });
     }
 
+    // ---------- Generar archivo de intercambio ----------
+    // Como «Enviar archivo de intercambio» de Neodata: baja OBRA_d-m-aaaa_HrHMnM.zip con Xn_Presupuesto.xlsx adentro
+    // (N_Campos Generales, CatalogoGeneral, Partidas, Presupuesto y Matrices). Se recibe con «Recibir archivo de
+    // intercambio» en otro presupuesto o en otra cuenta. Las hojas las arma el servidor (includes/acrineo/intercambio.php).
+    var generando = false;
+    async function generar() {
+        if (generando || pendientes()) return;
+        if (!window.XlsxSimple || !window.XlsxSimple.libro) { AN.ui.aviso('No se pudo cargar el generador de Excel; recarga la página.', 'error'); return; }
+        generando = true;
+        AN.ui.aviso('Generando el archivo de intercambio…', 'info');
+        try {
+            var d = await AN.api.get(H.url({ recurso: 'intercambio' }));
+            var hojas = [
+                { nombre: 'N_Campos Generales', anchos: [30, 34, 60], filas: [['Campo', 'Descripción', 'Valor']].concat(d.generales) },
+                { nombre: 'CatalogoGeneral', anchos: [16, 70, 40, 10, 6, 6, 8, 14], fijarFila: 1,
+                  filas: [['Codigo', 'Descripcion Completa', 'Descripcion', 'Unidad', 'Tipo', '%', 'Tipo %', 'Costo0']].concat(d.catalogo.map(function (c) {
+                      return [c.codigo, c.descripcion_completa, c.descripcion, c.unidad, c.tipo, c.pct, c.tipo_pct, c.costo];
+                  })) },
+                { nombre: 'Partidas', anchos: [12, 12, 16, 8, 40, 70], fijarFila: 1,
+                  filas: [['Padre WBS', 'Partida WBS', 'Partida', 'Renglon', 'Descripcion Partida', 'Descripcion Partida Larga']].concat(d.partidas.map(function (p) {
+                      return [p.padre_wbs, p.wbs, p.codigo, p.renglon, p.descripcion, p.descripcion_larga];
+                  })) },
+                { nombre: 'Presupuesto', anchos: [12, 16, 16, 8, 14, 14, 14], fijarFila: 1,
+                  filas: [['Partida WBS', 'Partida', 'Codigo', 'Renglon', 'Cantidad', 'Costo0', 'Precio0']].concat(d.presupuesto.map(function (c) {
+                      return [c.wbs, c.partida, c.codigo, c.renglon, c.cantidad, c.costo, c.precio];
+                  })) },
+                { nombre: 'Matrices', anchos: [16, 16, 8, 4, 14], fijarFila: 1,
+                  filas: [['Codigo M', 'Codigo I', 'Renglon', '/', 'Cantidad']].concat(d.matrices.map(function (m) {
+                      return [m.m, m.i, m.renglon, m.op, m.cantidad];
+                  })) }
+            ];
+            var xlsx = new Uint8Array(await window.XlsxSimple.libro(hojas).arrayBuffer());
+            var zip = new Blob([window.XlsxSimple.zip([{ nombre: 'Xn_Presupuesto.xlsx', bytes: xlsx }])], { type: 'application/zip' });
+            var f = new Date();
+            var obra = String(d.obra || d.codigo || 'OBRA').replace(/[\\\/:*?"<>|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'OBRA';
+            var nombre = obra + '_' + f.getDate() + '-' + (f.getMonth() + 1) + '-' + f.getFullYear() + '_Hr' + f.getHours() + 'Mn' + f.getMinutes() + '.zip';
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(zip);
+            a.download = nombre;
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+            AN.ui.aviso('Archivo de intercambio generado: ' + nombre + ' · ' + d.partidas.length + ' partida(s), ' + d.presupuesto.length + ' concepto(s) en el presupuesto, '
+                + d.catalogo.length + ' código(s) en el catálogo y ' + d.matrices.length + ' renglón(es) de matrices. Se recibe con «Recibir archivo de intercambio».', 'ok', 9000);
+        } catch (err) {
+            AN.ui.aviso(err.message || 'No se pudo generar el archivo de intercambio.', 'error');
+        } finally { generando = false; }
+    }
+    if (dlgR && $('anRecibirGenerar')) $('anRecibirGenerar').addEventListener('click', function () { dlgR.close(); generar(); });
+
     // ---------- Depurar presupuesto ----------
     // Regresa true si se depuró
     async function depurar() {
@@ -443,5 +492,5 @@
         dlgF.querySelectorAll('[data-fasar-cerrar]').forEach(function (b) { b.addEventListener('click', function () { dlgF.close(); }); });
     }
 
-    AN.hojaProcesos = { actualizar: actualizar, recibir: recibir, depurar: depurar, renumerar: renumerar, fasar: abrirFasar };
+    AN.hojaProcesos = { actualizar: actualizar, recibir: recibir, generar: generar, depurar: depurar, renumerar: renumerar, fasar: abrirFasar };
 })(window.AcriNeo = window.AcriNeo || {});

@@ -168,7 +168,7 @@ $fNum = function (string $k, string $etiqueta, string $sufijo = '', bool $solo =
             <label class="an-btn an-primario an-mini" tabindex="0" role="button" id="anRecibirBuscar"><?= anIcono('subir') ?>Buscar archivo
                 <input type="file" id="anRecibirArchivo" accept=".zip,.json" multiple hidden></label>
             <b>¡O arrastre y suelte el archivo aquí!</b>
-            <small class="an-ayuda">Respaldo de Neodata (OBRA_d-m-aaaa_HrHMnM.zip o .neodata.json). Cada archivo crea un presupuesto nuevo; «Unir archivos» junta de 2 a 6 en uno solo.</small>
+            <small class="an-ayuda">Respaldo de Neodata (OBRA_d-m-aaaa_HrHMnM.zip o .neodata.json). Cada archivo crea un presupuesto nuevo; «Unir archivos» junta de 2 a 6 en uno solo; «Generar archivo» baja este presupuesto en ese formato.</small>
         </div>
         <div class="an-recibir-cuenta" id="anRecibirCuenta">Archivos: 0</div>
         <ul class="an-recibir-lista" id="anRecibirLista"></ul>
@@ -176,6 +176,7 @@ $fNum = function (string $k, string $etiqueta, string $sufijo = '', bool $solo =
     <div class="an-calculo-pie">
         <span id="anRecibirEstado" class="an-estado" role="status"></span>
         <span class="an-flex"></span>
+        <button type="button" class="an-btn" id="anRecibirGenerar" title="Baja ESTE presupuesto como archivo de intercambio (OBRA_d-m-aaaa_HrHMnM.zip con Xn_Presupuesto.xlsx)">Generar archivo</button>
         <button type="button" class="an-btn" id="anRecibirUnir" disabled title="Une de 2 a 6 archivos en UN presupuesto nuevo (como «Unir archivo intercambio» de Neodata)">Unir archivos</button>
         <button type="button" class="an-btn an-primario" id="anRecibirAceptar" disabled>Recibir archivo</button>
         <button type="button" class="an-btn an-texto" data-recibir-cerrar>Cancelar</button>

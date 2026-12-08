@@ -11,6 +11,7 @@
 //   GET  ?id=P&recurso=filtrar&q=                partidas con conceptos que coinciden (filtro de todo el presupuesto)
 //   GET  ?id=P&recurso=codigo&padre=X           código sugerido para una partida nueva
 //   GET  ?id=P&recurso=renglon_codigo&codigo=X   renglón de matriz ya capturado con ese código (o insumo del catálogo), para llenarlo solo
+//   GET  ?id=P&recurso=intercambio               hojas del archivo de intercambio de Neodata (includes/acrineo/intercambio.php)
 //   POST ?id=P  { accion, … }                    cambios (regresa el estado de la hoja):
 //        partida_crear {padre_id, codigo, descripcion} · partida_guardar {partida_id, codigo, descripcion}
 //        partida_eliminar {partida_id} · partida_restablecer {historial_id} · partida_duplicar {partida_id, veces?} · partida_mover {partida_id, direccion: arriba|abajo|izquierda|derecha}
@@ -77,6 +78,9 @@ try {
                 responder(['ok' => true] + acrineoExplosionAcoplada($ctx, (string) ($_GET['q'] ?? ''), acrineoModoBusqueda(), $ver));
             case 'renglon_codigo':
                 responder(['ok' => true] + acrineoRenglonPorCodigo($ctx, (string) ($_GET['codigo'] ?? '')));
+            case 'intercambio':
+                require_once __DIR__ . '/../../includes/acrineo/intercambio.php';
+                responder(['ok' => true] + acrineoIntercambio($ctx));
             case 'catalogo_ppto':
                 responder(['ok' => true] + acrineoCatalogoPresupuesto($ctx, (string) ($_GET['tipo'] ?? 'general'), (string) ($_GET['q'] ?? '')));
             case 'depurar':

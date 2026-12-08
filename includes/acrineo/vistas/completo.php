@@ -77,6 +77,7 @@ require_once __DIR__ . '/campos.php';
         <button type="button" data-opcion="detalle"><span class="an-op-ico"><?= anIcono('aviso') ?></span><span>Detalle del presupuesto (F12)<small>Otros</small></span></button>
         <button type="button" data-opcion="pegado"><span class="an-op-ico"><?= anIcono('portapapeles') ?></span><span>Pegado especial (Excel)<small>Otros</small></span></button>
         <button type="button" data-opcion="recibir"><span class="an-op-ico"><?= anIcono('subir') ?></span><span>Recibir archivo de intercambio<small>Otros · crea un presupuesto nuevo desde Neodata</small></span></button>
+        <button type="button" data-opcion="generar"><span class="an-op-ico"><?= anIcono('descargar') ?></span><span>Generar archivo de intercambio<small>Otros · baja este presupuesto en el formato de Neodata (.zip)</small></span></button>
         <button type="button" data-opcion="depurar"><span class="an-op-ico"><?= anIcono('limpiar') ?></span><span>Depurar presupuesto<small>Otros</small></span></button>
         <button type="button" data-opcion="renumerar"><span class="an-op-ico">#</span><span>Renumerar control<small>Otros</small></span></button>
         <h3><span class="an-op-ico">1×</span>Factores</h3>

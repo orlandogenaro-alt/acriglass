@@ -308,7 +308,7 @@ function idItem(string $nombre): string
                         ['PRESUPUESTOS APROBADOS',  'aprobados',        'Aprobados en ACRINEO'],
                         ['NUEVOS ESTE MES',         'nuevos_mes',       'Capturados o importados de Neodata'],
                         ['IMPORTE APROBADO',        'importe_aprobado', 'Precio de venta de los aprobados (sin IVA)'],
-                        ['FACTURADO',               'facturado',        'Facturas de Microsip ligadas a los aprobados (con IVA)'],
+                        ['FACTURADO',               'facturado',        'Facturas de Microsip de los aprobados: ligadas o de su obra (con IVA)'],
                         ['POR FACTURAR',            'por_facturar',     'Aprobado con IVA menos lo facturado (con IVA)'],
                     ] as [$t, $indicador, $nota]): ?>
                     <div class="tarjeta"<?= $conAcrineo ? ' data-indicador="' . $indicador . '" data-nota="' . e($nota) . '"' : '' ?>>
@@ -339,7 +339,7 @@ function idItem(string $nombre): string
                     <div class="tb-kpis">
                         <div class="tb-kpi" data-serie="pagado"><h3>COSTO DIRECTO</h3><b data-kpi="costo">—</b><small>Materiales, mano de obra y equipo de la hoja</small></div>
                         <div class="tb-kpi" data-serie="cobrado"><h3>PRECIO DE VENTA</h3><b data-kpi="venta">—</b><small>Costo directo + sobrecosto (sin IVA)</small></div>
-                        <div class="tb-kpi" data-serie="otros"><h3>FACTURADO</h3><b data-kpi="facturado">—</b><small>Facturas de Microsip ligadas (con IVA)</small></div>
+                        <div class="tb-kpi" data-serie="otros"><h3>FACTURADO</h3><b data-kpi="facturado">—</b><small>Facturas de Microsip ligadas o de su obra (con IVA)</small></div>
                         <div class="tb-kpi" data-serie="utilidad"><h3>SOBRECOSTO</h3><b data-kpi="utilidad">—</b><small>Precio de venta − costo directo (indirectos, financiamiento y utilidad)</small></div>
                     </div>
 

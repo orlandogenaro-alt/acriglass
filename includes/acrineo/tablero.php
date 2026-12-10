@@ -3,6 +3,7 @@
 // estatus, costo directo y precio de venta (los guarda la hoja) y las facturas / pedidos de Microsip ligados (migración 034).
 // API: api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS|<estatus>&ini=AAAA-MM-DD&fin=AAAA-MM-DD
 require_once __DIR__ . '/ligados.php';
+require_once __DIR__ . '/obra.php';
 
 const ACRINEO_PENDIENTES = ['BORRADOR', 'EN_PROCESO', 'ENVIADO'];
 
@@ -17,9 +18,22 @@ function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): a
                ? " left join lateral (select sum(l.total) filter (where l.origen = 'Factura Microsip') as facturado,
                                              sum(l.total) filter (where l.origen = 'Pedido Microsip') as pedidos
                                         from acrineo_presupuesto_ligados l where l.presupuesto_id = p.presupuesto_id) x on true"
-               : ' left join lateral (select null::numeric as facturado, null::numeric as pedidos) x on true')
-           . ' where p.deleted_at is null';
+               : ' left join lateral (select null::numeric as facturado, null::numeric as pedidos) x on true');
+    // Además, las facturas de Microsip asignadas a la obra del presupuesto (Control de obra) en Registro de Obras
+    // (2-Facturacion: doctos_microsip_obra con estatus F, importe CON IVA), menos las que ya están ligadas aquí (mismo folio)
+    $conObra = acrineoObraDisponible() && bd_tiene_tabla('AW', 'doctos_microsip_obra');
+    $desde .= $conObra
+        ? " left join lateral (select sum(m.importe_neto) as facturado
+                                 from reg_obras o join doctos_microsip_obra m on m.obra_id = o.obra_id
+                                where o.acrineo_presupuesto_id = p.presupuesto_id and trim(coalesce(m.estatus, '')) = 'F'"
+          . ($ligados ? " and not exists (select 1 from acrineo_presupuesto_ligados l where l.presupuesto_id = p.presupuesto_id
+                                                  and l.origen = 'Factura Microsip' and upper(trim(l.folio)) = upper(trim(m.folio)))" : '')
+          . ') y on true'
+        : ' left join lateral (select null::numeric as facturado) y on true';
+    $desde .= ' where p.deleted_at is null';
     $iva = 'coalesce(k.iva, ' . ACRINEO_IVA . ')';
+    // Facturado SIN IVA del presupuesto: lo ligado (sin IVA) + lo de la obra (con IVA, se le quita el del presupuesto)
+    $fac = "(coalesce(x.facturado, 0) + coalesce(y.facturado, 0) / (1 + $iva / 100))";
 
     // ----- General: todos los presupuestos -----
     $pend = "'" . implode("','", ACRINEO_PENDIENTES) . "'";
@@ -29,8 +43,8 @@ function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): a
                 count(*) filter (where p.created_at >= cast(? as date) and p.created_at < cast(? as date) + 1) as nuevos_mes,
                 coalesce(sum(p.precio_venta) filter (where p.estatus = 'APROBADO'), 0) as importe_aprobado,
                 coalesce(sum(p.precio_venta * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as aprobado_con_iva,
-                coalesce(sum(coalesce(x.facturado, 0) * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as facturado_con_iva,
-                coalesce(sum(greatest(0, p.precio_venta - coalesce(x.facturado, 0)) * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as por_facturar
+                coalesce(sum($fac * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as facturado_con_iva,
+                coalesce(sum(greatest(0, p.precio_venta - $fac) * (1 + $iva / 100)) filter (where p.estatus = 'APROBADO'), 0) as por_facturar
          $desde", [$ini, $fin]);
     $general = [
         'pendientes' => (int) $g['pendientes'], 'aprobados' => (int) $g['aprobados'], 'nuevos_mes' => (int) $g['nuevos_mes'],
@@ -51,7 +65,7 @@ function acrineoTablero(int $anio, string $estatus, string $ini, string $fin): a
     }
     $filas = bd_filas('AW',
         "select p.presupuesto_id as id, p.codigo, p.nombre, p.estatus, p.costo_directo, p.precio_venta, $iva as iva,
-                coalesce(x.facturado, 0) as facturado, coalesce(x.pedidos, 0) as pedidos
+                $fac as facturado, coalesce(x.pedidos, 0) as pedidos
          $desde $where
           order by p.precio_venta desc, p.codigo", $params);
     $presupuestos = array_map(fn($f) => [

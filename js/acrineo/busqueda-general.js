@@ -1,7 +1,9 @@
 // ACRINEO · Búsqueda general (F8), como en Neodata PU Nube+: busca un concepto (o un insumo de las matrices) en TODOS
 // los presupuestos y dice dónde está. Por renglón: «Abrir» abre el presupuesto y «Matriz» abre la matriz del concepto
-// (acrineo-hoja.php?id=…&matriz=…). Clic derecho: además «Abrir como maestro» (solo consulta, &maestro=1) y «Detalle»
-// del presupuesto. Se abre con F8 en el Catálogo de presupuestos y en la hoja, o con su botón.
+// (acrineo-hoja.php?id=…&matriz=…). La matriz de OTRO presupuesto (distinto del que está abierto) se abre como maestro,
+// solo consulta (&maestro=1): así nadie cambia sin querer la matriz de otro presupuesto creyendo que es la suya.
+// Clic derecho: además «Abrir como maestro» (solo consulta), «Abrir la matriz para modificarla» y «Detalle».
+// Se abre con F8 en el Catálogo de presupuestos y en la hoja, o con su botón.
 (function (AN) {
     'use strict';
 
@@ -18,6 +20,11 @@
         $('anBgQ').focus();
         $('anBgQ').select();
     }
+
+    // Presupuesto abierto en esta hoja (0 en el Catálogo de presupuestos)
+    function actual() { return AN.hoja && AN.hoja.ctx ? +AN.hoja.ctx.id || 0 : 0; }
+    // Liga a la matriz: la del presupuesto abierto se edita; la de cualquier otro, solo consulta
+    function urlMatriz(id, concepto) { return 'acrineo-hoja.php?id=' + id + (id !== actual() ? '&maestro=1' : '') + '&matriz=' + concepto; }
 
     function aviso(texto, tipo) { estado.textContent = texto || ''; estado.className = 'an-estado' + (tipo ? ' ' + tipo : ''); }
 
@@ -56,7 +63,8 @@
                 + '<td>' + esc(f.unidad || '') + '</td><td class="num">' + AN.ui.dinero(f.costo) + (f.matriz ? '<span class="an-insignia" title="Costo de su matriz">M</span>' : '') + '</td>'
                 + '<td>' + esc(insumo ? (TIPOS[f.tipo] || f.tipo) : f.tipo) + '</td><td>' + esc(f.fecha1 ? AN.ui.fechaCorta(f.fecha1) : '') + '</td><td>' + esc(f.fecha2 ? AN.ui.fechaCorta(f.fecha2) : '') + '</td>'
                 + '<td style="white-space:nowrap"><a class="an-btn an-mini" href="' + url + '" title="Abrir el presupuesto">Abrir</a> '
-                + '<a class="an-btn an-mini" href="' + url + '&matriz=' + f.concepto_id + '" title="Abrir la matriz del concepto">Matriz</a></td></tr>';
+                + '<a class="an-btn an-mini" href="' + urlMatriz(f.presupuesto_id, f.concepto_id) + '" title="' + (f.presupuesto_id !== actual()
+                    ? 'Ver la matriz del concepto (solo consulta: es de otro presupuesto)' : 'Abrir la matriz del concepto') + '">Matriz</a></td></tr>';
         });
         filas.innerHTML = html;
     }
@@ -78,7 +86,8 @@
         acciones = [
             { t: 'Abrir ' + codigo, f: function () { location.href = url; } },
             { t: 'Abrir como maestro (solo consulta)', f: function () { location.href = url + '&maestro=1'; } },
-            { t: 'Abrir la matriz del concepto', f: function () { location.href = url + '&matriz=' + tr.dataset.concepto; } },
+            { t: id !== actual() ? 'Ver la matriz del concepto (solo consulta)' : 'Abrir la matriz del concepto', f: function () { location.href = urlMatriz(id, tr.dataset.concepto); } },
+            { t: 'Abrir la matriz para modificarla (en ' + codigo + ')', f: function () { location.href = url + '&matriz=' + tr.dataset.concepto; }, no: id === actual() },
             { t: 'Abrir en otra pestaña del navegador', f: function () { window.open(url, '_blank', 'noopener'); } },
             null,
             { t: 'Detalle del presupuesto', f: function () { if (AN.detalle) AN.detalle.abrir(id); }, no: !AN.detalle }

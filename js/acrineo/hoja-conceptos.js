@@ -83,7 +83,7 @@
                 + '<td class="num">' + AN.ui.dinero(H.redondear(c.costo * c.cantidad_total, H.ctx.dec_costos)) + '</td>'
                 + '<td>' + (/^https?:\/\/\S+$/i.test(c.url || '') ? '<a class="an-btn-url" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(c.url) + '" aria-label="Abrir el enlace de ' + esc(c.codigo) + '">' + DOC + '</a>' : '') + '</td>'
                 + '<td><span class="an-acciones">' + (maestro
-                    ? (c.matriz ? '<a class="an-btn-pu" href="acrineo-hoja.php?id=' + st.maestro.id + '&matriz=' + c.id + '" target="_blank" rel="noopener" title="Ver la matriz en el maestro (otra pestaña)">P.U.</a>' : '')
+                    ? (c.matriz ? '<a class="an-btn-pu" href="acrineo-hoja.php?id=' + st.maestro.id + '&maestro=1&matriz=' + c.id + '" target="_blank" rel="noopener" title="Ver la matriz en el maestro (otra pestaña, solo consulta)">P.U.</a>' : '')
                     : '<button type="button" class="an-btn-pu' + (c.matriz ? '' : ' vacia') + '" data-pu="' + c.id + '" title="Matriz de precio unitario">' + (c.matriz ? 'P.U.' : '+ P.U.') + '</button>')
                 + (H.puede && !c.usos && !maestro ? '<button type="button" class="an-borrar" data-borrar="' + c.id + '" title="Quitar del catálogo" aria-label="Quitar ' + esc(c.codigo) + ' del catálogo">' + BORRAR + '</button>' : '') + '</span></td></tr>';
         }).join('') + st.insumos.map(function (i) {

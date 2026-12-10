@@ -6,7 +6,7 @@ return [
     [
         'fecha' => '2026-12-10',
         'cambios' => [
-            ['correccion', 'ACRINEO: el archivo de intercambio generado ya abre en Neodata', 'Al recibir en Neodata PU Win+ el archivo que baja «Generar archivo de intercambio» salía «Invalid range reference». Neodata lee los datos generales de la obra por los nombres de celda del Excel (codigodelaobra, fechainicio…), y el archivo no los traía. Ahora el Xn_Presupuesto.xlsx sale igual al que genera Neodata: las mismas 12 hojas en el mismo orden (N_Campos Generales, PorcentajesCh, CatalogoGeneral, Unidades, Presupuesto, Partidas, Matrices, DetalleMateriales, DetalleManoObra, Ruta, RutaPartida y Calendario), las mismas columnas, cada dato general en su renglón, las fechas como fecha y los 99 nombres de celda.'],
+            ['correccion', 'ACRINEO: el archivo de intercambio generado ya abre en Neodata', 'Al recibir en Neodata PU Win+ el archivo que baja «Generar archivo de intercambio» salía «Invalid range reference». Neodata lee los datos generales de la obra por los nombres de celda del Excel (codigodelaobra, fechainicio…), y el archivo no los traía. Ahora el Xn_Presupuesto.xlsx sale igual al que genera Neodata: las mismas 12 hojas en el mismo orden (N_Campos Generales, PorcentajesCh, CatalogoGeneral, Unidades, Presupuesto, Partidas, Matrices, DetalleMateriales, DetalleManoObra, Ruta, RutaPartida y Calendario), las mismas columnas, cada dato general en su renglón, las fechas como fecha y los 99 nombres de celda. Además, como en Neodata Win+, el Excel de adentro del .zip lleva el nombre del .zip delante (ABASTO_10-12-2026_Hr10Mn1Xn_Presupuesto.xlsx).'],
         ],
     ],
     [

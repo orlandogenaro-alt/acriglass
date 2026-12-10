@@ -235,10 +235,12 @@
         try {
             var d = await AN.api.get(H.url({ recurso: 'intercambio' }));
             var xlsx = new Uint8Array(await window.XlsxSimple.libro(d.hojas, d.nombres).arrayBuffer());
-            var zip = new Blob([window.XlsxSimple.zip([{ nombre: 'Xn_Presupuesto.xlsx', bytes: xlsx }])], { type: 'application/zip' });
             var f = new Date();
             var obra = String(d.obra || d.codigo || 'OBRA').replace(/[\\\/:*?"<>|_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'OBRA';
-            var nombre = obra + '_' + f.getDate() + '-' + (f.getMonth() + 1) + '-' + f.getFullYear() + '_Hr' + f.getHours() + 'Mn' + f.getMinutes() + '.zip';
+            var base = obra + '_' + f.getDate() + '-' + (f.getMonth() + 1) + '-' + f.getFullYear() + '_Hr' + f.getHours() + 'Mn' + f.getMinutes();
+            var nombre = base + '.zip';
+            // Como Neodata Win+: el Excel de adentro lleva el nombre del .zip delante (ABASTO_10-12-2026_Hr10Mn1Xn_Presupuesto.xlsx)
+            var zip = new Blob([window.XlsxSimple.zip([{ nombre: base + 'Xn_Presupuesto.xlsx', bytes: xlsx }])], { type: 'application/zip' });
             var a = document.createElement('a');
             a.href = URL.createObjectURL(zip);
             a.download = nombre;

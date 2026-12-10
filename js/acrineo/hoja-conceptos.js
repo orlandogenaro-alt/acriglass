@@ -13,12 +13,12 @@
 
     var DOC = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
     var st = { items: [], insumos: [], total: 0, marcados: new Map(), ctrl: null };   // marcados: concepto_id → cantidad
-    var COLS = 14;
+    var COLS = 16;
     // Tipo de insumo con número, como en Neodata (por dentro siguen MAT, MO…)
     var NUM_TIPO = { MAT: '1', MO: '2', EQ: '3', HER: '3', BAS: '4', OTR: '5' };
     function cantidadExp(n) { return (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 6 }); }
     // «Ver»: Todos (conceptos e insumos de las matrices) / Conceptos del presupuesto / Solo explosión (insumos); se recuerda
-    try { var verGuardado = localStorage.getItem('acrineo.hoja.ver'); if (verGuardado && /^(todos|conceptos|insumos)$/.test(verGuardado)) $('anConceptosVer').value = verGuardado; } catch (e) { /* sin memoria */ }
+    try { var verGuardado = localStorage.getItem('acrineo.hoja.ver'); if (verGuardado && /^(todos|conceptos|insumos|falta)$/.test(verGuardado)) $('anConceptosVer').value = verGuardado; } catch (e) { /* sin memoria */ }
 
     // «Maestro»: otro presupuesto (como «Consultar maestro» de Neodata). Sus conceptos se copian a la partida con TODA su
     // matriz (accion copiar_maestro); si el código ya existe aquí, solo se suma la cantidad.
@@ -52,10 +52,12 @@
                 st.total = r.total;
                 st.insumos = [];
             } else {
-                var x = await AN.api.get(H.url({ recurso: 'explosion_acoplada', ver: ver, q: $('anConceptosQ').value.trim(), modo: AN.ui.modo($('anConceptosQ')) }), { signal: st.ctrl.signal });
+                // Con lo surtido a la obra (Comprado / Falta); «falta» = solo los materiales que todavía faltan
+                var x = await AN.api.get(H.url({ recurso: 'explosion_acoplada', ver: ver === 'falta' ? 'insumos' : ver, compras: 1, q: $('anConceptosQ').value.trim(), modo: AN.ui.modo($('anConceptosQ')) }), { signal: st.ctrl.signal });
                 st.items = x.conceptos;
                 st.total = x.conceptos.length;
-                st.insumos = x.insumos;
+                st.compras = x.compras || null;
+                st.insumos = ver === 'falta' ? x.insumos.filter(function (i) { return i.falta > 0; }) : x.insumos;
             }
             pintar();
         } catch (e) {
@@ -85,7 +87,7 @@
                 + '<td><span class="an-acciones">' + (maestro
                     ? (c.matriz ? '<a class="an-btn-pu" href="acrineo-hoja.php?id=' + st.maestro.id + '&maestro=1&matriz=' + c.id + '" target="_blank" rel="noopener" title="Ver la matriz en el maestro (otra pestaña, solo consulta)">P.U.</a>' : '')
                     : '<button type="button" class="an-btn-pu' + (c.matriz ? '' : ' vacia') + '" data-pu="' + c.id + '" title="Matriz de precio unitario">' + (c.matriz ? 'P.U.' : '+ P.U.') + '</button>')
-                + (H.puede && !c.usos && !maestro ? '<button type="button" class="an-borrar" data-borrar="' + c.id + '" title="Quitar del catálogo" aria-label="Quitar ' + esc(c.codigo) + ' del catálogo">' + BORRAR + '</button>' : '') + '</span></td></tr>';
+                + (H.puede && !c.usos && !maestro ? '<button type="button" class="an-borrar" data-borrar="' + c.id + '" title="Quitar del catálogo" aria-label="Quitar ' + esc(c.codigo) + ' del catálogo">' + BORRAR + '</button>' : '') + '</span></td><td></td><td></td></tr>';
         }).join('') + st.insumos.map(function (i) {
             // Insumo de las matrices del presupuesto (explosión): solo se consulta aquí; a una matriz se manda desde la matriz
             return '<tr class="an-fila an-fila-ins" data-ins="' + esc(i.clave) + '" title="Insumo de ' + i.matrices + ' matriz(ces) del presupuesto">'
@@ -95,10 +97,18 @@
                 + '<td class="num" title="' + esc(i.tipo) + '">' + esc(NUM_TIPO[i.tipo] || i.tipo) + '</td>'
                 + '<td class="num">' + i.n + '</td>'
                 + '<td class="num">' + (i.pct ? '—' : cantidadExp(i.cantidad)) + '</td>'
-                + '<td class="num">' + AN.ui.dinero(i.importe) + '</td><td></td><td></td></tr>';
+                + '<td class="num">' + AN.ui.dinero(i.importe) + '</td><td></td><td></td>' + celdasCompra(i) + '</tr>';
         }).join('') || '<tr class="an-vacio"><td colspan="' + COLS + '">' + ($('anConceptosQ').value.trim() ? 'Nada coincide con el filtro.' : 'La cuadrícula no tiene datos: los conceptos que guardes en las partidas (y los insumos de sus matrices) aparecen aquí.') + '</td></tr>';
         pintarConteo();
         botones();
+    }
+
+    // Comprado / Falta de un insumo (null = no aplica: sin obra ligada, %, con matriz debajo o mano de obra)
+    function celdasCompra(i) {
+        if (i.comprado === null || i.comprado === undefined) return '<td class="num">' + (st.compras && st.compras.obra ? '—' : '') + '</td><td class="num"></td>';
+        var docs = (i.comprado_docs || []).join('\n');
+        return '<td class="num' + (i.comprado > 0 ? ' an-surtido' : '') + '" title="' + esc(docs ? 'Salidas a la obra:\n' + docs : 'Sin salidas a la obra con el código ' + (i.codigo || '')) + '">' + cantidadExp(i.comprado) + '</td>'
+            + '<td class="num' + (i.falta > 0 ? ' an-falta' : ' an-surtido') + '" title="' + (i.falta > 0 ? 'Falta comprar' : 'Completo') + '">' + (i.falta > 0 ? cantidadExp(i.falta) : '✓') + '</td>';
     }
 
     function botones() {
@@ -183,9 +193,23 @@
     });
     function pintarConteo() {
         var ver = $('anConceptosVer').value;
+        if (ver === 'falta') ver = 'insumos';
         $('anConceptosConteo').textContent = (enMaestro() ? 'Maestro ' + st.maestro.nombre + ' · ' : '') + (ver !== 'insumos' ? st.total + ' concepto' + (st.total === 1 ? '' : 's') : '')
             + (ver !== 'conceptos' ? (ver === 'todos' ? ' · ' : '') + st.insumos.length + ' insumo' + (st.insumos.length === 1 ? '' : 's') : '')
             + (st.marcados.size ? ' · ' + st.marcados.size + ' marcado' + (st.marcados.size === 1 ? '' : 's') : '');
+        var cp = ver !== 'conceptos' && ver !== 'maestro' ? st.compras : null;
+        var el = $('anConceptosConteo');
+        el.title = '';
+        if (cp && cp.obra) {
+            var faltan = st.insumos.filter(function (i) { return i.falta > 0; }).length;
+            el.textContent += ' · Obra «' + cp.obra.nom_obra + '»: ' + cp.salidas + ' salida(s) de material · ' + faltan + ' material(es) por comprar'
+                + (cp.fuera.length ? ' · ' + cp.fuera.length + ' artículo(s) surtidos que no están en la explosión' : '');
+            if (cp.fuera.length) el.title = 'Surtidos a la obra con un código que no está en la explosión:\n' + cp.fuera.slice(0, 40).map(function (f) {
+                return (f.clave || '(sin clave)') + ' · ' + f.nombre + ' · ' + f.unidades + ' ' + f.unidad;
+            }).join('\n') + (cp.fuera.length > 40 ? '\n…' : '');
+        } else if (cp) {
+            el.textContent += ' · Comprado/Falta: liga la obra en «Control de obra» para ver lo ya surtido';
+        }
         botones();
     }
     if ($('anCopiar')) $('anCopiar').addEventListener('click', copiar);

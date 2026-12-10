@@ -665,6 +665,9 @@ body.an-redim-y, body.an-redim-y * { cursor: row-resize !important; }
 /* Precio fijo abajo del costo directo (se vende con pérdida) */
 .an-bajo-costo, td.an-bajo-costo { color: var(--rojo) !important; font-weight: 800; }
 input.an-bajo-costo { background: var(--rojo-suave) !important; border-color: var(--rojo) !important; }
+/* Explosión del panel de abajo: Comprado (surtido a la obra) / Falta por comprar */
+td.an-falta { color: var(--rojo); font-weight: 700; }
+td.an-surtido { color: var(--verde, #2e9e5b); font-weight: 700; }
 .an-insignia.an-insignia-bajo { background: var(--rojo-suave); color: var(--rojo); border-color: var(--rojo-borde); }
 .an-insignia-pa { background: var(--ambar-suave); color: var(--ambar); border-color: var(--ambar-borde); }
 .an-cab-check { color: #fff; font-size: 13px; margin-left: 6px; }

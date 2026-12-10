@@ -247,6 +247,7 @@ $titulo = $ctx ? (!empty($maestro) ? 'Maestro · ' : '') . $ctx['codigo'] . ' ·
                             <option value="todos">Todos</option>
                             <option value="conceptos">Conceptos del presupuesto</option>
                             <option value="insumos">Solo explosión (insumos)</option>
+                            <option value="falta" title="Materiales de la explosión que todavía no se surten a la obra de Control de obra (Salidas de Material)">Explosión: falta por comprar</option>
                             <option value="maestro" id="anConceptosVerMaestro" title="Consultar maestro: conceptos de otro presupuesto, para copiarlos con su matriz">Maestro (otro presupuesto)…</option>
                             <option value="maestro_cambiar" id="anConceptosVerCambiar" hidden>Elegir otro maestro…</option>
                         </select></label>
@@ -275,6 +276,8 @@ $titulo = $ctx ? (!empty($maestro) ? 'Maestro · ' : '') . $ctx['codigo'] . ' ·
                             <th scope="col" class="num" title="Cantidad × costo"><div class="an-th"><span>Importe</span></div></th>
                             <th scope="col"><div class="an-th"><span>URL</span></div></th>
                             <th scope="col"><div class="an-th"><span>P.U.</span></div></th>
+                            <th scope="col" class="num" title="Lo ya surtido a la obra de Control de obra (Salidas de Material de Microsip), por el código del insumo"><div class="an-th"><span>Comprado</span></div></th>
+                            <th scope="col" class="num" title="Cant. exp. ins. − Comprado: lo que todavía falta comprar"><div class="an-th"><span>Falta</span></div></th>
                         </tr></thead>
                         <tbody id="anConceptos"></tbody>
                     </table>

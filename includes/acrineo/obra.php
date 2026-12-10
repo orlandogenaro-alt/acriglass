@@ -37,6 +37,39 @@ function acrineoObraDe(int $presupuestoId): array
     return ['disponible' => true, 'obra' => $o ?: null];
 }
 
+// Lo surtido a la obra del presupuesto (5-Salidas Material, sin las canceladas), sumado por clave de artículo de Microsip,
+// para «Comprado / Falta» de la explosión del panel de abajo de la hoja.
+// ['obra' => {obra_id, nom_obra} | null, 'salidas' => n, 'por_clave' => [CLAVE => {clave, nombre, unidad, unidades, importe, docs: [texto…]}]]
+function acrineoObraSalidasPorClave(int $presupuestoId): array
+{
+    $r = ['obra' => null, 'salidas' => 0, 'por_clave' => []];
+    if (!acrineoObraDisponible()) return $r;
+    $o = bd_fila('AW', 'select obra_id, nom_obra from reg_obras where acrineo_presupuesto_id = ?', [$presupuestoId]);
+    if (!$o) return $r;
+    $r['obra'] = ['obra_id' => (int) $o['obra_id'], 'nom_obra' => $o['nom_obra']];
+    $docs = [];
+    foreach (bd_filas('AW', "select upper(trim(coalesce(d.clave_art, ''))) as clave, d.nom_art, d.unid_med, d.unidades, d.costo_total,
+                                    s.docto_solicitud_id, s.folio_microsip, o.folio as ot, s.fecha
+                               from doctos_solicitudes_det d
+                               join dvd_solicitudes_material s on s.docto_solicitud_id = d.docto_solicitud_id
+                               join doctos_orden_obra o on o.docto_orden_obra_id = s.docto_orden_obra_id
+                              where o.obra_id = ? and trim(coalesce(s.estatus, '')) not in ('C', 'Cancelado')
+                              order by s.fecha, s.docto_solicitud_id", [$r['obra']['obra_id']]) as $d) {
+        $docs[(int) $d['docto_solicitud_id']] = true;
+        $k = $d['clave'] !== '' ? $d['clave'] : 'SIN CLAVE · ' . mb_strtoupper(trim((string) $d['nom_art']));
+        $x = &$r['por_clave'][$k];
+        $x ??= ['clave' => $d['clave'], 'nombre' => trim((string) $d['nom_art']), 'unidad' => trim((string) $d['unid_med']), 'unidades' => 0.0, 'importe' => 0.0, 'docs' => []];
+        $x['unidades'] += (float) $d['unidades'];
+        $x['importe'] += (float) $d['costo_total'];
+        $folio = trim((string) $d['folio_microsip']);
+        $doc = 'Salida ' . ($folio !== '' && $folio !== '0' ? $folio : 'sin folio') . ' · OT ' . $d['ot'] . ' · ' . substr((string) $d['fecha'], 0, 10) . ' · ' . (float) $d['unidades'];
+        if (count($x['docs']) < 20) $x['docs'][] = $doc;
+        unset($x);
+    }
+    $r['salidas'] = count($docs);
+    return $r;
+}
+
 // Obras sin presupuesto de ACRINEO para ligar (por nombre, número o dirección)
 function acrineoObrasBuscar(string $q): array
 {

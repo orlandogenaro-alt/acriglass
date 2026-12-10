@@ -5,7 +5,8 @@
 //   GET  ?id=P&recurso=conceptos&q=&pagina=      catálogo de conceptos del presupuesto
 //   GET  ?id=P&recurso=sobrecosto                 factores del sobrecosto · POST sobrecosto_factores {indirecto_campo, indirecto_oficina, financiamiento, utilidad, cargos_adicionales}
 //   GET  ?id=P&recurso=completo                   Presupuesto completo (F4) · POST renglon_cambiar {renglon_id, cantidad?, costo?}
-//   GET  ?id=P&recurso=explosion_acoplada&q=&modo=&ver=todos|conceptos|insumos   panel de abajo (insumos de las matrices y conceptos)
+//   GET  ?id=P&recurso=explosion_acoplada&q=&modo=&ver=todos|conceptos|insumos[&compras=1]   panel de abajo (insumos de las matrices y conceptos;
+//        con compras: lo surtido a la obra de Control de obra por insumo, Comprado / Falta)
 //   GET  ?id=P&recurso=explosion&concepto=C       explosión de insumos de un concepto (con su cantidad en el presupuesto)
 //   GET  ?id=P&recurso=calculo                    opciones de la ventana «Cálculo» · POST calcular {opciones…, marcados} (includes/acrineo/calculo.php)
 //   GET  ?id=P&recurso=filtrar&q=                partidas con conceptos que coinciden (filtro de todo el presupuesto)
@@ -75,7 +76,7 @@ try {
                 responder(['ok' => true] + acrineoPresupuestoCompleto($ctx));
             case 'explosion_acoplada':
                 $ver = in_array($_GET['ver'] ?? '', ['todos', 'conceptos', 'insumos'], true) ? $_GET['ver'] : 'todos';
-                responder(['ok' => true] + acrineoExplosionAcoplada($ctx, (string) ($_GET['q'] ?? ''), acrineoModoBusqueda(), $ver));
+                responder(['ok' => true] + acrineoExplosionAcoplada($ctx, (string) ($_GET['q'] ?? ''), acrineoModoBusqueda(), $ver, !empty($_GET['compras'])));
             case 'renglon_codigo':
                 responder(['ok' => true] + acrineoRenglonPorCodigo($ctx, (string) ($_GET['codigo'] ?? '')));
             case 'intercambio':

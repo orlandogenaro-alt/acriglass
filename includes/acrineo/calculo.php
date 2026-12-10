@@ -222,8 +222,10 @@ function acrineoCalculoEjecutar(array $ctx, array $in, string $usuario): array
 // matrices del presupuesto (y de sus submatrices), cada uno con su N (niveles de análisis que tiene debajo), la cantidad
 // que lleva todo el presupuesto (Cant. exp. ins.) y su importe; y los conceptos del presupuesto.
 //   $ver: 'todos' | 'conceptos' | 'insumos'
-function acrineoExplosionAcoplada(array $ctx, string $q, string $modo = 'contiene', string $ver = 'todos'): array
+//   $compras: además, lo ya surtido a la obra de «Control de obra» (Salidas de Material) por insumo: comprado y falta
+function acrineoExplosionAcoplada(array $ctx, string $q, string $modo = 'contiene', string $ver = 'todos', bool $compras = false): array
 {
+    $infoCompras = null;
     $conceptos = [];
     if ($ver !== 'insumos') {
         $conceptos = acrineoConceptosCatalogo($ctx, $q, 1, 500, $modo)['items'];
@@ -267,6 +269,27 @@ function acrineoExplosionAcoplada(array $ctx, string $q, string $modo = 'contien
         };
         foreach ($matrices as $cid => $niveles) if (isset($niveles[0])) $recorrer($niveles, 0, $cant[$cid] ?? 0.0, $cid);
         $dq = acrineoCalculoOpciones($ctx)['decimales_explosion'];
+        if ($compras) {
+            require_once __DIR__ . '/obra.php';
+            $infoCompras = acrineoObraSalidasPorClave($ctx['id']);
+            $usadas = [];
+            foreach ($mapa as &$m) {
+                $m['comprado'] = $m['falta'] = null;
+                if (!$infoCompras['obra'] || $m['pct'] || $m['n']) continue;   // sin obra, % o con matriz debajo: no se compra tal cual
+                $k = mb_strtoupper(trim((string) $m['codigo']));
+                $s = $k !== '' ? ($infoCompras['por_clave'][$k] ?? null) : null;
+                if (!$s && trim((string) $m['tipo']) !== 'MAT') continue;   // mano de obra, fletes…: solo si sí salieron de almacén
+                if ($s) $usadas[$k] = true;
+                $m['comprado'] = $s ? round($s['unidades'], $dq) : 0.0;
+                $m['comprado_importe'] = $s ? round($s['importe'], $ctx['dec_costos']) : 0.0;
+                $m['comprado_docs'] = $s ? $s['docs'] : [];
+                $m['falta'] = round(max(0.0, round($m['cantidad'], $dq) - $m['comprado']), $dq);
+            }
+            unset($m);
+            // Lo que salió a la obra y no está en la explosión (otro código o material extra)
+            $infoCompras['fuera'] = array_values(array_diff_key($infoCompras['por_clave'], $usadas));
+            unset($infoCompras['por_clave']);
+        }
         foreach ($mapa as $m) {
             if (trim($q) !== '') {
                 $t = mb_strtolower(trim($q));
@@ -284,7 +307,7 @@ function acrineoExplosionAcoplada(array $ctx, string $q, string $modo = 'contien
         }
         usort($insumos, fn($a, $b) => [(string) $a['codigo'], $a['descripcion']] <=> [(string) $b['codigo'], $b['descripcion']]);
     }
-    return ['conceptos' => $conceptos, 'insumos' => $insumos];
+    return ['conceptos' => $conceptos, 'insumos' => $insumos] + ($compras ? ['compras' => $infoCompras] : []);
 }
 
 // Explosión de insumos de un solo concepto (menú de los conceptos), con las opciones guardadas del Cálculo y su

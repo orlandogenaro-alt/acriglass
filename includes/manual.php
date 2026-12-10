@@ -554,7 +554,7 @@ return [
                     'Opciones del presupuesto › **Recibir archivo de intercambio**.',
                     'Arrastra el archivo de Neodata (`.zip` o `.neodata.json`) o búscalo: se crea un presupuesto nuevo.',
                     'Para **unir** de 2 a 6 archivos: agrégalos todos y da **Unir archivos** (crea UNION-aaaammdd con una partida raíz por archivo).',
-                    'Para **generar** el archivo de intercambio del presupuesto abierto: Opciones del presupuesto › **Generar archivo de intercambio** (o «Generar archivo» en la ventana de Recibir). Baja `OBRA_d-m-aaaa_HrHMnM.zip` con `Xn_Presupuesto.xlsx` (datos generales, catálogo, partidas, conceptos con cantidades y matrices con submatrices), que se recibe en otro presupuesto o en otra cuenta.',
+                    'Para **generar** el archivo de intercambio del presupuesto abierto: Opciones del presupuesto › **Generar archivo de intercambio** (o «Generar archivo» en la ventana de Recibir). Baja `OBRA_d-m-aaaa_HrHMnM.zip` con `Xn_Presupuesto.xlsx` igual al que genera Neodata (datos generales, catálogo, partidas, conceptos con cantidades y matrices con submatrices), que se recibe en Neodata PU Win+ (Recibe archivo de intercambio) o en otro presupuesto u otra cuenta de ACRINEO.',
                 ],
                 'notas' => ['En el archivo generado el % de desperdicio va sumado a la cantidad del insumo (Neodata no lo tiene aparte), y si dos renglones tienen el mismo código con distintos datos, el segundo sale como CÓDIGO-2.'],
             ],

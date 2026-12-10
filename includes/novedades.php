@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-10',
+        'cambios' => [
+            ['correccion', 'ACRINEO: el archivo de intercambio generado ya abre en Neodata', 'Al recibir en Neodata PU Win+ el archivo que baja «Generar archivo de intercambio» salía «Invalid range reference». Neodata lee los datos generales de la obra por los nombres de celda del Excel (codigodelaobra, fechainicio…), y el archivo no los traía. Ahora el Xn_Presupuesto.xlsx sale igual al que genera Neodata: las mismas 12 hojas en el mismo orden (N_Campos Generales, PorcentajesCh, CatalogoGeneral, Unidades, Presupuesto, Partidas, Matrices, DetalleMateriales, DetalleManoObra, Ruta, RutaPartida y Calendario), las mismas columnas, cada dato general en su renglón, las fechas como fecha y los 99 nombres de celda.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-08',
         'cambios' => [
             ['nuevo', 'ACRINEO: Generar archivo de intercambio', 'En Opciones del presupuesto (y en la ventana «Recibir archivo de intercambio», botón «Generar archivo») se baja el presupuesto abierto como archivo de intercambio de Neodata: OBRA_d-m-aaaa_HrHMnM.zip con Xn_Presupuesto.xlsx (datos generales, catálogo general, partidas, conceptos con cantidad, costo y precio, y matrices con submatrices). Se recibe con «Recibir archivo de intercambio» en otro presupuesto o en otra cuenta. El % de desperdicio va sumado a la cantidad del insumo, y si dos renglones tienen el mismo código con distintos datos, el segundo sale como CÓDIGO-2.'],

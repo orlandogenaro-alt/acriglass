@@ -1,7 +1,7 @@
 // Excel (.xlsx) sin librerías: escribir una hoja con formato y leer la primera hoja de un archivo.
 // XlsxSimple.crear({ nombre, anchos: [n…], filas: [[celda…]] }) → Blob
-//   celda: texto, número, null, o { v, e, f } (f = fórmula sin «=», v = su valor calculado) con e ='titulo' (negritas con fondo), 'texto' (ajustar texto, arriba),
-//          'dinero' (#,##0.00), 'cantidad' (0.0000), 'pct' (0.00%), 'negrita', 'total' (negritas #,##0.00)
+//   celda: texto, número, null, { v: '' } (texto vacío), o { v, e, f } (f = fórmula sin «=», v = su valor calculado) con e ='titulo' (negritas con fondo), 'texto' (ajustar texto, arriba),
+//          'dinero' (#,##0.00), 'cantidad' (0.0000), 'pct' (0.00%), 'negrita', 'total' (negritas #,##0.00), 'fecha' (dd/mm/yyyy; v = número de serie)
 //          y para formatos impresos: 'grande' (título 14 centrado), 'empresa' (13 negritas), 'sub' (8 gris), 'encabezado'
 //          (barra de columnas: blanco sobre h.colorEncabezado, negro por omisión), 'caja' / 'cajaNegrita' (fondo gris con
 //          borde), 'totalTexto' / 'totalGrande' (11 negritas, $#,##0.00), 'pesos' ($#,##0.00), 'justificado', 'centro'
@@ -10,7 +10,7 @@
 // XlsxSimple.leer(archivo) → Promise de [[texto…]] (la primera hoja, con los valores como se ven en las celdas)
 window.XlsxSimple = (function () {
     var ESTILOS = { titulo: 1, texto: 2, dinero: 3, cantidad: 4, pct: 5, negrita: 6, total: 7, grande: 8, empresa: 9, sub: 10,
-                    encabezado: 11, caja: 12, cajaNegrita: 13, totalTexto: 14, totalGrande: 15, pesos: 16, justificado: 17, centro: 18 };
+                    encabezado: 11, caja: 12, cajaNegrita: 13, totalTexto: 14, totalGrande: 15, pesos: 16, justificado: 17, centro: 18, fecha: 19 };
 
     function esc(s) {
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -28,15 +28,18 @@ window.XlsxSimple = (function () {
                 var v = typeof c === 'object' ? c.v : c, s = typeof c === 'object' && ESTILOS[c.e] ? ' s="' + ESTILOS[c.e] + '"' : '';
                 var ref = columna(i) + (r + 1);
                 if (typeof c === 'object' && c.f) return '<c r="' + ref + '"' + s + '><f>' + esc(c.f) + '</f>' + (typeof v === 'number' && isFinite(v) ? '<v>' + v + '</v>' : '') + '</c>';
+                if (typeof c === 'object' && c.v === '' && !c.e) return '<c r="' + ref + '" t="inlineStr"><is><t></t></is></c>';   // texto vacío (no celda vacía)
                 if (v == null || v === '') return s ? '<c r="' + ref + '"' + s + '/>' : '';
                 if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + s + '><v>' + v + '</v></c>';
                 return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
             }).join('') + '</row>';
         }).join('');
         var combinar = h.combinar || [];
+        var anchoMax = h.filas.reduce(function (m, f) { return Math.max(m, f ? f.length : 0); }, 1);
+        var dimension = '<dimension ref="A1' + (h.filas.length > 1 || anchoMax > 1 ? ':' + columna(anchoMax - 1) + Math.max(1, h.filas.length) : '') + '"/>';
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-            (h.ajustarPagina ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '') +
+            (h.ajustarPagina ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '') + dimension +
             '<sheetViews><sheetView workbookViewId="0"' + (h.sinCuadricula ? ' showGridLines="0"' : '') + '>' + (h.fijarFila ? '<pane ySplit="' + h.fijarFila + '" topLeftCell="A' + (h.fijarFila + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') +
             '</sheetView></sheetViews>' + (cols ? '<cols>' + cols + '</cols>' : '') + '<sheetData>' + filas + '</sheetData>' +
             (combinar.length ? '<mergeCells count="' + combinar.length + '">' + combinar.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
@@ -67,8 +70,8 @@ window.XlsxSimple = (function () {
         };
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.0000"/>' +
-            '<numFmt numFmtId="166" formatCode="&quot;$&quot;#,##0.00"/></numFmts>' +
+        '<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.0000"/>' +
+            '<numFmt numFmtId="166" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="167" formatCode="dd/mm/yyyy"/></numFmts>' +
         '<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font>' +
             '<font><b/><sz val="14"/><name val="Arial"/></font><font><b/><sz val="13"/><name val="Arial"/></font>' +
             '<font><sz val="8"/><color rgb="FF888888"/><name val="Arial"/></font>' +
@@ -81,7 +84,7 @@ window.XlsxSimple = (function () {
             '<border>' + linea('left') + linea('right') + linea('top') + linea('bottom') + '<diagonal/></border>' +
             '<border><left/><right style="thin"><color rgb="FFFFFFFF"/></right><top/><bottom/><diagonal/></border></borders>' +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-        '<cellXfs count="19">' +
+        '<cellXfs count="20">' +
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="top"/></xf>' +
             '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
@@ -101,6 +104,7 @@ window.XlsxSimple = (function () {
             xf(166, 0, 0, 0, 'horizontal="right" vertical="top"') +                // 16 pesos
             xf(0, 0, 0, 0, 'horizontal="justify" vertical="top" wrapText="1"') +   // 17 justificado
             xf(0, 0, 0, 0, 'horizontal="center" vertical="top"') +                 // 18 centro
+            xf(167, 0, 0, 0, 'vertical="top"') +                                   // 19 fecha (el valor es el número de serie de Excel)
         '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     }
 
@@ -165,8 +169,9 @@ window.XlsxSimple = (function () {
         ].concat(extra));
     }
 
-    // Libro de varias hojas (sin imágenes): XlsxSimple.libro([{ nombre, anchos, filas, fijarFila }]) → Blob del .xlsx
-    function archivosLibro(hojas) {
+    // Libro de varias hojas (sin imágenes): XlsxSimple.libro([{ nombre, anchos, filas, fijarFila }], nombres) → Blob del .xlsx
+    //   nombres (opcional): [{ nombre, ref }] nombres definidos del libro, p. ej. { nombre: 'codigo', ref: "'Mi hoja'!$C$3" }
+    function archivosLibro(hojas, nombresDef) {
         var CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
         var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
         var cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -186,7 +191,9 @@ window.XlsxSimple = (function () {
             { nombre: '_rels/.rels', texto: cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
                 '<Relationship Id="rId1" Type="' + R + 'officeDocument" Target="xl/workbook.xml"/></Relationships>' },
             { nombre: 'xl/workbook.xml', texto: cab + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R.slice(0, -1) + '"><sheets>' +
-                nombres.map(function (n, i) { return '<sheet name="' + esc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+                nombres.map(function (n, i) { return '<sheet name="' + esc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+                ((nombresDef || []).length ? '<definedNames>' + nombresDef.map(function (d) { return '<definedName name="' + esc(d.nombre) + '">' + esc(d.ref) + '</definedName>'; }).join('') + '</definedNames>' : '') +
+                '</workbook>' },
             { nombre: 'xl/_rels/workbook.xml.rels', texto: cab + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
                 hojas.map(function (h, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + 'worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
                 '<Relationship Id="rId' + (hojas.length + 1) + '" Type="' + R + 'styles" Target="styles.xml"/></Relationships>' },
@@ -194,7 +201,7 @@ window.XlsxSimple = (function () {
         ].concat(hojas.map(function (h, i) { return { nombre: 'xl/worksheets/sheet' + (i + 1) + '.xml', texto: hojaXml(h) }; }));
         return archivos;
     }
-    function libro(hojas) { return zip(archivosLibro(hojas)); }
+    function libro(hojas, nombres) { return zip(archivosLibro(hojas, nombres)); }
 
     // ---------- Leer: zip (guardado o deflate) → primera hoja ----------
     function inflar(datos) {

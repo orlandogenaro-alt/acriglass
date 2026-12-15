@@ -55,7 +55,51 @@
         Object.keys(datos || {}).forEach(function (k) { if (datos[k] !== null && datos[k] !== undefined) f[k] = typeof datos[k] === 'number' ? String(datos[k]) : datos[k]; });
         return f;
     }
-    function limpia(f) { var o = { insumo_id: f.insumo_id, matriz_id: f.matriz_id || null }; CAMPOS.forEach(function (k) { o[k] = String(f[k] == null ? '' : f[k]).trim(); }); return o; }
+    function limpia(f) {
+        var o = { insumo_id: f.insumo_id, matriz_id: f.matriz_id || null };
+        CAMPOS.forEach(function (k) { o[k] = String(f[k] == null ? '' : f[k]).trim(); if (NUMERICOS[k]) o[k] = operacion(o[k]); });
+        return o;
+    }
+
+    // ---------- Operaciones en las celdas numéricas ----------
+    // En Cantidad, Costo y % Desp. se puede escribir una operación: 1+56, 3.65*21.6, (2+3)*4, 100/3 (también x × ÷).
+    // Al salir de la celda (Tab, Enter o clic) se calcula y en la celda queda el resultado, que es lo que se guarda.
+    var NUMERICOS = { cantidad: true, costo: true, desperdicio_pct: true };
+    function evaluar(texto) {
+        var t = String(texto).replace(/[\s,$]/g, '').replace(/[x×]/gi, '*').replace(/÷/g, '/');
+        if (!/^[-+*\/().\d]+$/.test(t)) return null;
+        var i = 0;
+        function numero() {
+            var m = /^\d*\.?\d+|^\d+\.?/.exec(t.slice(i));
+            if (!m) throw 0;
+            i += m[0].length;
+            return parseFloat(m[0]);
+        }
+        function factor() {
+            if (t[i] === '+') { i++; return factor(); }
+            if (t[i] === '-') { i++; return -factor(); }
+            if (t[i] === '(') { i++; var v = suma(); if (t[i] !== ')') throw 0; i++; return v; }
+            return numero();
+        }
+        function producto() {
+            var v = factor();
+            while (t[i] === '*' || t[i] === '/') { var op = t[i++], d = factor(); if (op === '/' && d === 0) throw 0; v = op === '*' ? v * d : v / d; }
+            return v;
+        }
+        function suma() {
+            var v = producto();
+            while (t[i] === '+' || t[i] === '-') { var op = t[i++], d = producto(); v = op === '+' ? v + d : v - d; }
+            return v;
+        }
+        try { var r = suma(); return i === t.length && isFinite(r) ? r : null; } catch (e) { return null; }
+    }
+    // Texto de la celda → resultado si es una operación válida (con hasta 8 decimales); si no, se deja como está
+    function operacion(texto) {
+        var t = String(texto == null ? '' : texto).trim();
+        if (!/\d[\s]*[-+*\/x×÷]|[()]/i.test(t)) return t;   // un número solo (o vacío): tal cual
+        var r = evaluar(t);
+        return r === null ? t : String(parseFloat(r.toFixed(8)));
+    }
     function huella() { return JSON.stringify(st.filas.map(limpia)); }
     function sucio() { return H.puede && st.abierta && huella() !== st.original; }
     function editable() { return H.puede && st.editando; }
@@ -146,7 +190,12 @@
                         return '<option value="' + o + '"' + (String(f[k] || '') === o ? ' selected' : '') + '>' + esc(opciones[o]) + '</option>';
                     }).join('') + '</select>';
                 };
-                var inp = function (k, tipo, extra, cls) { return '<input class="an-celda-in' + (tipo === 'number' ? ' num' : '') + (cls ? ' ' + cls : '') + '" type="' + tipo + '" data-k="' + k + '" value="' + esc(f[k]) + '"' + (extra || '') + ' placeholder="' + ETIQUETAS[k] + '" aria-label="' + ETIQUETAS[k] + '">'; };
+                // Las numéricas van como texto (inputmode decimal) para poder escribir operaciones: 1+56, 3.65*21.6…
+                var inp = function (k, tipo, extra, cls) {
+                    var num = tipo === 'number';
+                    return '<input class="an-celda-in' + (num ? ' num' : '') + (cls ? ' ' + cls : '') + '" type="' + (num ? 'text' : tipo) + '"' + (num ? ' inputmode="decimal" autocomplete="off" title="Número u operación (1+56, 3.65*21.6, (2+3)*4)"' : '')
+                        + ' data-k="' + k + '" value="' + esc(f[k]) + '"' + (extra || '').replace(/ (min|max|step)="[^"]*"/g, '') + ' placeholder="' + ETIQUETAS[k] + '" aria-label="' + ETIQUETAS[k] + '">';
+                };
                 celdas = '<td>' + inp('codigo', 'text', ' maxlength="30"') + '</td>'
                     + '<td class="an-desc">' + inp('descripcion', 'text', ' maxlength="250"') + '</td>'
                     + '<td><span class="an-celda-unidad"><input class="an-celda-in' + (TIPOS[f.tipo] ? '' : ' invalido') + '" type="text" data-k="tipo" value="' + esc(tipoTexto(f.tipo)) + '" maxlength="3" title="' + esc(TIPOS[f.tipo] || 'Tipo no válido') + '" placeholder="Tipo" aria-label="Tipo">'
@@ -626,6 +675,21 @@
             return;
         }
         if (e.target.dataset.k === 'codigo') { llenarPorCodigo(f); return; }
+        // Operación en una celda numérica (1+56): queda el resultado
+        if (NUMERICOS[e.target.dataset.k] && e.target.tagName === 'INPUT') {
+            var k = e.target.dataset.k, r = operacion(e.target.value);
+            if (r !== String(e.target.value).trim()) {
+                f[k] = r;
+                e.target.value = r;
+                calcular();
+                pintarTotales();
+                estado('Se calculó la operación: ' + ETIQUETAS[k] + ' = ' + r + '.', 'info');
+            } else if (/[-+*\/x×÷()]/i.test(r.replace(/^-/, ''))) {
+                e.target.classList.add('invalido');
+                estado('La operación de ' + ETIQUETAS[k] + ' no es válida: «' + r + '». Usa números con + − * / y paréntesis.', 'error');
+            }
+            return;
+        }
         if (e.target.tagName === 'SELECT') {
             guardarFoto(st.fotoPendiente || undefined);
             st.fotoPendiente = null;

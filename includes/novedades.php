@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-15',
         'cambios' => [
+            ['mejora', 'ACRINEO: operaciones en la matriz (1+56)', 'En la matriz, en Cantidad, Costo y % Desp. se puede escribir una operación: 1+56, 3.65*21.6, (2+3)*4, 100/3 (también con x, × y ÷). Al salir de la celda (Tab, Enter o clic) se calcula, en la celda queda el resultado (57) y eso es lo que se guarda. Antes la operación se perdía y al Aplicar salía «Revisa los insumos marcados».'],
             ['nuevo', 'ACRINEO y Obras: Surtido y Falta en la explosión de materiales', 'La ventana «Explosión de insumos» (por concepto y la del Cálculo, con su Excel) trae dos columnas nuevas cuando el presupuesto tiene su obra en Control de obra: «Surtido a la obra», lo que ya salió a la obra en las Salidas de Material (cruzado por el código del insumo con la clave del artículo de Microsip), y «Falta», lo que todavía hay que comprar (en rojo; «✓ Completo» si ya está). Y en la obra, la pestaña 4-Explosión Material muestra por cada material «Surtido» y «Falta» contra sus Salidas de Material: al mandar la explosión del presupuesto a la obra («Desde el presupuesto») ahí se ve qué materiales ya se compraron y cuáles faltan.'],
         ],
     ],

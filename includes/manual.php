@@ -392,6 +392,7 @@ return [
                 'titulo' => 'Capturar la matriz de un concepto',
                 'imagen' => ['img/manual/matriz.svg', '① Concepto de la matriz · ② Anterior / Siguiente / Regresar · ③ Edición · ④ Básico o cuadrilla con su propia submatriz (▸) · ⑤ Pendiente de analizar.'],
                 'pasos' => [
+                    'En **Cantidad**, **Costo** y **% Desp.** puedes escribir una operación (`1+56`, `3.65*21.6`, `(2+3)*4`): al salir de la celda queda el resultado y eso se guarda.',
                     'Doble clic en el concepto (o su botón **P.U.**): se abre la pestaña **Matriz**.',
                     'Da clic en el **lápiz** para editar.',
                     'Agrega insumos: escribe el código (o búscalo con la lupa), o cópialos del catálogo de abajo con su cantidad.',

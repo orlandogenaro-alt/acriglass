@@ -58,6 +58,7 @@
     function limpia(f) {
         var o = { insumo_id: f.insumo_id, matriz_id: f.matriz_id || null };
         CAMPOS.forEach(function (k) { o[k] = String(f[k] == null ? '' : f[k]).trim(); if (NUMERICOS[k]) o[k] = operacion(o[k]); });
+        if (o.desperdicio_pct === '') o.desperdicio_pct = '0';
         return o;
     }
 
@@ -175,6 +176,8 @@
         if (!q) return true;
         return AN.ui.coincide([f.codigo, f.descripcion, f.unidad, TIPOS[f.tipo]], q, AN.ui.modo($('anMatrizQ')));
     }
+    // Renglón al que aún le falta costo o cantidad (p. ej. recién llenado con su código): su importe se ve vacío
+    function sinCapturar(f) { return !f.hijos && (String(f.cantidad == null ? '' : f.cantidad).trim() === '' || (!f.base && String(f.costo == null ? '' : f.costo).trim() === '')); }
     function cantidadTexto(n) { return (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 6 }); }
 
     function pintar() {
@@ -198,7 +201,7 @@
                 };
                 celdas = '<td>' + inp('codigo', 'text', ' maxlength="30"') + '</td>'
                     + '<td class="an-desc">' + inp('descripcion', 'text', ' maxlength="250"') + '</td>'
-                    + '<td><span class="an-celda-unidad"><input class="an-celda-in' + (TIPOS[f.tipo] ? '' : ' invalido') + '" type="text" data-k="tipo" value="' + esc(tipoTexto(f.tipo)) + '" maxlength="3" title="' + esc(TIPOS[f.tipo] || 'Tipo no válido') + '" placeholder="Tipo" aria-label="Tipo">'
+                    + '<td><span class="an-celda-unidad"><input class="an-celda-in' + (TIPOS[f.tipo] || !f.tipo ? '' : ' invalido') + '" type="text" data-k="tipo" value="' + esc(tipoTexto(f.tipo)) + '" maxlength="3" title="' + esc(TIPOS[f.tipo] || 'Tipo no válido') + '" placeholder="Tipo" aria-label="Tipo">'
                     + '<button type="button" class="an-btn-buscar" data-tipo-insumo title="Catálogo Tipos de insumos" aria-label="Buscar en el catálogo de tipos de insumos">' + LUPA + '</button></span></td>'
                     + '<td><span class="an-celda-unidad">' + inp('unidad', 'text', ' maxlength="20"')
                     + '<button type="button" class="an-btn-buscar" data-unidad title="Catálogo Unidades" aria-label="Buscar en el catálogo de unidades">' + LUPA + '</button></span></td>'
@@ -220,7 +223,7 @@
                 + '<td class="an-col-sel">' + (ed ? '<input type="checkbox" data-marcar="' + f.clave + '"' + (st.marcados.has(f.clave) ? ' checked' : '') + ' aria-label="Marcar">' : '') + '</td>'
                 + '<td class="num an-col-n">' + (n + 1) + (f.insumo_id ? '' : '<span class="an-insignia" title="Renglón libre (no está en el catálogo)">L</span>')
                 + (f.hijos ? '<span class="an-insignia an-insignia-m" title="Tiene su propia matriz (doble clic para abrirla)">M</span>' : '') + '</td>'
-                + celdas + '<td class="num" data-importe>' + AN.ui.dinero(f._importe) + '</td></tr>';
+                + celdas + '<td class="num" data-importe>' + (sinCapturar(f) ? '' : AN.ui.dinero(f._importe)) + '</td></tr>';
         });
         if (html && ed) {
             html += '<tr class="an-matriz-acciones"><td colspan="' + COLS + '">'
@@ -248,7 +251,7 @@
             + '<span class="an-cd">Σ Costo directo <b>' + AN.ui.dinero(c.total) + '</b> · ' + precio + '</span>';
         st.filas.forEach(function (f) {
             var tr = tbody.querySelector('tr[data-clave="' + f.clave + '"]');
-            if (tr) tr.querySelector('[data-importe]').textContent = AN.ui.dinero(f._importe);
+            if (tr) tr.querySelector('[data-importe]').textContent = sinCapturar(f) ? '' : AN.ui.dinero(f._importe);
         });
         botones();
     }
@@ -417,6 +420,22 @@
             estado('Cada insumo necesita descripción.', 'error');
             return false;
         }
+        // Tipo, costo y cantidad son obligatorios (un renglón llenado por su código los trae vacíos)
+        var faltan = [];
+        st.filas.forEach(function (f) {
+            if (!TIPOS[f.tipo]) faltan.push([f, 'tipo']);
+            if (!f.base && !f.hijos && String(f.costo == null ? '' : f.costo).trim() === '') faltan.push([f, 'costo']);
+            if (String(f.cantidad == null ? '' : f.cantidad).trim() === '') faltan.push([f, 'cantidad']);
+        });
+        if (faltan.length) {
+            if (!st.editando) entrarEdicion();
+            $('anMatrizQ').value = '';
+            pintar();
+            faltan.forEach(function (x) { var i = tbody.querySelector('tr[data-clave="' + x[0].clave + '"] [data-k="' + x[1] + '"]'); if (i) i.classList.add('invalido'); });
+            var r0 = tbody.querySelector('.invalido'); if (r0) r0.focus();
+            estado('Captura tipo, costo y cantidad en los renglones marcados en rojo.', 'error');
+            return false;
+        }
         st.guardando = true;
         estado('Guardando…', 'info');
         botones();
@@ -543,7 +562,10 @@
     // de insumos), el renglón se llena con su tipo, descripción, unidad, cálculo, cantidad, % desp. y costo. Ctrl+Z lo deshace.
     // Todo lo llenado sigue editable: el cursor queda en la celda a la que iba el usuario (con Tab, la Descripción) y,
     // si la respuesta del servidor tarda, lo que el usuario ya cambió en el renglón no se pisa.
+    // Solo se copian el código y la descripción: tipo, unidad, costo, cálculo, cantidad y % desp. quedan vacíos para que
+    // el usuario los capture en esta matriz (no se arrastran los del otro renglón o presupuesto).
     var LLENAR = ['insumo_id', 'tipo', 'codigo', 'descripcion', 'unidad', 'base', 'operador', 'cantidad', 'desperdicio_pct', 'costo'];
+    var VACIOS = { tipo: '', unidad: '', base: '', operador: '*', cantidad: '', desperdicio_pct: '', costo: '' };
     function mismoCodigo(a, b) { return String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase(); }
     async function llenarPorCodigo(f) {
         var codigo = String(f.codigo || '').trim();
@@ -561,8 +583,7 @@
         }
         // El usuario siguió escribiendo o ya salió de edición: no se toca
         if (!datos || !editable() || st.filas.indexOf(f) < 0 || !mismoCodigo(f.codigo, codigo)) return;
-        if (String(f.descripcion).trim() === String(datos.descripcion).trim() && String(f.unidad).trim() === String(datos.unidad || '').trim()
-            && Number(f.costo) === Number(datos.costo)) return;
+        if (String(f.descripcion).trim() === String(datos.descripcion).trim()) return;
         // Esperar a que el foco llegue a la celda siguiente (el «change» del código corre antes de moverlo)
         await new Promise(function (ok) { setTimeout(ok, 0); });
         if (!editable() || st.filas.indexOf(f) < 0 || !mismoCodigo(f.codigo, codigo)) return;
@@ -573,7 +594,7 @@
         st.fotoPendiente = null;
         LLENAR.forEach(function (k) {
             if (k !== 'codigo' && k !== 'insumo_id' && String(f[k] == null ? '' : f[k]) !== String(antes[k] == null ? '' : antes[k])) return;   // ya lo cambió el usuario
-            var v = datos[k];
+            var v = k in VACIOS ? VACIOS[k] : datos[k];
             f[k] = k === 'insumo_id' ? (v || null) : String(v == null ? '' : v);
         });
         calcular();
@@ -581,7 +602,7 @@
         // El cursor vuelve a la celda a la que iba el usuario (si se quedó en el código, a la Descripción)
         var c = foco && tbody.querySelector('tr[data-clave="' + foco.clave + '"] [data-k="' + foco.k + '"]');
         if (c) { c.focus(); if (c.select) c.select(); }
-        estado('Renglón llenado con el código ' + codigo + ' de ' + origen + '. Puedes cambiar descripción, tipo, unidad, costo, cálculo, cantidad y % desp. (Ctrl+Z lo deshace).', 'info');
+        estado('Renglón llenado con el código ' + codigo + ' de ' + origen + '. Captura tipo, unidad, costo, cantidad y % desp. (Ctrl+Z lo deshace).', 'info');
     }
 
     // ---------- Copiar y pegar renglones entre matrices ----------
@@ -642,7 +663,7 @@
             e.target.setSelectionRange(pos, pos);
         }
         f[k] = k === 'tipo' ? tipoDe(e.target.value) : e.target.value;
-        e.target.classList.toggle('invalido', k === 'tipo' && !TIPOS[f.tipo]);
+        e.target.classList.toggle('invalido', k === 'tipo' && !!f.tipo && !TIPOS[f.tipo]);
         if (k === 'tipo') e.target.title = TIPOS[f.tipo] ? tipoTexto(f.tipo) + ' · ' + TIPOS[f.tipo] : 'Tipo no válido (1 materiales, 2 mano de obra, 3 equipo y herramienta, 4 básicos, 5 otros)';
         pintarTotales();
     });

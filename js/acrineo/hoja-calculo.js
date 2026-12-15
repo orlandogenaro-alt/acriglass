@@ -83,21 +83,32 @@
 
     // ---------- Resultado ----------
     function num(n, d) { return (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-    function tablaInsumos(items, dq, moneda) {
+    // compras: obra de Control de obra (o null): agrega «Surtido a la obra» y «Falta» (Salidas de Material por código)
+    function tablaInsumos(items, dq, moneda, compras) {
         var html = '<table class="an-tabla an-explosion"><thead><tr><th><div class="an-th"><span>Código</span></div></th><th><div class="an-th"><span>Descripción</span></div></th>'
             + '<th><div class="an-th"><span>Unidad</span></div></th><th class="num"><div class="an-th"><span>Cantidad</span></div></th>'
-            + '<th class="num"><div class="an-th"><span>Costo</span></div></th><th class="num"><div class="an-th"><span>Importe</span></div></th></tr></thead><tbody>';
+            + '<th class="num"><div class="an-th"><span>Costo</span></div></th><th class="num"><div class="an-th"><span>Importe</span></div></th>'
+            + (compras ? '<th class="num" title="Lo ya surtido a la obra «' + esc(compras.obra.nom_obra) + '» (Salidas de Material de Microsip), por el código del insumo. Es de toda la obra."><div class="an-th"><span>Surtido a la obra</span></div></th>'
+                + '<th class="num" title="Cantidad − surtido: lo que todavía falta comprar"><div class="an-th"><span>Falta</span></div></th>' : '')
+            + '</tr></thead><tbody>';
+        var cols = compras ? 8 : 6;
         var tipo = null, sub = 0;
-        var cierre = function () { if (tipo !== null) html += '<tr class="an-explosion-sub"><td colspan="5">Total ' + esc((NOMBRE_TIPO[tipo] || tipo).toLowerCase()) + '</td><td class="num">' + dinero(sub, moneda) + '</td></tr>'; };
+        var cierre = function () { if (tipo !== null) html += '<tr class="an-explosion-sub"><td colspan="5">Total ' + esc((NOMBRE_TIPO[tipo] || tipo).toLowerCase()) + '</td><td class="num">' + dinero(sub, moneda) + '</td>' + (compras ? '<td colspan="2"></td>' : '') + '</tr>'; };
         items.forEach(function (i) {
-            if (i.tipo !== tipo) { cierre(); tipo = i.tipo; sub = 0; html += '<tr class="an-grupo"><td colspan="6">' + esc(NOMBRE_TIPO[tipo] || tipo) + '</td></tr>'; }
+            if (i.tipo !== tipo) { cierre(); tipo = i.tipo; sub = 0; html += '<tr class="an-grupo"><td colspan="' + cols + '">' + esc(NOMBRE_TIPO[tipo] || tipo) + '</td></tr>'; }
             sub += i.importe;
             html += '<tr class="an-fila"><td>' + esc(i.codigo || '') + '</td><td class="an-desc">' + esc(i.descripcion) + '</td><td>' + esc(i.unidad || '') + '</td>'
                 + '<td class="num">' + (i.pct ? '—' : num(i.cantidad, dq)) + '</td><td class="num">' + (i.costo == null ? '—' : dinero(i.costo, moneda)) + '</td>'
-                + '<td class="num">' + dinero(i.importe, moneda) + '</td></tr>';
+                + '<td class="num">' + dinero(i.importe, moneda) + '</td>' + (compras ? celdasSurtido(i, dq) : '') + '</tr>';
         });
         cierre();
         return html + '</tbody></table>';
+    }
+    function celdasSurtido(i, dq) {
+        if (i.surtido == null) return '<td class="num">—</td><td class="num"></td>';
+        var docs = (i.surtido_docs || []).join('\n');
+        return '<td class="num' + (i.surtido > 0 ? ' an-surtido' : '') + '" title="' + esc(docs ? 'Salidas a la obra:\n' + docs : 'Sin salidas a la obra con el código ' + (i.codigo || '')) + '">' + num(i.surtido, dq) + '</td>'
+            + '<td class="num' + (i.falta > 0 ? ' an-falta' : ' an-surtido') + '">' + (i.falta > 0 ? num(i.falta, dq) : '✓ Completo') + '</td>';
     }
     function dinero(n, moneda) { return moneda && moneda.numero === 2 ? (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 6 }) + ' ' + (moneda.descripcion || '') : AN.ui.dinero(n); }
 
@@ -117,11 +128,13 @@
         if (x) {
             html += '<h3 class="an-explosion-h">Explosión de insumos · ' + (c.concepto ? esc(c.concepto.codigo) + ' (cantidad en el presupuesto)' : o.tipo_explosion === 'marcados' ? 'conceptos marcados' : 'todo el presupuesto') + ' · ' + esc(mon.descripcion) + '</h3>';
             if (x.sin_matriz.length) html += '<p class="an-ayuda">Sin matriz (no se explotan): ' + esc(x.sin_matriz.join(', ')) + '.</p>';
-            html += x.items.length ? tablaInsumos(x.items, o.decimales_explosion, mon) + '<p class="an-explosion-total">Total <b>' + dinero(x.total, mon) + '</b></p>'
+            html += x.compras ? '<p class="an-ayuda">Surtido a la obra «' + esc(x.compras.obra.nom_obra) + '» (Control de obra): ' + x.compras.salidas + ' salida(s) de material. Se cruza por el código del insumo con la clave del artículo de Microsip; lo surtido es de toda la obra.</p>'
+                : '<p class="an-ayuda">Para ver lo ya surtido y lo que falta comprar, liga la obra del presupuesto en «Control de obra».</p>';
+            html += x.items.length ? tablaInsumos(x.items, o.decimales_explosion, mon, x.compras) + '<p class="an-explosion-total">Total <b>' + dinero(x.total, mon) + '</b></p>'
                 : '<p class="an-vacio-texto">Ningún concepto tiene matriz de precio unitario que explotar.</p>';
             (x.por_concepto || []).forEach(function (pc) {
                 html += '<details class="an-explosion-concepto"><summary><b>' + esc(pc.codigo) + '</b> ' + esc(pc.descripcion) + ' · ' + num(pc.cantidad, o.decimales_explosion) + ' ' + esc(pc.unidad || '')
-                    + '<span class="an-flex"></span>' + dinero(pc.total, mon) + '</summary>' + tablaInsumos(pc.items, o.decimales_explosion, mon) + '</details>';
+                    + '<span class="an-flex"></span>' + dinero(pc.total, mon) + '</summary>' + tablaInsumos(pc.items, o.decimales_explosion, mon, x.compras) + '</details>';
             });
         }
         $('anExplosionCuerpo').innerHTML = html;
@@ -133,8 +146,12 @@
     function exportar() {
         var x = ultimo && ultimo.explosion;
         if (!x) return;
-        var filas = [['Tipo', 'Código', 'Descripción', 'Unidad', 'Cantidad', 'Costo', 'Importe']];
-        var agrega = function (items, pre) { items.forEach(function (i) { filas.push((pre || []).concat([i.tipo, i.codigo || '', i.descripcion, i.unidad || '', i.pct ? '' : i.cantidad, i.costo == null ? '' : i.costo, i.importe])); }); };
+        var cp = !!x.compras;
+        var filas = [['Tipo', 'Código', 'Descripción', 'Unidad', 'Cantidad', 'Costo', 'Importe'].concat(cp ? ['Surtido a la obra', 'Falta'] : [])];
+        var agrega = function (items, pre) { items.forEach(function (i) {
+            filas.push((pre || []).concat([i.tipo, i.codigo || '', i.descripcion, i.unidad || '', i.pct ? '' : i.cantidad, i.costo == null ? '' : i.costo, i.importe],
+                cp ? [i.surtido == null ? '' : i.surtido, i.falta == null ? '' : i.falta] : []));
+        }); };
         agrega(x.items);
         filas.push(['', '', 'Total', '', '', '', x.total]);
         if (x.por_concepto && x.por_concepto.length) {

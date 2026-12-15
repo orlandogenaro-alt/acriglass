@@ -212,7 +212,10 @@ function acrineoCalculoEjecutar(array $ctx, array $in, string $usuario): array
     $tc = $o['moneda'] === 2 ? max(0.000001, (float) $moneda['tipo_cambio']) : 1.0;
     $r = ['opciones' => acrineoCalculoOpciones($ctx), 'recalculados' => $res['recalculados'], 'actualizados' => $res['actualizados'],
           'avisos' => $avisos, 'moneda' => $moneda + ['factor' => $tc]];
-    if ($o['tipo_explosion'] !== 'no') $r['explosion'] = acrineoExplosion($ctx, $res['matrices'], $o, $marcados, $tc);
+    if ($o['tipo_explosion'] !== 'no') {
+        $r['explosion'] = acrineoExplosion($ctx, $res['matrices'], $o, $marcados, $tc);
+        acrineoExplosionSurtido($ctx['id'], $r['explosion'], $o['decimales_explosion']);
+    }
     if ($o['errores_potenciales']) $r['errores'] = acrineoErroresPotenciales($ctx, $res['matrices'], $avisos);
     if ($o['respaldo_correo']) { require_once __DIR__ . '/avisos.php'; $r['respaldo'] = acrineoRespaldoCorreo($ctx['id'], $usuario); }
     return $r;
@@ -321,8 +324,36 @@ function acrineoExplosionConcepto(array $ctx, int $conceptoId): array
     $monedas = acrineoHojaMonedas($ctx['id']);
     $moneda = $monedas[$o['moneda'] - 1] ?? $monedas[0];
     $tc = $o['moneda'] === 2 ? max(0.000001, (float) $moneda['tipo_cambio']) : 1.0;
-    return ['concepto' => $c, 'opciones' => $o, 'moneda' => $moneda + ['factor' => $tc],
-            'explosion' => acrineoExplosion($ctx, acrineoCalculoMatrices($ctx), $o, [$conceptoId], $tc)];
+    $x = acrineoExplosion($ctx, acrineoCalculoMatrices($ctx), $o, [$conceptoId], $tc);
+    acrineoExplosionSurtido($ctx['id'], $x, $o['decimales_explosion']);
+    return ['concepto' => $c, 'opciones' => $o, 'moneda' => $moneda + ['factor' => $tc], 'explosion' => $x];
+}
+
+// «Surtido a la obra» y «Falta» de cada insumo de una explosión (ventana de explosión del Cálculo y por concepto):
+// lo que salió a la obra de Control de obra (Salidas de Material), por el código del insumo = clave del artículo.
+// Solo materiales y lo que sí tuvo salidas; % y mano de obra quedan en null. Sin obra ligada: $x['compras'] = null.
+// Nota: lo surtido es de TODA la obra; en la explosión de un concepto, si el material lo usan otros conceptos, lo
+// surtido también les tocó a ellos.
+function acrineoExplosionSurtido(int $presupuestoId, array &$x, int $dq): void
+{
+    require_once __DIR__ . '/obra.php';
+    $s = acrineoObraSalidasPorClave($presupuestoId);
+    $x['compras'] = $s['obra'] ? ['obra' => $s['obra'], 'salidas' => $s['salidas']] : null;
+    $poner = function (array &$items) use ($s, $dq) {
+        foreach ($items as &$i) {
+            $i['surtido'] = $i['falta'] = null;
+            if (!$s['obra'] || !empty($i['pct'])) continue;
+            $k = mb_strtoupper(trim((string) $i['codigo']));
+            $d = $k !== '' ? ($s['por_clave'][$k] ?? null) : null;
+            if (!$d && trim((string) $i['tipo']) !== 'MAT') continue;
+            $i['surtido'] = $d ? round($d['unidades'], $dq) : 0.0;
+            $i['surtido_docs'] = $d ? $d['docs'] : [];
+            $i['falta'] = round(max(0.0, (float) $i['cantidad'] - $i['surtido']), $dq);
+        }
+        unset($i);
+    };
+    $poner($x['items']);
+    foreach ($x['por_concepto'] ?? [] as $n => $pc) $poner($x['por_concepto'][$n]['items']);
 }
 
 // Explosión de insumos: [items: [{codigo, descripcion, tipo, unidad, cantidad, costo, importe}], totales por tipo, total, por_concepto?]

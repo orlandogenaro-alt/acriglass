@@ -198,6 +198,44 @@ function estatusLetra($e, bool $orden = false): string
     return $mapa[strtoupper($e)] ?? $e;
 }
 
+// «Surtido» y «Falta» de cada material de 4-Explosion: lo que salió a la obra (5-Salidas Material, sin canceladas),
+// por el artículo (id) o, si no, por la clave. Si el mismo artículo está en varios renglones, lo surtido se reparte en
+// orden: llena el primero hasta sus Uds y lo que sobra pasa al siguiente (el último se queda con el excedente).
+function explosionConSurtido(int $obraId, array $filas): array
+{
+    $surtido = [];   // 'id123' | 'clCLAVE' => unidades
+    foreach (bd_filas('AW', "select d.articulo_id, upper(trim(coalesce(d.clave_art, ''))) as clave, d.unidades
+                               from doctos_solicitudes_det d
+                               join dvd_solicitudes_material s on s.docto_solicitud_id = d.docto_solicitud_id
+                               join doctos_orden_obra o on o.docto_orden_obra_id = s.docto_orden_obra_id
+                              where o.obra_id = ? and trim(coalesce(s.estatus, '')) not in ('C', 'Cancelado')", [$obraId]) as $d) {
+        $k = (int) $d['articulo_id'] ? 'id' . (int) $d['articulo_id'] : ($d['clave'] !== '' ? 'cl' . $d['clave'] : null);
+        if ($k) $surtido[$k] = ($surtido[$k] ?? 0) + (float) $d['unidades'];
+        // también por clave, para los renglones de la explosión que no traen el id del artículo
+        if ((int) $d['articulo_id'] && $d['clave'] !== '') $surtido['cl' . $d['clave']] = ($surtido['cl' . $d['clave']] ?? 0) + (float) $d['unidades'];
+    }
+    // Renglones de cada artículo, para repartir
+    $grupos = [];
+    foreach ($filas as $n => $f) {
+        $clave = mb_strtoupper(trim((string) $f['clave']));
+        $k = (int) $f['articulo_id'] && isset($surtido['id' . (int) $f['articulo_id']]) ? 'id' . (int) $f['articulo_id'] : ($clave !== '' ? 'cl' . $clave : null);
+        if ($k) $grupos[$k][] = $n;
+    }
+    foreach ($filas as &$f) { $f['surtido'] = 0.0; $f['falta'] = round(max(0.0, (float) $f['uds']), 4); }
+    unset($f);
+    foreach ($grupos as $k => $ns) {
+        $queda = $surtido[$k] ?? 0.0;
+        foreach ($ns as $i => $n) {
+            $uds = max(0.0, (float) $filas[$n]['uds']);
+            $toma = $i === count($ns) - 1 ? $queda : min($queda, $uds);
+            $queda -= $toma;
+            $filas[$n]['surtido'] = round($toma, 4);
+            $filas[$n]['falta'] = round(max(0.0, $uds - $toma), 4);
+        }
+    }
+    return $filas;
+}
+
 // Pestañas 3 a 9 del Dialog243 (ToolStripButton39, 10, 23, 1, 28, 4, 17 y 13)
 function listado(string $tipo, int $id): array
 {
@@ -212,13 +250,14 @@ function listado(string $tipo, int $id): array
                    from doctos_orden_obra where obra_id = ? order by fecha, folio', [$id]));
 
         case 'explosion':   // retorna_explocion_mat_obra_id (algunas columnas solo existen en la base nueva)
-            return array_map(function ($f) {
+            $filas = array_map(function ($f) {
                 return [
                     'id' => $f['explocion_mat_obra_id'], 'articulo_id' => $f['articulo_id'], 'clave' => $f['clave'], 'nombre' => $f['nombre'], 'um' => $f['um'],
                     'uds' => $f['uds'], 'costo_unit' => $f['costo_unit'], 'costo_tot' => $f['costo_tot'],
                     'um_ml_m2' => $f['uni_med_ml_mq'] ?? '', 'tipo_docto' => $f['tipo_docto'] ?? '', 'folio' => $f['folio'] ?? '',
                 ];
             }, bd_filas('AW', 'select * from explocion_material_de_obra where obra_id = ? order by explocion_mat_obra_id', [$id]));
+            return explosionConSurtido($id, $filas);
 
         case 'salidas':   // retorna_doctos_salidas_por_obra: solicitudes de material de las órdenes de la obra
             return bd_filas('AW',

@@ -376,6 +376,8 @@ return [
                     'En el panel de abajo, **Ver › Solo explosión (insumos)** o **Todos**: las columnas **Comprado** y **Falta** (al final) dicen, por insumo, lo ya surtido a la obra y lo que falta.',
                     '**Ver › Explosión: falta por comprar** deja solo los materiales que todavía faltan.',
                     'Pasa el mouse sobre **Comprado** para ver de qué salidas viene; sobre el conteo de arriba, para ver los artículos surtidos que no están en la explosión.',
+                    'La ventana **Explosión de insumos** (por concepto o la del Cálculo) también trae **Surtido a la obra** y **Falta** (y salen en su Excel).',
+                    'En la obra, pestaña **4-Explosión Material**: después de **Desde el presupuesto**, cada material muestra **Surtido** (lo que ya salió a la obra) y **Falta**.',
                 ],
                 'notas' => ['«Comprado» son las **Salidas de Material** de la obra (5-Salidas Material, sin canceladas), cruzadas con el **código del insumo** igual a la **clave del artículo** de Microsip. Si un insumo tiene otro código que el artículo, sale como que falta y el artículo aparece en «surtidos que no están en la explosión».', 'Falta = Cant. exp. ins. − Comprado (nunca menos de cero). Solo se calcula en materiales (tipo 1) y en los insumos que sí tuvieron salidas; la mano de obra y los % no.'],
             ],

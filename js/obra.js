@@ -715,6 +715,17 @@
 
     // Detalles visuales por pestaña
     var ADORNOS = {
+        // 4-Explosion: Surtido en verde si ya salió algo; Falta en rojo si falta, ✓ si ya está completo
+        explosion: function (f, tds) {
+            var n = 0, falta = parseFloat(f.falta) || 0, surtido = parseFloat(f.surtido) || 0;
+            return tds.replace(/<td class="num">([^<]*)<\/td>/g, function (m, v) {
+                n++;
+                if (n === 2 && surtido > 0) return '<td class="num" style="color:#1d7a3e;font-weight:700" title="Ya salió a la obra (5-Salidas Material)">' + v + '</td>';
+                if (n === 3) return falta > 0 ? '<td class="num" style="color:#d12c2c;font-weight:700" title="Falta por surtir a la obra">' + v + '</td>'
+                                              : '<td class="num" style="color:#1d7a3e;font-weight:700" title="Completo">✓</td>';
+                return m;
+            });
+        },
         // Salida sin folio de Microsip: el estatus en rojo
         salidas: function (f, tds) {
             if (modoSalidas !== 'doctos' || String(f.folio_microsip).trim() !== '0') return tds;

@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-15',
+        'cambios' => [
+            ['nuevo', 'ACRINEO y Obras: Surtido y Falta en la explosión de materiales', 'La ventana «Explosión de insumos» (por concepto y la del Cálculo, con su Excel) trae dos columnas nuevas cuando el presupuesto tiene su obra en Control de obra: «Surtido a la obra», lo que ya salió a la obra en las Salidas de Material (cruzado por el código del insumo con la clave del artículo de Microsip), y «Falta», lo que todavía hay que comprar (en rojo; «✓ Completo» si ya está). Y en la obra, la pestaña 4-Explosión Material muestra por cada material «Surtido» y «Falta» contra sus Salidas de Material: al mandar la explosión del presupuesto a la obra («Desde el presupuesto») ahí se ve qué materiales ya se compraron y cuáles faltan.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-10',
         'cambios' => [
             ['correccion', 'Bienvenido: «Facturado» también cuenta las facturas de la obra', 'En el tablero (General y Proyectos), «Facturado» y «Por facturar» solo tomaban las facturas de Microsip ligadas a mano en «Facturas y Easy-Glass» de cada presupuesto, así que salían en $0 aunque ya se hubiera facturado. Ahora también suman las facturas de Microsip asignadas a la obra del presupuesto (Control de obra › Registro de Obras, 2-Facturación); si una factura está en los dos lados, se cuenta una sola vez. Recuerda que en General solo cuentan los presupuestos con estatus APROBADO.'],

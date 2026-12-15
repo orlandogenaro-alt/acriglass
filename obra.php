@@ -45,8 +45,8 @@ $listados = [
         'titulo'   => '4-Explosion Material',
         'botones'  => [['nueva-explosion', 'Nuevo', '＋'], ['explosion-presupuesto', 'Desde el presupuesto', '🧮'], ['importar-explosion', 'Importar', '📥'],
                        ['consultar', 'Mostrar', '🔎'], ['eliminar-explosion', 'Eliminar', '✕']],
-        'columnas' => [['id', 'id', 'txt'], ['Clave', 'clave', 'txt'], ['Nombre', 'nombre', 'txt'], ['UM', 'um', 'txt'], ['Uds', 'uds', 'num'], ['Cost.Unit', 'costo_unit', 'dinero'],
-                       ['Costo_Total', 'costo_tot', 'dinero'], ['MQ_ML', 'um_ml_m2', 'txt'], ['Tipo', 'tipo_docto', 'txt'], ['Folio', 'folio', 'txt']],
+        'columnas' => [['id', 'id', 'txt'], ['Clave', 'clave', 'txt'], ['Nombre', 'nombre', 'txt'], ['UM', 'um', 'txt'], ['Uds', 'uds', 'num'], ['Surtido', 'surtido', 'num'], ['Falta', 'falta', 'num'],
+                       ['Cost.Unit', 'costo_unit', 'dinero'], ['Costo_Total', 'costo_tot', 'dinero'], ['MQ_ML', 'um_ml_m2', 'txt'], ['Tipo', 'tipo_docto', 'txt'], ['Folio', 'folio', 'txt']],
         'totales'  => [['totExplosion', 'Totales', 'costo_tot']],
     ],
     'salidas' => [

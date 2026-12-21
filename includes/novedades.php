@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-21',
+        'cambios' => [
+            ['nuevo', 'Obras: facturas y observaciones en cada partida de 4-Explosión Material', 'En la obra, pestaña 4-Explosión Material, cada partida tiene ahora las columnas Facturas, Facturado y Observaciones. Con clic en esas celdas (o seleccionando la partida y el botón «📎 Facturas y observaciones») se abre una ventana para ligarle facturas: se buscan igual que en «Facturas y Easy-Glass» de ACRINEO, por folio (A9749 o 9749), proveedor o factura del proveedor, entre las compras, facturas y pedidos de Microsip y los presupuestos de Easy-Glass, y se ligan con «Ligar». Ahí mismo se escriben las observaciones de la partida (lo que falta, con quién se compró, entregas parciales…). Una factura puede ligarse a varias partidas y la ventana dice en cuáles más está. Si «Desde el presupuesto» rehace la explosión, lo ligado pasa a la partida nueva con la misma clave. Necesita la migración 050.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-15',
         'cambios' => [
             ['mejora', 'ACRINEO: al copiar un código en la matriz solo se llena la descripción', 'En la matriz, al escribir en un renglón un código que ya existe (en otro renglón, en otra matriz o en el catálogo) ahora solo se llenan el código y la descripción. Tipo, Unidad, Costo, Cálculo, Cantidad, % Desp. e Importe quedan vacíos para capturarlos en esta matriz, en lugar de traer los del otro renglón o presupuesto. Al Aplicar o Guardar, si falta el tipo, el costo o la cantidad, esas celdas se marcan en rojo; el % Desp. vacío se guarda como 0.'],

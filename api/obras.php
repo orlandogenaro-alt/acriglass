@@ -20,6 +20,7 @@
 // GET ?accion=clientes_eg&q=T        Busca Cliente (API de Easy-Glass)
 // GET ?accion=folios_eg&q=T&id=N     sugerencias al asignar una cotización: pedidos de Microsip y presupuestos de Easy-Glass
 // GET ?accion=quejas&folio=F&cliente=N   Quejas de Cliente de una cotización
+// GET ?accion=explosion_facturas&id=N&partida=P[&q=T]  facturas ligadas y observaciones de una partida de 4-Explosion; con q, la búsqueda para ligar
 // GET ?accion=catalogos_obra&id=N    empleados, conceptos de gasto, unidades, órdenes y artículos del presupuesto
 define('ACRI_API', true);
 require __DIR__ . '/../includes/sesion.php';
@@ -29,6 +30,7 @@ require_once __DIR__ . '/../includes/permisos.php';
 require_once __DIR__ . '/../includes/presupuesto-conceptos.php';
 require_once __DIR__ . '/../includes/folios-easyglass.php';
 require_once __DIR__ . '/../includes/obra-gasto-real.php';
+require_once __DIR__ . '/../includes/obra-explosion-facturas.php';
 
 if (modoConfiguracion()) {
     require __DIR__ . '/../includes/respuesta.php';
@@ -257,7 +259,14 @@ function listado(string $tipo, int $id): array
                     'um_ml_m2' => $f['uni_med_ml_mq'] ?? '', 'tipo_docto' => $f['tipo_docto'] ?? '', 'folio' => $f['folio'] ?? '',
                 ];
             }, bd_filas('AW', 'select * from explocion_material_de_obra where obra_id = ? order by explocion_mat_obra_id', [$id]));
-            return explosionConSurtido($id, $filas);
+            $filas = explosionConSurtido($id, $filas);
+            // Facturas ligadas y observaciones de cada partida (migración 050)
+            $fac = oefResumen($id);
+            return array_map(function ($f) use ($fac) {
+                $x = $fac[(int) $f['id']] ?? null;
+                return $f + ['facturas' => $x && $x['facturas'] ? $x['folios'] : '', 'n_facturas' => $x['facturas'] ?? 0,
+                             'facturado' => $x['facturado'] ?? 0, 'observaciones' => $x['observaciones'] ?? ''];
+            }, $filas);
 
         case 'salidas':   // retorna_doctos_salidas_por_obra: solicitudes de material de las órdenes de la obra
             return bd_filas('AW',
@@ -1289,6 +1298,16 @@ try {
             $asignados = array_column(bd_filas('AW', 'select folio from doctos_microsip_obra where obra_id = ?', [(int) ($_GET['id'] ?? 0)]), 'folio');
             $filas = array_map(fn($f) => $f + ['asignado' => in_array($f['clave'] ?? $f['folio'], $asignados, true)], $filas);
             responder(['ok' => true, 'filas' => $filas]);
+
+        case 'explosion_facturas':   // 4-Explosion › Facturas y observaciones de una partida
+            $obraId = (int) ($_GET['id'] ?? 0);
+            $partida = (int) ($_GET['partida'] ?? 0);
+            try {
+                if (isset($_GET['q'])) responder(['ok' => true, 'filas' => oefBuscar($obraId, $partida, (string) $_GET['q'])]);
+                responder(['ok' => true] + oefDetalle($obraId, $partida));
+            } catch (RuntimeException $e) {
+                error($e->getMessage(), 422);
+            }
 
         case 'quejas':   // Quejas de Cliente de la cotización: por su folio (FOLIO_PEDIDO_AW) o por el nombre del cliente
             $folio = trim((string) ($_GET['folio'] ?? ''));

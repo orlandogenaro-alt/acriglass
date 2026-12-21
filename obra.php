@@ -44,9 +44,10 @@ $listados = [
     'explosion' => [
         'titulo'   => '4-Explosion Material',
         'botones'  => [['nueva-explosion', 'Nuevo', '＋'], ['explosion-presupuesto', 'Desde el presupuesto', '🧮'], ['importar-explosion', 'Importar', '📥'],
-                       ['consultar', 'Mostrar', '🔎'], ['eliminar-explosion', 'Eliminar', '✕']],
+                       ['explosion-facturas', 'Facturas y observaciones', '📎'], ['consultar', 'Mostrar', '🔎'], ['eliminar-explosion', 'Eliminar', '✕']],
         'columnas' => [['id', 'id', 'txt'], ['Clave', 'clave', 'txt'], ['Nombre', 'nombre', 'txt'], ['UM', 'um', 'txt'], ['Uds', 'uds', 'num'], ['Surtido', 'surtido', 'num'], ['Falta', 'falta', 'num'],
-                       ['Cost.Unit', 'costo_unit', 'dinero'], ['Costo_Total', 'costo_tot', 'dinero'], ['MQ_ML', 'um_ml_m2', 'txt'], ['Tipo', 'tipo_docto', 'txt'], ['Folio', 'folio', 'txt']],
+                       ['Cost.Unit', 'costo_unit', 'dinero'], ['Costo_Total', 'costo_tot', 'dinero'], ['MQ_ML', 'um_ml_m2', 'txt'], ['Tipo', 'tipo_docto', 'txt'], ['Folio', 'folio', 'txt'],
+                       ['Facturas', 'facturas', 'txt'], ['Facturado', 'facturado', 'dinero'], ['Observaciones', 'observaciones', 'txt']],
         'totales'  => [['totExplosion', 'Totales', 'costo_tot']],
     ],
     'salidas' => [
@@ -91,7 +92,7 @@ $listados = [
 $pistas = [
     'facturacion' => 'Clic en un renglón para ver sus documentos de Microsip · doble clic para abrirlo · clic derecho para más opciones (eliminar, cancelar o enviar a Microsip).',
     'ordenes'     => 'Doble clic en una orden de trabajo para verla, liberarla a producción o cancelarla.',
-    'explosion'   => 'Doble clic en una partida para corregir sus unidades o su costo · selecciona renglones para eliminarlos.',
+    'explosion'   => 'Doble clic en una partida para corregir sus unidades o su costo · clic en su celda Facturas u Observaciones (o selecciónala y «Facturas y observaciones») para ligarle facturas de Microsip y escribir notas · selecciona renglones para eliminarlos.',
     'mano'        => 'Doble clic en una asignación o comisión para verla, modificarla, imprimirla o cancelarla.',
     'microsip'    => 'Documentos de inventario de Microsip (salidas y traspasos) de las órdenes de trabajo de la obra. Naturaleza: E = entrada · S = salida.',
     'gastos'      => 'Doble clic en un gasto para verlo, modificarlo, imprimirlo o cancelarlo.',
@@ -756,6 +757,50 @@ function iconoPestana() {
             <button type="button" class="hs-btn" data-ac-cerrar>Cancelar</button>
         </div>
     </form>
+</dialog>
+
+<!-- 4-Explosion Material › Facturas y observaciones de una partida (migración 050) -->
+<dialog class="hs-dialogo ef-dialogo" id="efDialogo" aria-labelledby="efTitulo">
+    <div class="hs-cabecera">
+        <strong id="efTitulo">Facturas y observaciones</strong>
+        <button type="button" class="hs-cerrar" data-ef-cerrar title="Cerrar">✕</button>
+    </div>
+    <div class="ef-cuerpo">
+        <p class="ef-partida" id="efPartida"></p>
+        <section>
+            <h4>Facturas ligadas a la partida <span class="ef-total" id="efTotal"></span></h4>
+            <div class="mo-grid ef-grid">
+                <table>
+                    <thead><tr><th style="width:120px">Origen</th><th style="width:110px">Folio</th><th style="width:84px">Fecha</th><th>Proveedor / Cliente</th>
+                        <th>Detalle</th><th style="width:110px" class="num">Total</th><th style="width:110px">Ligó</th><th style="width:36px"></th></tr></thead>
+                    <tbody id="efLigadas"></tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <h4><label for="efBuscar">Ligar una factura o folio</label></h4>
+            <div class="ef-buscar">
+                <span aria-hidden="true">🔍</span>
+                <input id="efBuscar" type="search" autocomplete="off" spellcheck="false" placeholder="Folio (A9749, 9749), proveedor o factura del proveedor (HTA049611)">
+            </div>
+            <div class="mo-grid ef-grid ef-resultados">
+                <table>
+                    <thead><tr><th style="width:120px">Origen</th><th style="width:110px">Folio</th><th style="width:84px">Fecha</th><th>Proveedor / Cliente</th>
+                        <th>Detalle</th><th style="width:110px" class="num">Total</th><th style="width:80px">Estatus</th><th style="width:76px"></th></tr></thead>
+                    <tbody id="efResultados"></tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <h4><label for="efObs">Observaciones</label> <small id="efObsPor"></small></h4>
+            <textarea id="efObs" rows="3" maxlength="4000" placeholder="Notas de la partida: lo que falta, con quién se compró, entregas parciales…"></textarea>
+        </section>
+    </div>
+    <div class="hs-pie">
+        <span class="bc-estado" id="efEstado"></span>
+        <button type="button" class="hs-btn principal" id="efGuardarObs">Guardar observaciones</button>
+        <button type="button" class="hs-btn" data-ef-cerrar>Cerrar</button>
+    </div>
 </dialog>
 
 <!-- ============ GASTOS DE OBRA (Dialog274) ============ -->

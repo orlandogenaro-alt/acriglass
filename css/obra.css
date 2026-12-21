@@ -374,6 +374,28 @@
     .ac-grid th:nth-child(4), .ac-grid td:nth-child(4), .ac-grid th:nth-child(6), .ac-grid td:nth-child(6) { display: none; }
 }
 
+/* 4-Explosion › Facturas y observaciones de una partida */
+.ef-dialogo { width: min(1100px, calc(100vw - 24px)); }
+.ef-dialogo .hs-pie .bc-estado { flex: 1; }
+.ef-cuerpo { padding: 10px 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 170px); overflow: auto; }
+.ef-cuerpo h4 { margin: 0 0 6px; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; }
+.ef-cuerpo h4 small { font-weight: 400; color: var(--texto-2); }
+.ef-partida { margin: 0; color: var(--texto-2); }
+.ef-partida b { color: var(--texto); }
+.ef-total { font-weight: 700; color: #1d7a3e; }
+.ef-grid { max-height: 210px; }
+.ef-grid td { padding: 5px 6px; vertical-align: top; }
+.ef-grid td.det { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto-2); }
+.ef-grid small { display: block; color: var(--texto-2); font-size: 11.5px; }
+.ef-grid .ef-ligado { color: #1d7a3e; font-weight: 700; }
+.ef-buscar { display: flex; align-items: center; gap: 8px; border: 1px solid var(--azul-borde, var(--borde)); border-radius: 6px; padding: 0 10px; margin-bottom: 6px; }
+.ef-buscar input { flex: 1; height: 34px; border: 0; background: transparent; font-size: 14px; outline: none; color: inherit; }
+.ef-cuerpo textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 6px 8px; }
+.ac-origen.co { color: #7c3aed; }
+td.ef-celda { cursor: pointer; text-decoration: underline dotted; }
+td.ef-celda.vacia { text-decoration: none; color: var(--texto-2); }
+td.ef-celda.vacia::after { content: '＋'; opacity: .55; }
+
 /* Línea de ayuda de los documentos y aviso flotante («Se guardó correctamente») */
 .doc-ayuda { margin: 0; padding: 6px 10px; border-radius: 4px; font-size: 12.5px; border: 1px solid var(--borde); background: var(--sub); color: var(--texto-2); }
 .doc-ayuda.azul { background: var(--azul-suave); border-color: var(--azul-borde); color: var(--azul-texto); }

@@ -718,6 +718,15 @@
         // 4-Explosion: Surtido en verde si ya salió algo; Falta en rojo si falta, ✓ si ya está completo
         explosion: function (f, tds) {
             var n = 0, falta = parseFloat(f.falta) || 0, surtido = parseFloat(f.surtido) || 0;
+            // Facturas, Facturado y Observaciones (las 3 últimas): clic para abrir «Facturas y observaciones»
+            var p = tds.split('</td>'), ult = p.length - 1;   // la última parte queda vacía
+            for (var k = ult - 3; k < ult; k++) {
+                var vacia = k === ult - 2 ? !(parseFloat(f.facturado) || 0) : !String(k === ult - 3 ? f.facturas : f.observaciones || '').trim();
+                p[k] = p[k].replace(/^<td class="([^"]*)"/, '<td class="$1 ef-celda' + (vacia ? ' vacia' : '') + '" data-ef'
+                    + (k === ult - 1 ? ' data-ef-obs' : '') + (vacia ? ' title="Clic para ligar facturas o escribir observaciones"' : ''))
+                    .replace(/^<td class="num ef-celda vacia" data-ef title="[^"]*">[^<]*/, '<td class="num ef-celda vacia" data-ef title="Clic para ligar facturas">');
+            }
+            tds = p.join('</td>');
             return tds.replace(/<td class="num">([^<]*)<\/td>/g, function (m, v) {
                 n++;
                 if (n === 2 && surtido > 0) return '<td class="num" style="color:#1d7a3e;font-weight:700" title="Ya salió a la obra (5-Salidas Material)">' + v + '</td>';
@@ -1007,6 +1016,126 @@
             cargarListado('explosion', 'explosion', 'No existen datos para mostrar');
         }).catch(avisarError);
     }
+
+    // ---------- 4-Explosion de material › Facturas y observaciones de una partida (migración 050) ----------
+    // Liga facturas de compra (y facturas, pedidos de Microsip o folios de Easy-Glass) a la partida con la misma
+    // búsqueda de «Facturas y Easy-Glass» de ACRINEO, y guarda sus observaciones.
+    var ef = { partida: null, datos: null, resultados: [], espera: null, pedido: 0, obsOriginal: '' };
+    var EF_CLASE = { 'Compra Microsip': 'co', 'Factura Microsip': 'fa', 'Pedido Microsip': 'ms', 'Easy-Glass': 'eg' };
+    function efOrigen(o) { return '<span class="ac-origen ' + (EF_CLASE[o] || '') + '">' + escapar(o) + '</span>'; }
+    function efEstado(t) { $('efEstado').textContent = t || ''; }
+    function efUrl(extra) { return 'accion=explosion_facturas&id=' + encodeURIComponent(obraId) + '&partida=' + encodeURIComponent(ef.partida.id) + (extra || ''); }
+    function efAbrir(f, enObs) {
+        if (!f || !obraId) return;
+        ef.partida = f; ef.datos = null; ef.resultados = [];
+        $('efTitulo').textContent = 'Facturas y observaciones · ' + (f.clave || f.nombre || 'partida');
+        $('efPartida').innerHTML = '<b>' + escapar(f.clave || '') + '</b> ' + escapar(f.nombre || '') + ' · ' + escapar(numero(f.uds)) + ' ' + escapar(f.um || '')
+            + ' · costo ' + escapar(dinero(f.costo_tot)) + (parseFloat(f.falta) > 0 ? ' · <span style="color:#d12c2c">falta ' + escapar(numero(f.falta)) + '</span>' : '');
+        $('efLigadas').innerHTML = '<tr class="vacio"><td colspan="8">Consultando…</td></tr>';
+        $('efBuscar').value = '';
+        $('efObs').value = f.observaciones || '';
+        ef.obsOriginal = $('efObs').value;
+        $('efObsPor').textContent = '';
+        efPintarResultados('Escribe al menos 2 caracteres del folio, del proveedor o de la factura del proveedor.');
+        efEstado('');
+        var lectura = !obraAbierta();
+        $('efBuscar').disabled = $('efObs').readOnly = lectura;
+        $('efGuardarObs').hidden = lectura;
+        $('efDialogo').showModal();
+        (enObs ? $('efObs') : $('efBuscar')).focus();
+        pedir('accion=folios_eg&precargar=1').catch(function () {});   // deja listo el índice de facturas de Microsip
+        pedir(efUrl()).then(efPintar).catch(function (err) { $('efLigadas').innerHTML = '<tr class="vacio"><td colspan="8">' + escapar(err.message) + '</td></tr>'; });
+    }
+    function efPintar(d) {
+        ef.datos = d;
+        $('efTotal').textContent = d.filas && d.filas.length ? d.filas.length + ' · ' + dinero(d.total) : '';
+        if (!d.disponible) {
+            $('efLigadas').innerHTML = '<tr class="vacio"><td colspan="8">Falta aplicar la migración 050 en la base para poder ligar facturas y guardar observaciones.</td></tr>';
+            $('efBuscar').disabled = true; $('efGuardarObs').hidden = true;
+            return;
+        }
+        if (!$('efObs').matches(':focus') || $('efObs').value === ef.obsOriginal) { $('efObs').value = d.observaciones || ''; ef.obsOriginal = $('efObs').value; }
+        $('efObsPor').textContent = d.obs_por ? '· ' + d.obs_por + ' ' + fechaDMY(String(d.obs_el || '').substr(0, 10)) : '';
+        var editable = obraAbierta();
+        $('efLigadas').innerHTML = d.filas.length ? d.filas.map(function (f) {
+            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b>' + escapar(f.folio) + '</b>' + (f.folio_easy ? '<small>' + escapar(f.folio_easy) + '</small>' : '') + '</td>'
+                + '<td>' + fechaDMY(String(f.fecha || '').substr(0, 10)) + '</td><td>' + escapar(f.proveedor || '') + '</td>'
+                + '<td class="det" title="' + escapar(f.detalle || '') + '">' + escapar(f.detalle || '') + (f.tambien_en ? '<small>También en ' + escapar(f.tambien_en) + '</small>' : '') + '</td>'
+                + '<td class="num">' + dinero(f.total) + (f.moneda && f.moneda !== 'MN' && f.moneda !== 'MXN' ? ' <small>' + escapar(f.moneda) + '</small>' : '') + '</td>'
+                + '<td><small>' + escapar(f.ligo || '') + '<br>' + fechaDMY(String(f.ligado_el || '').substr(0, 10)) + '</small></td>'
+                + '<td>' + (editable ? '<button type="button" class="hs-btn" data-ef-quitar="' + escapar(f.id) + '" title="Quitar de la partida" aria-label="Quitar ' + escapar(f.folio) + '">×</button>' : '') + '</td></tr>';
+        }).join('') : '<tr class="vacio"><td colspan="8">Todavía no hay facturas ligadas a esta partida. Búscalas abajo.</td></tr>';
+    }
+    function efPintarResultados(msg) {
+        var editable = obraAbierta() && ef.datos && ef.datos.disponible !== false;
+        $('efResultados').innerHTML = ef.resultados.length ? ef.resultados.map(function (f, i) {
+            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b>' + escapar(f.folio) + '</b></td><td>' + fechaDMY(String(f.fecha || '').substr(0, 10)) + '</td>'
+                + '<td>' + escapar(f.cliente || '') + '</td><td class="det" title="' + escapar(f.detalle || '') + '">' + escapar(f.detalle || '')
+                + (f.tambien_en ? '<small>También en ' + escapar(f.tambien_en) + '</small>' : '') + '</td>'
+                + '<td class="num">' + dinero(f.total) + '</td><td>' + escapar(f.estatus || '') + '</td>'
+                + '<td>' + (f.ligado ? '<span class="ef-ligado">Ligado</span>' : editable ? '<button type="button" class="hs-btn principal" data-ef-ligar="' + i + '">Ligar</button>' : '') + '</td></tr>';
+        }).join('') : '<tr class="vacio"><td colspan="8">' + escapar(msg || '') + '</td></tr>';
+    }
+    function efBuscar() {
+        var q = $('efBuscar').value.trim(), n = ++ef.pedido;
+        if (q.length < 2) { ef.resultados = []; efPintarResultados('Escribe al menos 2 caracteres del folio, del proveedor o de la factura del proveedor.'); return; }
+        efPintarResultados('Buscando…');
+        pedir(efUrl('&q=' + encodeURIComponent(q))).then(function (j) {
+            if (n !== ef.pedido) return;
+            ef.resultados = j.filas || [];
+            efPintarResultados('No hay compras, facturas, pedidos de Microsip ni presupuestos de Easy-Glass de los últimos 24 meses que coincidan.');
+        }).catch(function (err) { if (n === ef.pedido) { ef.resultados = []; efPintarResultados(err.message); } });
+    }
+    function efRecargarListado() { if (cargado.explosion) cargarListado('explosion', 'explosion', 'No existen datos para mostrar'); }
+    function efLigar(i) {
+        var f = ef.resultados[i];
+        if (!f) return;
+        efEstado('Ligando ' + f.folio + '…');
+        guardarCon('explosion_ligar', { partida: ef.partida.id, folio: f }).then(function (d) {
+            f.ligado = true;
+            efPintar(d);
+            efPintarResultados();
+            efEstado('Se ligó ' + f.origen + ' ' + f.folio + ' a la partida.');
+            efRecargarListado();
+        }).catch(function (err) { efEstado(''); avisarError(err); });
+    }
+    function efQuitar(id) {
+        var f = ((ef.datos && ef.datos.filas) || []).filter(function (x) { return String(x.id) === String(id); })[0];
+        if (!f || !confirm('¿Quitar ' + f.origen + ' ' + f.folio + ' de esta partida?')) return;
+        guardarCon('explosion_desligar', { partida: ef.partida.id, factura: f.id }).then(function (d) {
+            efPintar(d);
+            ef.resultados.forEach(function (x) { if (x.origen === f.origen && String(x.folio).toUpperCase() === String(f.folio).toUpperCase()) x.ligado = false; });
+            efPintarResultados();
+            efEstado('Se quitó ' + f.folio + '.');
+            efRecargarListado();
+        }).catch(avisarError);
+    }
+    function efGuardarObs() {
+        var texto = $('efObs').value;
+        efEstado('Guardando…');
+        return guardarCon('explosion_observaciones', { partida: ef.partida.id, texto: texto }).then(function (d) {
+            ef.obsOriginal = texto;
+            efPintar(d);
+            efEstado('Observaciones guardadas.');
+            efRecargarListado();
+        }).catch(function (err) { efEstado(''); avisarError(err); });
+    }
+    function efCerrar() {
+        if (obraAbierta() && ef.datos && ef.datos.disponible && $('efObs').value !== ef.obsOriginal
+            && !confirm('Las observaciones tienen cambios sin guardar. ¿Cerrar sin guardarlas?')) return;
+        clearTimeout(ef.espera);
+        $('efDialogo').close();
+    }
+    $('efBuscar').addEventListener('input', function () { clearTimeout(ef.espera); ef.espera = setTimeout(efBuscar, 350); });
+    $('efGuardarObs').addEventListener('click', efGuardarObs);
+    $('efDialogo').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ef-ligar]');
+        if (b) { efLigar(+b.dataset.efLigar); return; }
+        b = e.target.closest('[data-ef-quitar]');
+        if (b) { efQuitar(b.dataset.efQuitar); return; }
+        if (e.target.closest('[data-ef-cerrar]')) efCerrar();
+    });
+    $('efDialogo').addEventListener('cancel', function (e) { e.preventDefault(); efCerrar(); });
 
     // ---------- Capturas de la obra (Dialog242, 279, 230, 275 y 274 del escritorio) ----------
     var catObra = null;
@@ -2030,6 +2159,12 @@
         'nueva-explosion': function () { if (puedeCapturar()) dialogoExplosion(); },
         'explosion-presupuesto': function () { if (puedeCapturar('Es necesario guardar la obra.')) explosionDesdePresupuesto(); },
         'eliminar-explosion': eliminarExplosion,
+        'explosion-facturas': function (vista) {
+            if (!requiereObra()) return;
+            var tr = vista.querySelector('tbody tr.sel');
+            if (!tr) { alert('Selecciona la partida (clic en su renglón) o da clic en su celda Facturas.'); return; }
+            efAbrir((datosListado.explosion || [])[tr.dataset.i]);
+        },
         'nueva-mo': function () { if (puedeCapturar()) dialogoManoObra(null); },
         'nuevo-gasto': function () { if (puedeCapturar()) dialogoGasto(null); },
         'salidas-doctos':  function () { if (requiereObra()) cargarSalidas('doctos'); },
@@ -2053,6 +2188,8 @@
             if (b && subAcciones[b.dataset.sub]) { subAcciones[b.dataset.sub](vista); return; }
             var tr = e.target.closest('tbody tr:not(.vacio-fila)');
             if (!tr || !tr.dataset.i || e.target.closest('a, button, input, select')) return;
+            var ef = e.target.closest('td[data-ef]');
+            if (ef && vista.dataset.vista === 'explosion') { efAbrir((datosListado.explosion || [])[tr.dataset.i], ef.hasAttribute('data-ef-obs')); return; }
             tr.classList.toggle('sel');
             if (vista.dataset.vista === 'facturacion') {
                 var f = (datosListado.facturacion || [])[tr.dataset.i];

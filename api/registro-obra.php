@@ -15,6 +15,8 @@
 // POST ?accion=guardar_cobro / cancelar_cobro     pago en efectivo, nota de cargo o anticipo (Dialog279)
 // POST ?accion=guardar_orden / estatus_orden      orden de trabajo y sus partidas (Dialog242)
 // POST ?accion=agregar_explosion / actualizar_explosion   explosión de material (Dialog230)
+// POST ?accion=explosion_ligar { id, partida, origen, folio, … } · explosion_desligar { id, partida, factura }
+//      explosion_observaciones { id, partida, texto }   facturas y observaciones de una partida (migración 050)
 // POST ?accion=guardar_mo / cancelar_mo           mano de obra asignada (Dialog275)
 // POST ?accion=guardar_gasto / cancelar_gasto     gasto adicional (Dialog274)
 // POST ?accion=guardar_pedido / eliminar_pedido   11-Parametros › Pedidos relacionados       (migración 012)
@@ -29,6 +31,7 @@ require __DIR__ . '/../includes/permisos.php';
 require __DIR__ . '/../includes/presupuesto-obra.php';
 require __DIR__ . '/../includes/pu.php';
 require __DIR__ . '/../includes/respuesta.php';
+require_once __DIR__ . '/../includes/obra-explosion-facturas.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') error('Método no permitido.', 405);
 if (modoConfiguracion()) error('Modo configuración: aún no hay conexión a AW-Management.', 503);
@@ -586,6 +589,7 @@ function explosionGuardar(int $obra, array $insumos, string $folio): array
             bd_insertar('AW', 'explocion_material_de_obra', 'explocion_mat_obra_id', $campos);
             $n++;
         }
+        oefReligar($obra);   // las facturas y observaciones de las partidas reemplazadas pasan a las nuevas
         if ($propia) $pdo->commit();
     } catch (Throwable $e) {
         if ($propia && $pdo->inTransaction()) $pdo->rollBack();
@@ -608,6 +612,27 @@ function actualizarExplosion(array $d): array
             [$uds, $cu, numero($uds * $cu), (int) ($p['id'] ?? 0), $obra]);
     }
     return ['actualizadas' => $n];
+}
+
+// 4-Explosion: facturas ligadas y observaciones de una partida (includes/obra-explosion-facturas.php)
+function explosionFacturas(string $accion, array $d): array
+{
+    $obra = (int) ($d['id'] ?? 0);
+    $partida = (int) ($d['partida'] ?? 0);
+    if (!$obra || !$partida) error('Falta la partida.');
+    validaEstatusObra($obra);
+    exigirOAutorizar($d, 'MODIFICAR_OBRA');
+    try {
+        if ($accion === 'explosion_ligar') {
+            $r = oefLigar($obra, $partida, (array) ($d['folio'] ?? []), usuario());
+            bitacora($obra, 'Explosión: liga ' . ($d['folio']['origen'] ?? '') . ' ' . ($d['folio']['folio'] ?? '') . ' a la partida ' . ($r['partida']['clave'] ?: $r['partida']['nombre']));
+            return $r;
+        }
+        if ($accion === 'explosion_desligar') return oefDesligar($obra, $partida, (int) ($d['factura'] ?? 0));
+        return oefObservaciones($obra, $partida, (string) ($d['texto'] ?? ''), usuario());
+    } catch (RuntimeException $e) {
+        error($e->getMessage(), 422);
+    }
 }
 
 // ---------- 6-Mano de obra (Dialog275) ----------
@@ -829,6 +854,7 @@ function eliminarExplosion(array $d): array
     if (!$partidas) error('Selecciona las partidas a eliminar.');
     $n = bd_ejecutar('AW', 'delete from explocion_material_de_obra where obra_id = ? and explocion_mat_obra_id in ('
         . implode(', ', array_fill(0, count($partidas), '?')) . ')', array_merge([$id], $partidas));
+    oefQuitarPartidas($id, $partidas);
     return ['eliminadas' => $n];
 }
 
@@ -1154,6 +1180,10 @@ try {
             responder(['ok' => true] + agregarExplosion(entrada()));
         case 'actualizar_explosion':
             responder(['ok' => true] + actualizarExplosion(entrada()));
+        case 'explosion_ligar':
+        case 'explosion_desligar':
+        case 'explosion_observaciones':
+            responder(['ok' => true] + explosionFacturas($_GET['accion'], entrada()));
         case 'guardar_mo':
             responder(['ok' => true] + guardarManoObra(entrada()));
         case 'cancelar_mo':

@@ -133,7 +133,7 @@ function acrineoObraPrellenado(int $presupuestoId): ?array
 {
     $p = bd_fila('AW',
         "select p.presupuesto_id, p.codigo, p.nombre, p.descripcion, p.direccion, p.colonia, p.codigo_postal, p.estado, p.telefono,
-                g.contacto_cliente, g.vendedor_id
+                p.created_by, g.contacto_cliente, g.vendedor_id
            from acrineo_presupuestos p
            left join acrineo_presupuesto_generales g on g.presupuesto_id = p.presupuesto_id
           where p.presupuesto_id = ? and p.deleted_at is null", [$presupuestoId]);
@@ -145,8 +145,38 @@ function acrineoObraPrellenado(int $presupuestoId): ?array
         'direccion' => mb_substr($dir, 0, 200),
         'contacto' => mb_substr(trim(($p['contacto_cliente'] ?? '') . ($p['telefono'] ? ' · ' . $p['telefono'] : ''), ' ·'), 0, 150),
         'notas' => 'Presupuesto ACRINEO ' . $p['codigo'] . ': ' . $p['descripcion'],
-        'responsable' => $p['vendedor_id'] ? (int) $p['vendedor_id'] : null,
+        // Responsable de obra: quien creó el presupuesto (si está en Vendedores de Obra); si no, el vendedor del presupuesto
+        'responsable' => acrineoObraVendedorDeUsuario((string) $p['created_by']) ?? ($p['vendedor_id'] ? (int) $p['vendedor_id'] : null),
+        'creador' => acrineoObraNombreUsuario((string) $p['created_by']),
     ];
+}
+
+function acrineoObraNombreUsuario(string $login): string
+{
+    if (trim($login) === '') return '';
+    $n = bd_valor('AW', 'select nombre from usuarios where upper(btrim(login)) = upper(btrim(?))', [$login]);
+    return trim((string) ($n ?: $login));
+}
+
+// Vendedor de obra (activo) que corresponde a un usuario del sistema: por su Id de HubSpot, por su nombre o por su login
+function acrineoObraVendedorDeUsuario(string $login): ?int
+{
+    if (trim($login) === '') return null;
+    $u = bd_fila('AW', 'select * from usuarios where upper(btrim(login)) = upper(btrim(?))', [$login]);
+    $norm = function ($t) {
+        $t = mb_strtoupper(trim((string) $t));
+        $t = strtr($t, ['Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U', 'Ü' => 'U', 'Ñ' => 'N']);
+        return preg_replace('/[^A-Z0-9]+/', ' ', $t);
+    };
+    $hs = trim((string) ($u['id_hubspot'] ?? ''));
+    $nombres = array_filter([$norm($u['nombre'] ?? ''), $norm($login)], fn($x) => trim($x) !== '');
+    $conHs = bd_tiene_columna('AW', 'vendedores_obras', 'id_hubspot');
+    $porNombre = null;
+    foreach (bd_filas('AW', 'select vendedor_obra_id, nombre' . ($conHs ? ', id_hubspot' : '') . " from vendedores_obras where coalesce(estatus, 'A') = 'A' order by vendedor_obra_id") as $v) {
+        if ($hs !== '' && $conHs && trim((string) $v['id_hubspot']) === $hs) return (int) $v['vendedor_obra_id'];
+        if ($porNombre === null && in_array($norm($v['nombre']), $nombres, true)) $porNombre = (int) $v['vendedor_obra_id'];
+    }
+    return $porNombre;
 }
 
 // ----- Lo del presupuesto de ACRINEO que se ve dentro de la obra (2-Facturacion, 4-Explosion, 6-Mano de obra) -----

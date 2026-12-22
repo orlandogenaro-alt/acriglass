@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-22',
+        'cambios' => [
+            ['mejora', 'Obras: la obra nueva desde ACRINEO trae como responsable a quien creó el presupuesto', 'Al crear la obra con «Control de obra» del presupuesto de ACRINEO, en «Responsable de Obra» ya viene agregada la persona que creó el presupuesto (se busca en Catálogos › Vendedores de Obra por su Id de HubSpot, su nombre o su usuario). Si esa persona no está dada de alta como vendedor de obra, se usa el vendedor del presupuesto; si tampoco hay, un aviso pide elegir el responsable y presionar Agregar.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-21',
         'cambios' => [
             ['nuevo', 'Obras: facturas y observaciones en cada partida de 4-Explosión Material', 'En la obra, pestaña 4-Explosión Material, cada partida tiene ahora las columnas Facturas, Facturado y Observaciones. Con clic en esas celdas (o seleccionando la partida y el botón «📎 Facturas y observaciones») se abre una ventana para ligarle facturas: se buscan igual que en «Facturas y Easy-Glass» de ACRINEO, por folio (A9749 o 9749), proveedor o factura del proveedor, entre las compras, facturas y pedidos de Microsip y los presupuestos de Easy-Glass, y se ligan con «Ligar». Ahí mismo se escriben las observaciones de la partida (lo que falta, con quién se compró, entregas parciales…). Una factura puede ligarse a varias partidas y la ventana dice en cuáles más está. Si «Desde el presupuesto» rehace la explosión, lo ligado pasa a la partida nueva con la misma clave. Necesita la migración 050.'],

@@ -3139,7 +3139,7 @@
     pintarAvance();
     ponerEstatus(estatus);
 
-    // Obra nueva desde ACRINEO: se prellena con el presupuesto (nombre, dirección, contacto, vendedor como responsable)
+    // Obra nueva desde ACRINEO: se prellena con el presupuesto (nombre, dirección, contacto; responsable = quien creó el presupuesto)
     function prellenarAcrineo() {
         try { acrineoNuevo = JSON.parse(document.body.dataset.acrineo || 'null'); } catch (e) { acrineoNuevo = null; }
         if (!acrineoNuevo) return;
@@ -3150,7 +3150,8 @@
         $('contacto').value = acrineoNuevo.contacto || '';
         $('notas').value = acrineoNuevo.notas || '';
         var opt = acrineoNuevo.responsable && $('responsable').querySelector('option[value="' + acrineoNuevo.responsable + '"]');
-        if (opt) { responsables = [{ id: String(acrineoNuevo.responsable), nombre: opt.text }]; pintarResponsables(); }
+        if (opt) { responsables = [{ id: String(acrineoNuevo.responsable), nombre: opt.text }]; pintarResponsables(); $('responsable').value = String(acrineoNuevo.responsable); }
+        else if (acrineoNuevo.creador) notificar(acrineoNuevo.creador + ' (quien creó el presupuesto) no está en Catálogos › Vendedores de Obra: elige el responsable y presiona Agregar.', 'info');
         marcarCambio();
         if (enPestana) window.parent.postMessage({ tipo: 'titulo', texto: 'Obra nueva · ' + acrineoNuevo.codigo }, location.origin);
     }

@@ -377,6 +377,7 @@ return [
                     '**Ver › Explosión: falta por comprar** deja solo los materiales que todavía faltan.',
                     'Pasa el mouse sobre **Comprado** para ver de qué salidas viene; sobre el conteo de arriba, para ver los artículos surtidos que no están en la explosión.',
                     'La ventana **Explosión de insumos** (por concepto o la del Cálculo) también trae **Surtido a la obra** y **Falta** (y salen en su Excel).',
+                    'En la columna **Facturas** da clic en la celda de un insumo para ligarle facturas de compra de Microsip (o pedidos y folios de Easy-Glass). Con los botones **Todo / Vidrio / Otros materiales** dejas solo el vidrio o solo lo demás.',
                     'En la obra, pestaña **4-Explosión Material**: después de **Desde el presupuesto**, cada material muestra **Surtido** (lo que ya salió a la obra) y **Falta**.',
                     'Ahí mismo, clic en las celdas **Facturas** u **Observaciones** de una partida (o selecciónala y **📎 Facturas y observaciones**): busca la factura de compra de Microsip por folio, proveedor o factura del proveedor, dale **Ligar** y escribe sus observaciones.',
                 ],

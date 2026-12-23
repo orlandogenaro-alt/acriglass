@@ -34,6 +34,11 @@
         return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] : '') : '';
     }
 
+    // Folio sin los ceros de relleno, como se lee: EG0000270 → EG270, A00002707 → A2707, 000123 → 123
+    function folioCorto(f) {
+        return String(f == null ? '' : f).replace(/^([A-Za-z]*)0+(?=\d)/, '$1');
+    }
+
     function obtener(obj, ruta) {
         return ruta.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj);
     }
@@ -135,7 +140,7 @@
     });
 
     AN.ui = {
-        esc: esc, dinero: dinero, pct: pct, hoy: hoy, fechaTerminacion: fechaTerminacion, fechaCorta: fechaCorta,
+        esc: esc, dinero: dinero, pct: pct, hoy: hoy, fechaTerminacion: fechaTerminacion, fechaCorta: fechaCorta, folioCorto: folioCorto,
         obtener: obtener, poner: poner, retrasar: retrasar, aviso: aviso, confirmar: confirmar, cerrables: cerrables,
         modo: modo, coincide: coincide
     };

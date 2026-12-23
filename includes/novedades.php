@@ -4,6 +4,14 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-23',
+        'cambios' => [
+            ['nuevo', 'ACRINEO: facturas ligadas a cada insumo de la explosión de insumos', 'En la ventana de la explosión de insumos (la del Cálculo y la de cada concepto) hay una columna nueva, «Facturas». Con clic en la celda de un insumo se abre una ventana para ligarle facturas de compra, facturas o pedidos de Microsip y presupuestos de Easy-Glass, con la misma búsqueda de «Facturas y Easy-Glass». La celda muestra los folios ligados, que también salen en el Excel. El insumo se liga por su código, así que sigue ligado aunque se vuelva a calcular el presupuesto. Necesita la migración 051.'],
+            ['mejora', 'ACRINEO: separar el vidrio en la explosión de insumos', 'Arriba de la explosión de insumos hay botones Todo / Vidrio / Otros materiales, con cuántos insumos tiene cada uno. «Vidrio» deja solo los materiales que dicen vidrio, cristal, espejo, templado, laminado o insulado, con su total. El Excel sale con el filtro que esté elegido.'],
+            ['mejora', 'Folios sin ceros de relleno', 'En «Facturas y Easy-Glass» de ACRINEO y en las facturas de 4-Explosión Material de la obra, los folios se ven sin los ceros de relleno: EG0000270 se ve como EG270 y A00002707 como A2707. Se guardan completos y la búsqueda funciona igual.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-22',
         'cambios' => [
             ['mejora', 'Obras: la obra nueva desde ACRINEO trae como responsable a quien creó el presupuesto', 'Al crear la obra con «Control de obra» del presupuesto de ACRINEO, en «Responsable de Obra» ya viene agregada la persona que creó el presupuesto (se busca en Catálogos › Vendedores de Obra por su Id de HubSpot, su nombre o su usuario). Si esa persona no está dada de alta como vendedor de obra, se usa el vendedor del presupuesto; si tampoco hay, un aviso pide elegir el responsable y presionar Agregar.'],

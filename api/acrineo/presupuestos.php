@@ -18,6 +18,8 @@
 //          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
 //   GET    …/resumen  material, mano de obra, visitas y ganancia (presupuestado y real)  ·  PUT {visitas}  visitas planeadas
 //   POST   api/acrineo/presupuestos/{id}/copiar         Duplicar: copia completa como otro ACN-… (includes/acrineo/copiar.php)
+//   GET    api/acrineo/presupuestos.php?id={id}&recurso=explosion_facturas&codigo=&descripcion=[&q=]  facturas de un insumo
+//          de la explosión (o búsqueda para ligar)  ·  POST liga  ·  DELETE …&factura={n} quita
 //   GET    api/acrineo/presupuestos.php?recurso=tablero&anio=AAAA&estatus=ACTIVOS&ini=&fin=   tablero de Bienvenido
 // Equivalente sin rutas limpias: api/acrineo/presupuestos.php?id={id}&recurso=historial|documentos|respaldo
 define('ACRI_API', true);
@@ -247,6 +249,24 @@ try {
                 if (!empty($_GET['archivo'])) responder(['ok' => true, 'mensaje' => 'Archivo eliminado.'] + acrineoLgArchivoEliminar($id, (int) $_GET['archivo'], $usuario));
                 responder(['ok' => true, 'mensaje' => 'Folio quitado.'] + acrineoDesligar($id, (int) ($_GET['ligado'] ?? 0), $usuario));
             }
+            break;
+
+        case 'explosion_facturas':   // Facturas ligadas a un insumo de la explosión (includes/acrineo/explosion-facturas.php)
+            require_once __DIR__ . '/../../includes/acrineo/explosion-facturas.php';
+            if (!acrineoObtener($id)) error('El presupuesto no existe o fue eliminado.', 404);
+            if ($metodo === 'GET') {
+                $clave = acrineoExpFacClave((string) ($_GET['codigo'] ?? ''), (string) ($_GET['descripcion'] ?? ''));
+                if ($clave === '') error('Falta el insumo.', 400);
+                if (isset($_GET['q'])) {
+                    @set_time_limit(60);
+                    $filasEf = acrineoExpFacBuscar($id, $clave, (string) $_GET['q']);
+                    responder(['ok' => true, 'filas' => $filasEf, 'aviso' => $GLOBALS['easyglassAvisoCompras'] ?? null]);
+                }
+                responder(['ok' => true, 'clave' => $clave] + acrineoExpFacListar($id, $clave));
+            }
+            necesita($puede, 'presupuestos.documentos');
+            if ($metodo === 'POST') responder(['ok' => true, 'mensaje' => 'Factura ligada al insumo.'] + acrineoExpFacLigar($id, entrada(), $usuario));
+            if ($metodo === 'DELETE') responder(['ok' => true, 'mensaje' => 'Factura quitada del insumo.'] + acrineoExpFacDesligar($id, (int) ($_GET['factura'] ?? 0), $usuario));
             break;
 
         case 'obra':   // Control de obra: la obra de Registro de Obras ligada al presupuesto (includes/acrineo/obra.php)

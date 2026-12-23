@@ -67,3 +67,39 @@ $icoCalc = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y=
         <button type="button" class="an-btn-cab an-icono" data-explosion-cerrar title="Cerrar" aria-label="Cerrar"><?= anIcono('cerrar') ?></button></div>
     <div class="an-explosion-cuerpo" id="anExplosionCuerpo"></div>
 </dialog>
+
+<!-- Facturas de un insumo de la explosión (columna «Facturas», migración 051) · js/acrineo/hoja-calculo.js -->
+<dialog class="an-dialogo an-ligados-dlg an-exf-dlg" id="anExpFac" aria-labelledby="anExpFacTitulo">
+    <div class="an-titulo-barra"><?= anIcono('ligar') ?><h2 id="anExpFacTitulo">Facturas del insumo</h2>
+        <button type="button" class="an-btn-cab an-icono" data-exf-cerrar title="Cerrar" aria-label="Cerrar"><?= anIcono('cerrar') ?></button></div>
+    <div class="an-lg-cuerpo">
+        <p class="an-exf-insumo" id="anExpFacInsumo"></p>
+        <section class="an-lg-seccion">
+            <h3>Ligadas a este insumo <small id="anExpFacTotal"></small></h3>
+            <div class="an-tabla-cont an-lg-lista">
+                <table class="an-tabla" aria-label="Facturas ligadas al insumo">
+                    <thead><tr><th>Origen</th><th>Folio</th><th>Fecha</th><th>Proveedor / cliente</th><th>Detalle</th><th class="num">Total</th><th>Estatus</th><th>Ligó</th><th></th></tr></thead>
+                    <tbody id="anExpFacFilas"><tr class="an-vacio"><td colspan="9">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="an-lg-seccion" id="anExpFacBuscarSec">
+            <h3>Ligar una factura o folio</h3>
+            <label class="an-buscar an-lg-buscar">
+                <span class="an-buscar-ico"><?= anIcono('buscar') ?></span>
+                <input type="search" id="anExpFacQ" placeholder="Folio de compra, factura o Easy-Glass (A2080, EG9815, 9815), proveedor o descripción…" aria-label="Buscar folio" autocomplete="off">
+            </label>
+            <div class="an-tabla-cont an-lg-lista">
+                <table class="an-tabla" aria-label="Resultados de la búsqueda">
+                    <thead><tr><th>Origen</th><th>Folio</th><th>Fecha</th><th>Proveedor / cliente</th><th>Detalle</th><th class="num">Total</th><th>Estatus</th><th></th></tr></thead>
+                    <tbody id="anExpFacResultados"><tr class="an-vacio"><td colspan="8">Escribe al menos 2 letras o números para buscar en Microsip y Easy-Glass (últimos 24 meses).</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <div class="an-calculo-pie">
+        <span id="anExpFacEstado" class="an-estado" role="status"></span>
+        <span class="an-flex"></span>
+        <button type="button" class="an-btn an-texto" data-exf-cerrar>Cerrar</button>
+    </div>
+</dialog>

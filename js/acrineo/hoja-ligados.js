@@ -22,6 +22,7 @@
     function estado(t, tipo) { var e = $('anLgEstado'); e.textContent = t || ''; e.className = 'an-estado' + (tipo ? ' ' + tipo : ''); }
     function origen(o) { return '<span class="an-lg-origen ' + (CLASE[o] || '') + '">' + esc(o) + '</span>'; }
     function fecha(f) { return esc(AN.ui.fechaCorta(String(f || '').slice(0, 10))); }
+    var corto = AN.ui.folioCorto;   // EG0000270 → EG270 (solo al mostrarlo; se guarda completo)
 
     function pintarResumen(r) {
         var dif = r.por_facturar;
@@ -49,7 +50,7 @@
         if (!d.filas.length) { tb.innerHTML = '<tr class="an-vacio"><td colspan="9">Todavía no hay facturas ni folios ligados. Búscalos abajo o agrega una nota a mano.</td></tr>'; return; }
         tb.innerHTML = d.filas.map(function (f) {
             var clip = f.archivos ? ' <button type="button" class="an-lg-clip" data-ver-de="' + f.id + '" title="Ver sus archivos">📎' + f.archivos + '</button>' : '';
-            return '<tr data-lg-fila="' + f.id + '"><td>' + origen(f.origen) + '</td><td><b>' + esc(f.folio) + '</b>' + clip + (f.folio_easy ? '<small class="an-ayuda"> · ' + esc(f.folio_easy) + '</small>' : '') + '</td>'
+            return '<tr data-lg-fila="' + f.id + '"><td>' + origen(f.origen) + '</td><td><b title="' + esc(f.folio) + '">' + esc(corto(f.folio)) + '</b>' + clip + (f.folio_easy ? '<small class="an-ayuda"> · ' + esc(corto(f.folio_easy)) + '</small>' : '') + '</td>'
                 + '<td>' + fecha(f.fecha) + '</td><td>' + esc(f.cliente || '') + '</td><td class="an-lg-det" title="' + esc(f.detalle || '') + '">' + esc(f.detalle || '') + '</td>'
                 + '<td class="num">' + dinero(f.total) + (f.moneda && f.moneda !== 'MN' && f.moneda !== 'MXN' ? ' <small>' + esc(f.moneda) + '</small>' : '') + '</td>'
                 + '<td>' + esc(f.estatus || '') + (f.tambien_en ? '<small class="an-lg-tambien">También en ' + esc(f.tambien_en) + '</small>' : '') + '</td>'
@@ -72,14 +73,14 @@
         // «de»: general o uno de los renglones ligados
         var sel = $('anLgArchLigado'), antes = sel.value;
         sel.innerHTML = '<option value="">General del presupuesto</option>' + d.filas.map(function (f) {
-            return '<option value="' + f.id + '">' + esc(f.origen + ' ' + f.folio + (f.cliente ? ' · ' + f.cliente : '')) + '</option>';
+            return '<option value="' + f.id + '">' + esc(f.origen + ' ' + corto(f.folio) + (f.cliente ? ' · ' + f.cliente : '')) + '</option>';
         }).join('');
         if (antes && sel.querySelector('option[value="' + antes + '"]')) sel.value = antes;
         var tb = $('anLgArchivos');
         if (!d.archivos.length) { tb.innerHTML = '<tr class="an-vacio"><td colspan="5">Sin archivos. Sube facturas en PDF, fotos de notas, Excel o XML' + (puede ? ' (botón «Subir archivos…» o arrástralos aquí).' : '.') + '</td></tr>'; return; }
         tb.innerHTML = d.archivos.map(function (a) {
             return '<tr data-arch-de="' + (a.ligado_id || '') + '"><td><button type="button" class="an-lg-arch-nom" data-arch-ver="' + a.id + '" title="' + (a.en_linea ? 'Ver' : 'Descargar') + '">' + esc(a.nombre_original) + '</button></td>'
-                + '<td>' + (a.ligado_id ? esc(a.ligado_origen + ' ' + a.ligado_folio) : '<span class="an-ayuda">General</span>') + '</td>'
+                + '<td>' + (a.ligado_id ? esc(a.ligado_origen + ' ' + corto(a.ligado_folio)) : '<span class="an-ayuda">General</span>') + '</td>'
                 + '<td class="num">' + tamano(a.tamano) + '</td><td><small>' + esc(a.uploaded_by || '') + '<br>' + fecha(a.created_at) + '</small></td>'
                 + '<td><button type="button" class="an-btn an-mini an-icono" data-arch-bajar="' + a.id + '" title="Descargar" aria-label="Descargar ' + esc(a.nombre_original) + '">⭳</button>'
                 + (puede ? ' <button type="button" class="an-btn an-mini an-icono" data-arch-quitar="' + a.id + '" title="Eliminar archivo" aria-label="Eliminar ' + esc(a.nombre_original) + '">×</button>' : '') + '</td></tr>';
@@ -194,7 +195,7 @@
         tb.innerHTML = resultados.map(function (f, i) {
             var boton = f.ligado ? '<span class="an-lg-ya">Ligado</span>'
                 : puede ? '<button type="button" class="an-btn an-primario an-mini" data-ligar="' + i + '">Ligar</button>' : '';
-            return '<tr' + (f.exacto ? ' class="an-lg-exacto"' : '') + '><td>' + origen(f.origen) + '</td><td><b>' + esc(f.folio) + '</b></td><td>' + fecha(f.fecha) + '</td>'
+            return '<tr' + (f.exacto ? ' class="an-lg-exacto"' : '') + '><td>' + origen(f.origen) + '</td><td><b title="' + esc(f.folio) + '">' + esc(corto(f.folio)) + '</b></td><td>' + fecha(f.fecha) + '</td>'
                 + '<td>' + esc(f.cliente || '') + '</td><td class="an-lg-det" title="' + esc(f.detalle || '') + '">' + esc(f.detalle || '') + '</td>'
                 + '<td class="num">' + dinero(f.total) + '</td><td>' + esc(f.estatus || '') + (f.tambien_en ? '<small class="an-lg-tambien">Ya está en ' + esc(f.tambien_en) + '</small>' : '') + '</td>'
                 + '<td>' + boton + '</td></tr>';
@@ -220,23 +221,23 @@
         if (!f) return;
         if (f.tambien_en && !(await AN.ui.confirmar({
             titulo: 'Ese folio ya está en otro presupuesto',
-            mensaje: f.origen + ' ' + f.folio + ' ya está ligado a ' + f.tambien_en + '.\n\n¿Ligarlo también a este presupuesto?',
+            mensaje: f.origen + ' ' + corto(f.folio) + ' ya está ligado a ' + f.tambien_en + '.\n\n¿Ligarlo también a este presupuesto?',
             aceptar: 'Ligar también'
         }))) return;
-        estado('Ligando ' + f.folio + '…', 'info');
+        estado('Ligando ' + corto(f.folio) + '…', 'info');
         try {
             var r = await AN.api.post(url(), f);
             f.ligado = true;
             pintarLigados(r);
             pintarResultados();
-            estado(f.origen + ' ' + f.folio + ' ligado.', 'ok');
+            estado(f.origen + ' ' + corto(f.folio) + ' ligado.', 'ok');
         } catch (e) { estado(e.message, 'error'); }
     }
 
     async function quitar(id) {
         var f = ((ultimo && ultimo.filas) || []).filter(function (x) { return x.id === id; })[0];
         if (!f) return;
-        var folio = f.folio;
+        var folio = corto(f.folio);
         var manual = f.origen === 'Nota manual';
         var mensaje = manual
             ? '¿Quitar la nota ' + folio + ' (' + dinero(f.total) + ') de este presupuesto? Se borra la captura' + (f.archivos ? '; sus archivos se quedan como generales del presupuesto.' : '.')

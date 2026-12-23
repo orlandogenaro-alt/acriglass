@@ -1022,6 +1022,8 @@
     // búsqueda de «Facturas y Easy-Glass» de ACRINEO, y guarda sus observaciones.
     var ef = { partida: null, datos: null, resultados: [], espera: null, pedido: 0, obsOriginal: '' };
     var EF_CLASE = { 'Compra Microsip': 'co', 'Factura Microsip': 'fa', 'Pedido Microsip': 'ms', 'Easy-Glass': 'eg' };
+    // Folio sin los ceros de relleno al mostrarlo (EG0000270 → EG270); se guarda completo
+    function folioCorto(f) { return String(f == null ? '' : f).replace(/^([A-Za-z]*)0+(?=\d)/, '$1'); }
     function efOrigen(o) { return '<span class="ac-origen ' + (EF_CLASE[o] || '') + '">' + escapar(o) + '</span>'; }
     function efEstado(t) { $('efEstado').textContent = t || ''; }
     function efUrl(extra) { return 'accion=explosion_facturas&id=' + encodeURIComponent(obraId) + '&partida=' + encodeURIComponent(ef.partida.id) + (extra || ''); }
@@ -1058,7 +1060,7 @@
         $('efObsPor').textContent = d.obs_por ? '· ' + d.obs_por + ' ' + fechaDMY(String(d.obs_el || '').substr(0, 10)) : '';
         var editable = obraAbierta();
         $('efLigadas').innerHTML = d.filas.length ? d.filas.map(function (f) {
-            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b>' + escapar(f.folio) + '</b>' + (f.folio_easy ? '<small>' + escapar(f.folio_easy) + '</small>' : '') + '</td>'
+            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b title="' + escapar(f.folio) + '">' + escapar(folioCorto(f.folio)) + '</b>' + (f.folio_easy ? '<small>' + escapar(folioCorto(f.folio_easy)) + '</small>' : '') + '</td>'
                 + '<td>' + fechaDMY(String(f.fecha || '').substr(0, 10)) + '</td><td>' + escapar(f.proveedor || '') + '</td>'
                 + '<td class="det" title="' + escapar(f.detalle || '') + '">' + escapar(f.detalle || '') + (f.tambien_en ? '<small>También en ' + escapar(f.tambien_en) + '</small>' : '') + '</td>'
                 + '<td class="num">' + dinero(f.total) + (f.moneda && f.moneda !== 'MN' && f.moneda !== 'MXN' ? ' <small>' + escapar(f.moneda) + '</small>' : '') + '</td>'
@@ -1069,7 +1071,7 @@
     function efPintarResultados(msg) {
         var editable = obraAbierta() && ef.datos && ef.datos.disponible !== false;
         $('efResultados').innerHTML = ef.resultados.length ? ef.resultados.map(function (f, i) {
-            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b>' + escapar(f.folio) + '</b></td><td>' + fechaDMY(String(f.fecha || '').substr(0, 10)) + '</td>'
+            return '<tr><td>' + efOrigen(f.origen) + '</td><td><b title="' + escapar(f.folio) + '">' + escapar(folioCorto(f.folio)) + '</b></td><td>' + fechaDMY(String(f.fecha || '').substr(0, 10)) + '</td>'
                 + '<td>' + escapar(f.cliente || '') + '</td><td class="det" title="' + escapar(f.detalle || '') + '">' + escapar(f.detalle || '')
                 + (f.tambien_en ? '<small>También en ' + escapar(f.tambien_en) + '</small>' : '') + '</td>'
                 + '<td class="num">' + dinero(f.total) + '</td><td>' + escapar(f.estatus || '') + '</td>'
@@ -1090,23 +1092,23 @@
     function efLigar(i) {
         var f = ef.resultados[i];
         if (!f) return;
-        efEstado('Ligando ' + f.folio + '…');
+        efEstado('Ligando ' + folioCorto(f.folio) + '…');
         guardarCon('explosion_ligar', { partida: ef.partida.id, folio: f }).then(function (d) {
             f.ligado = true;
             efPintar(d);
             efPintarResultados();
-            efEstado('Se ligó ' + f.origen + ' ' + f.folio + ' a la partida.');
+            efEstado('Se ligó ' + f.origen + ' ' + folioCorto(f.folio) + ' a la partida.');
             efRecargarListado();
         }).catch(function (err) { efEstado(''); avisarError(err); });
     }
     function efQuitar(id) {
         var f = ((ef.datos && ef.datos.filas) || []).filter(function (x) { return String(x.id) === String(id); })[0];
-        if (!f || !confirm('¿Quitar ' + f.origen + ' ' + f.folio + ' de esta partida?')) return;
+        if (!f || !confirm('¿Quitar ' + f.origen + ' ' + folioCorto(f.folio) + ' de esta partida?')) return;
         guardarCon('explosion_desligar', { partida: ef.partida.id, factura: f.id }).then(function (d) {
             efPintar(d);
             ef.resultados.forEach(function (x) { if (x.origen === f.origen && String(x.folio).toUpperCase() === String(f.folio).toUpperCase()) x.ligado = false; });
             efPintarResultados();
-            efEstado('Se quitó ' + f.folio + '.');
+            efEstado('Se quitó ' + folioCorto(f.folio) + '.');
             efRecargarListado();
         }).catch(avisarError);
     }

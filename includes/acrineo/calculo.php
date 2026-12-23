@@ -354,6 +354,9 @@ function acrineoExplosionSurtido(int $presupuestoId, array &$x, int $dq): void
     };
     $poner($x['items']);
     foreach ($x['por_concepto'] ?? [] as $n => $pc) $poner($x['por_concepto'][$n]['items']);
+    // Facturas ligadas a cada insumo (columna «Facturas», migración 051)
+    require_once __DIR__ . '/explosion-facturas.php';
+    acrineoExpFacPoner($presupuestoId, $x);
 }
 
 // Explosión de insumos: [items: [{codigo, descripcion, tipo, unidad, cantidad, costo, importe}], totales por tipo, total, por_concepto?]

@@ -553,6 +553,17 @@ body.an-redim-y, body.an-redim-y * { cursor: row-resize !important; }
 .an-explosion th { position: static; }
 .an-explosion .an-desc { white-space: normal; min-width: 260px; }
 .an-explosion tr.an-explosion-sub td { font-weight: 700; background: var(--sub); text-align: right; }
+/* Explosión: filtro Todo / Vidrio / Otros materiales y columna «Facturas» (migración 051) */
+.an-exf-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.an-exf-filtro small { opacity: .75; }
+.an-exf-filtro .an-ayuda { margin-left: 6px; }
+.an-explosion td.an-exf-celda { max-width: 180px; }
+.an-exf-celda button { all: unset; cursor: pointer; display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                       color: var(--azul-texto); font-weight: 600; text-decoration: underline dotted; }
+.an-exf-celda button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.an-exf-celda.vacia button { color: var(--texto-2); opacity: .6; text-decoration: none; font-weight: 400; }
+.an-exf-celda.vacia button:hover { opacity: 1; }
+.an-exf-insumo { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--sub); font-size: 13px; }
 .an-explosion tr.an-explosion-sub td.num { color: var(--enfasis); }
 .an-explosion-total { margin-top: 8px; text-align: right; font-size: 14px; }
 .an-explosion-total b { color: var(--enfasis); }

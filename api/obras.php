@@ -264,7 +264,8 @@ function listado(string $tipo, int $id): array
             $fac = oefResumen($id);
             return array_map(function ($f) use ($fac) {
                 $x = $fac[(int) $f['id']] ?? null;
-                return $f + ['facturas' => $x && $x['facturas'] ? $x['folios'] : '', 'n_facturas' => $x['facturas'] ?? 0,
+                // Folios sin los ceros de relleno al mostrarlos: EG0000270 → EG270
+                return $f + ['facturas' => $x && $x['facturas'] ? preg_replace('/\b([A-Za-z]*)0+(?=\d)/', '$1', $x['folios']) : '', 'n_facturas' => $x['facturas'] ?? 0,
                              'facturado' => $x['facturado'] ?? 0, 'observaciones' => $x['observaciones'] ?? ''];
             }, $filas);
 

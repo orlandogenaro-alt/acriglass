@@ -13,6 +13,7 @@
 //   POST   api/acrineo/presupuestos.php?recurso=restaurar  restaura un presupuesto del respaldo (nuevo o encima del actual)
 //   GET    api/acrineo/presupuestos/{id}/ligados         facturas y folios de Easy-Glass ligados  ·  &q=texto  busca para ligar
 //   POST   api/acrineo/presupuestos/{id}/ligados         liga un folio de la búsqueda  ·  DELETE …/ligados?ligado={n}
+//          {manual: 1, …} agrega una nota a mano  ·  {manual: 1, editar: n, …} la corrige
 //          {manual: 1, categoria, folio, fecha, proveedor, detalle, total}  nota capturada a mano
 //   GET    …/obra  la obra ligada (Control de obra)  ·  &q=texto busca obras sin presupuesto  ·  POST {obra_id} liga  ·  DELETE desliga
 //          multipart archivo (+ ligado)  sube un archivo  ·  GET …/ligados?archivo={n}[&modo=ver]  ·  DELETE …?archivo={n}
@@ -242,6 +243,7 @@ try {
                     responder(['ok' => true, 'mensaje' => 'Archivo guardado.'] + acrineoLgArchivoSubir($id, $lgId ?: null, $_FILES['archivo'], $usuario));
                 }
                 $in = entrada();
+                if (!empty($in['manual']) && !empty($in['editar'])) responder(['ok' => true, 'mensaje' => 'Nota guardada.'] + acrineoEditarManual($id, (int) $in['editar'], $in, $usuario));
                 if (!empty($in['manual'])) responder(['ok' => true, 'mensaje' => 'Nota agregada.'] + acrineoLigarManual($id, $in, $usuario));
                 responder(['ok' => true, 'mensaje' => 'Folio ligado.'] + acrineoLigar($id, $in, $usuario));
             }

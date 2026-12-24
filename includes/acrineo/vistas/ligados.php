@@ -37,7 +37,7 @@ require_once __DIR__ . '/../ligados.php';
 
         <!-- Notas de negocios que no facturan, mano de obra u otros gastos, escritos a mano (migración 044) -->
         <details class="an-lg-seccion an-lg-manual" id="anLgManualSec">
-            <summary><h3>Agregar nota o gasto a mano <small>(notas de remisión sin factura, mano de obra…)</small></h3></summary>
+            <summary><h3><span id="anLgMTitulo">Agregar nota o gasto a mano</span> <small>(notas de remisión sin factura, mano de obra…)</small></h3></summary>
             <form id="anLgManual" class="an-lg-manual-form" autocomplete="off" novalidate>
                 <div class="an-campo"><label for="anLgMCat">Tipo<i>*</i></label><select id="anLgMCat" name="categoria"></select></div>
                 <div class="an-campo"><label for="anLgMFolio">No. de nota</label><input id="anLgMFolio" name="folio" maxlength="30" placeholder="N-10655 (opcional)"></div>
@@ -46,7 +46,8 @@ require_once __DIR__ . '/../ligados.php';
                 <div class="an-campo"><label for="anLgMTotal">Total $<i>*</i></label><input id="anLgMTotal" name="total" inputmode="decimal" required placeholder="102.00"></div>
                 <div class="an-campo an-lg-m-desc"><label for="anLgMDet">Descripción<i>*</i></label><input id="anLgMDet" name="detalle" maxlength="250" required placeholder="1 JA 3&quot; 6, 1 tapón 6 · pago transferencia"></div>
                 <div class="an-campo"><label for="anLgMArch">Foto o PDF de la nota</label><input id="anLgMArch" type="file" multiple accept="<?= '.' . implode(',.', array_keys(ACRINEO_LG_ARCH_EXT)) ?>,image/*"></div>
-                <div class="an-lg-m-btn"><button type="submit" class="an-btn an-primario">Agregar</button></div>
+                <div class="an-lg-m-btn"><button type="button" class="an-btn an-texto" id="anLgMCancelar" hidden>Cancelar</button>
+                    <button type="submit" class="an-btn an-primario" id="anLgMBoton">Agregar</button></div>
             </form>
         </details>
 

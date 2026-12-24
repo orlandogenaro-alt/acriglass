@@ -164,12 +164,9 @@ function acrineoLigadosBuscar(int $presupuestoId, string $q): array
 
 // ----- Notas capturadas a mano (origen 'Nota manual', migración 044) -----
 
-// Agrega una nota de remisión, mano de obra u otro gasto escrito a mano. Sin folio se numera NOTA-1, NOTA-2…
-// Regresa la lista con 'nuevo' = id del renglón (para subirle su archivo).
-function acrineoLigarManual(int $presupuestoId, array $in, string $usuario): array
+// Lo capturado de una nota a mano, validado: [categoria, folio ('' = automático), proveedor, detalle, fecha, total]
+function acrineoNotaManualDatos(array $in): array
 {
-    acrineoLigadosExigirTabla();
-    acrineoLigadosArchivosExigir();
     $texto = fn($k, $n) => ($v = trim(preg_replace('/\s+/', ' ', (string) ($in[$k] ?? '')))) === '' ? null : mb_substr($v, 0, $n);
     $categoria = (string) ($in['categoria'] ?? '');
     if (!in_array($categoria, ACRINEO_NOTA_CATEGORIAS, true)) throw new AcrineoError('Elige el tipo: ' . implode(', ', ACRINEO_NOTA_CATEGORIAS) . '.', 422);
@@ -181,7 +178,18 @@ function acrineoLigarManual(int $presupuestoId, array $in, string $usuario): arr
     if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fecha, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
         throw new AcrineoError('La fecha no es válida.', 422);
     }
-    $folio = mb_strtoupper((string) $texto('folio', 30));
+    return ['categoria' => $categoria, 'folio' => mb_strtoupper((string) $texto('folio', 30)), 'proveedor' => $texto('proveedor', 200),
+            'detalle' => $detalle, 'fecha' => $fecha, 'total' => $total];
+}
+
+// Agrega una nota de remisión, mano de obra u otro gasto escrito a mano. Sin folio se numera NOTA-1, NOTA-2…
+// Regresa la lista con 'nuevo' = id del renglón (para subirle su archivo).
+function acrineoLigarManual(int $presupuestoId, array $in, string $usuario): array
+{
+    acrineoLigadosExigirTabla();
+    acrineoLigadosArchivosExigir();
+    $d = acrineoNotaManualDatos($in);
+    $folio = $d['folio'];
     $existe = fn($f) => bd_valor('AW', 'select 1 from acrineo_presupuesto_ligados where presupuesto_id = ? and origen = ? and upper(folio) = ?',
         [$presupuestoId, ACRINEO_NOTA_MANUAL, $f]);
     if ($folio !== '') {
@@ -192,11 +200,39 @@ function acrineoLigarManual(int $presupuestoId, array $in, string $usuario): arr
     }
     $id = bd_insertar('AW', 'acrineo_presupuesto_ligados', 'ligado_id', [
         'presupuesto_id' => $presupuestoId, 'origen' => ACRINEO_NOTA_MANUAL, 'folio' => $folio,
-        'cliente' => $texto('proveedor', 200), 'detalle' => $detalle, 'fecha' => $fecha, 'total' => $total,
-        'moneda' => 'MXN', 'estatus' => $categoria, 'created_by' => mb_substr($usuario, 0, 50),
+        'cliente' => $d['proveedor'], 'detalle' => $d['detalle'], 'fecha' => $d['fecha'], 'total' => $d['total'],
+        'moneda' => 'MXN', 'estatus' => $d['categoria'], 'created_by' => mb_substr($usuario, 0, 50),
     ]);
-    acrineoRegistrar($presupuestoId, $usuario, 'LIGAR', [["Nota manual $folio ($categoria)", null, number_format($total, 2)]]);
+    acrineoRegistrar($presupuestoId, $usuario, 'LIGAR', [["Nota manual $folio ({$d['categoria']})", null, number_format($d['total'], 2)]]);
     return ['nuevo' => $id] + acrineoLigadosListar($presupuestoId);
+}
+
+// Corrige una nota capturada a mano (triple clic en su renglón). Sin folio se queda el que tenía.
+// Regresa la lista con 'nuevo' = id del renglón (para subirle su archivo).
+function acrineoEditarManual(int $presupuestoId, int $ligadoId, array $in, string $usuario): array
+{
+    acrineoLigadosExigirTabla();
+    acrineoLigadosArchivosExigir();
+    $f = bd_fila('AW', 'select folio, cliente, detalle, fecha, total, estatus from acrineo_presupuesto_ligados where ligado_id = ? and presupuesto_id = ? and origen = ?',
+        [$ligadoId, $presupuestoId, ACRINEO_NOTA_MANUAL]);
+    if (!$f) throw new AcrineoError('Esa nota ya no está en el presupuesto.', 404);
+    $d = acrineoNotaManualDatos($in);
+    $folio = $d['folio'] !== '' ? $d['folio'] : $f['folio'];
+    if (mb_strtoupper($folio) !== mb_strtoupper($f['folio']) && bd_valor('AW',
+            'select 1 from acrineo_presupuesto_ligados where presupuesto_id = ? and origen = ? and upper(folio) = ? and ligado_id <> ?',
+            [$presupuestoId, ACRINEO_NOTA_MANUAL, $folio, $ligadoId])) {
+        throw new AcrineoError("La nota $folio ya está capturada en este presupuesto.", 409);
+    }
+    bd_ejecutar('AW', 'update acrineo_presupuesto_ligados set folio = ?, cliente = ?, detalle = ?, fecha = ?, total = ?, estatus = ? where ligado_id = ?',
+        [$folio, $d['proveedor'], $d['detalle'], $d['fecha'], $d['total'], $d['categoria'], $ligadoId]);
+    $cambios = [];
+    foreach ([['Folio', $f['folio'], $folio], ['Tipo', $f['estatus'], $d['categoria']], ['Proveedor', $f['cliente'], $d['proveedor']],
+              ['Descripción', $f['detalle'], $d['detalle']], ['Fecha', substr((string) $f['fecha'], 0, 10), $d['fecha']],
+              ['Total', number_format((float) $f['total'], 2), number_format($d['total'], 2)]] as [$campo, $antes, $despues]) {
+        if ((string) $antes !== (string) $despues) $cambios[] = ["Nota manual $folio · $campo", $antes, $despues];
+    }
+    if ($cambios) acrineoRegistrar($presupuestoId, $usuario, 'MODIFICAR', $cambios);
+    return ['nuevo' => $ligadoId] + acrineoLigadosListar($presupuestoId);
 }
 
 // ----- Archivos de la ventana (migración 044) -----

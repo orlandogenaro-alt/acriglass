@@ -50,7 +50,8 @@
         if (!d.filas.length) { tb.innerHTML = '<tr class="an-vacio"><td colspan="9">Todavía no hay facturas ni folios ligados. Búscalos abajo o agrega una nota a mano.</td></tr>'; return; }
         tb.innerHTML = d.filas.map(function (f) {
             var clip = f.archivos ? ' <button type="button" class="an-lg-clip" data-ver-de="' + f.id + '" title="Ver sus archivos">📎' + f.archivos + '</button>' : '';
-            return '<tr data-lg-fila="' + f.id + '"><td>' + origen(f.origen) + '</td><td><b title="' + esc(f.folio) + '">' + esc(corto(f.folio)) + '</b>' + clip + (f.folio_easy ? '<small class="an-ayuda"> · ' + esc(corto(f.folio_easy)) + '</small>' : '') + '</td>'
+            var editable = puede && f.origen === 'Nota manual';
+            return '<tr data-lg-fila="' + f.id + '"' + (editable ? ' class="an-lg-editable" title="Triple clic para corregir la nota o subirle su PDF"' : '') + '><td>' + origen(f.origen) + '</td><td><b title="' + esc(f.folio) + '">' + esc(corto(f.folio)) + '</b>' + clip + (f.folio_easy ? '<small class="an-ayuda"> · ' + esc(corto(f.folio_easy)) + '</small>' : '') + '</td>'
                 + '<td>' + fecha(f.fecha) + '</td><td>' + esc(f.cliente || '') + '</td><td class="an-lg-det" title="' + esc(f.detalle || '') + '">' + esc(f.detalle || '') + '</td>'
                 + '<td class="num">' + dinero(f.total) + (f.moneda && f.moneda !== 'MN' && f.moneda !== 'MXN' ? ' <small>' + esc(f.moneda) + '</small>' : '') + '</td>'
                 + '<td>' + esc(f.estatus || '') + (f.tambien_en ? '<small class="an-lg-tambien">También en ' + esc(f.tambien_en) + '</small>' : '') + '</td>'
@@ -156,23 +157,57 @@
 
     // ----- Nota capturada a mano -----
 
+    var editando = null;   // id de la nota a mano que se está corrigiendo (triple clic en su renglón)
+
     function limpiarManual() {
         var fm = $('anLgManual');
         fm.reset();
         $('anLgMFecha').value = AN.ui.hoy();
+        editando = null;
+        $('anLgMTitulo').textContent = 'Agregar nota o gasto a mano';
+        $('anLgMBoton').textContent = 'Agregar';
+        $('anLgMCancelar').hidden = true;
+        dlg.querySelectorAll('.an-lg-editando').forEach(function (tr) { tr.classList.remove('an-lg-editando'); });
+    }
+
+    // Triple clic en una nota a mano: sus datos pasan al formulario para corregirlos o subirle su foto o PDF
+    function editarManual(id) {
+        var f = ((ultimo && ultimo.filas) || []).filter(function (x) { return x.id === id; })[0];
+        if (!f || f.origen !== 'Nota manual' || !puede) return;
+        limpiarManual();
+        editando = id;
+        var fm = $('anLgManual');
+        fm.elements.categoria.value = f.estatus || 'Material';
+        fm.elements.folio.value = f.folio || '';
+        fm.elements.fecha.value = String(f.fecha || '').slice(0, 10) || AN.ui.hoy();
+        fm.elements.proveedor.value = f.cliente || '';
+        fm.elements.detalle.value = f.detalle || '';
+        fm.elements.total.value = (Number(f.total) || 0).toFixed(2);
+        $('anLgMTitulo').textContent = 'Corregir nota ' + corto(f.folio);
+        $('anLgMBoton').textContent = 'Guardar cambios';
+        $('anLgMCancelar').hidden = false;
+        var tr = dlg.querySelector('tr[data-lg-fila="' + id + '"]');
+        if (tr) tr.classList.add('an-lg-editando');
+        var sec = $('anLgManualSec');
+        sec.open = true;
+        sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        $('anLgMDet').focus();
+        estado('Corrige los datos o elige su foto o PDF y presiona «Guardar cambios».', 'info');
     }
 
     async function agregarManual(e) {
         e.preventDefault();
         var fm = $('anLgManual');
         var datos = { manual: 1 };
+        if (editando) datos.editar = editando;
         ['categoria', 'folio', 'fecha', 'proveedor', 'detalle', 'total'].forEach(function (k) { datos[k] = fm.elements[k].value; });
         var total = Number(String(datos.total).replace(/[,$\s]/g, ''));
         if (!datos.detalle.trim()) { estado('Escribe la descripción de la nota.', 'error'); $('anLgMDet').focus(); return; }
         if (!(total > 0)) { estado('Escribe el total de la nota.', 'error'); $('anLgMTotal').focus(); return; }
         datos.total = total;
         var archivos = $('anLgMArch').files;
-        estado('Agregando nota…', 'info');
+        var corrige = !!editando;
+        estado(corrige ? 'Guardando la nota…' : 'Agregando nota…', 'info');
         try {
             var r = await AN.api.post(url(), datos);
             pintarLigados(r);
@@ -180,7 +215,7 @@
             var lista = Array.prototype.slice.call(archivos);
             var todos = !lista.length || await subirArchivos(lista, r.nuevo);
             limpiarManual();
-            if (todos) estado('Nota ' + folio + ' agregada' + (lista.length ? ' con su archivo.' : '.'), 'ok');
+            if (todos) estado('Nota ' + corto(folio) + (corrige ? ' guardada' : ' agregada') + (lista.length ? ' con su archivo.' : '.'), 'ok');
         } catch (er) { estado(er.message, 'error'); }
     }
 
@@ -270,6 +305,10 @@
 
     $('anLgQ').addEventListener('input', buscar);
     dlg.addEventListener('click', function (e) {
+        if (e.detail === 3) {   // triple clic en una nota a mano: corregirla
+            var tr = e.target.closest('tr[data-lg-fila]');
+            if (tr && !e.target.closest('button')) { window.getSelection && window.getSelection().removeAllRanges(); editarManual(+tr.dataset.lgFila); return; }
+        }
         var b = e.target.closest('[data-ligar]');
         if (b) { ligar(+b.dataset.ligar); return; }
         b = e.target.closest('[data-quitar]');
@@ -292,6 +331,7 @@
         $('anLgMCat').appendChild(o);
     });
     $('anLgManual').addEventListener('submit', agregarManual);
+    $('anLgMCancelar').addEventListener('click', function () { limpiarManual(); estado(''); });
     $('anLgArchInput').addEventListener('change', function () {
         var l = Array.prototype.slice.call(this.files);
         this.value = '';

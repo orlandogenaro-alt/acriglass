@@ -710,6 +710,11 @@ function acrineoAjustarTotal(array $ctx, $total, string $usuario): array
     $id = (int) $ctx['id'];
     return acrineoTransaccion(function () use ($ctx, $T, $id, $usuario) {
         $renglones = function () use ($ctx, $id) { return acrineoRenglonesDe($ctx, 'p.presupuesto_id = ?', [$id]); };
+        // Sin la migración 039 (indirecto especial) los conceptos con matriz se ajustan con el % de sobrecosto general
+        if (!acrineoIndEspDisponible()) {
+            $g = acrineoAjustarTotalGeneral($ctx, $T, $usuario);
+            if ($g !== null) return $g;
+        }
         $a = acrineoAjustarConceptos($ctx, $T, $renglones, [], 'del presupuesto');
         acrineoRegistrar($id, $usuario, 'HOJA', [['Ajustó el precio de venta del presupuesto al total', acrineoTextoValor($a['antes']), acrineoTextoValor($a['total'])
             . ' (factor ' . $a['factor'] . ", {$a['cambiados']} concepto(s)" . ($a['omitidos'] ? '; sin cambiar (matriz): ' . implode(', ', array_slice($a['omitidos'], 0, 20)) : '') . ')']]);
@@ -751,6 +756,58 @@ function acrineoAjustarPartida(array $ctx, int $partidaId, $total, string $usuar
         acrineoActualizarTotales($id);
         return ['partida' => $partida['codigo']] + $a;
     });
+}
+
+// Ajustar al total sin indirecto especial (falta la migración 039) cuando hay conceptos con matriz: todos los precios
+// que usan el % de sobrecosto general cambian en la misma proporción si se cambia ese %: (1 + s') = (1 + s) × factor.
+// Los de P.A. multiplican su precio fijo. Los centavos del redondeo se acomodan en un concepto sin matriz si hay.
+// Regresa null si no hay conceptos con matriz que ajustar (entonces se ajusta como siempre). Va dentro de la transacción.
+function acrineoAjustarTotalGeneral(array $ctx, float $T, string $usuario): ?array
+{
+    $id = (int) $ctx['id'];
+    $dec = (int) $ctx['dec_costos'];
+    $rs = acrineoRenglonesDe($ctx, 'p.presupuesto_id = ?', [$id]);
+    if (!$rs) throw new AcrineoError('El presupuesto no tiene conceptos.', 422);
+    $conMatriz = false;
+    $antes = $pa = $costoGeneral = 0.0;
+    foreach ($rs as $r) {
+        $antes += $r['importe'];
+        if ($r['precio_alzado']) { $pa += $r['importe']; continue; }
+        $costoGeneral += $r['importe_costo'];
+        if ($r['matriz'] && $r['costo'] > 0) $conMatriz = true;
+    }
+    $antes = round($antes, 2);
+    if (!$conMatriz || $costoGeneral <= 0 || $antes <= 0) return null;
+    $f = $T / $antes;
+    // P.A.: precio fijo × factor
+    $vistos = [];
+    foreach ($rs as $r) {
+        if (!$r['precio_alzado'] || isset($vistos[$r['concepto_id']])) continue;
+        $vistos[$r['concepto_id']] = true;
+        bd_ejecutar('AW', 'update acrineo_conceptos set precio_fijo = ?, updated_at = now() where concepto_id = ?', [round((float) $r['precio_fijo'] * $f, $dec), $r['concepto_id']]);
+    }
+    $nuevo = round((($T - $pa * $f) / $costoGeneral - 1) * 100, 4);
+    if ($nuevo <= 0) throw new AcrineoError('Con ese total el % de sobrecosto quedaría en ' . number_format($nuevo, 2) . ' % (debe ser mayor que 0): el total es menor que el costo directo.', 422, ['total' => 'Muy bajo.']);
+    if ($nuevo > 1000) throw new AcrineoError('Con ese total el % de sobrecosto quedaría arriba de 1000 %.', 422, ['total' => 'Muy alto.']);
+    $anterior = (float) $ctx['sobrecosto_pct'];
+    bd_ejecutar('AW', 'update acrineo_presupuestos set sobrecosto_pct = ?, updated_at = now(), updated_by = ?, version = version + 1 where presupuesto_id = ?',
+        [$nuevo, mb_substr($usuario, 0, 50), $id]);
+    $ctx2 = acrineoHojaContexto($id);
+    $renglones = function () use ($ctx2, $id) { return acrineoRenglonesDe($ctx2, 'p.presupuesto_id = ?', [$id]); };
+    $suma = function (array $rs) { $s = 0.0; foreach ($rs as $r) $s += $r['importe']; return round($s, 2); };
+    // Centavos: en un concepto sin matriz (o P.A.), si hay
+    $hayLibre = false;
+    foreach ($renglones() as $r) if (!$r['matriz'] || $r['precio_alzado']) { $hayLibre = true; break; }
+    if ($hayLibre && abs($T - $suma($renglones())) >= 0.005) {
+        try { acrineoAjustarConceptos($ctx2, $T, $renglones, [], 'del presupuesto'); } catch (AcrineoError $e) { /* se queda la diferencia */ }
+    }
+    $despues = $suma($renglones());
+    acrineoRegistrar($id, $usuario, 'HOJA', [['Ajustó el precio de venta del presupuesto al total', acrineoTextoValor($antes), acrineoTextoValor($despues)
+        . ' (% de sobrecosto ' . acrineoTextoValor($anterior) . ' → ' . acrineoTextoValor($nuevo) . '; factor ' . round($f, 6) . ')']]);
+    acrineoActualizarTotales($id);
+    return ['antes' => $antes, 'total' => $despues, 'diferencia' => round($T - $despues, 2), 'factor' => round($f, 6),
+            'cambiados' => count(array_unique(array_column($rs, 'concepto_id'))), 'omitidos' => [],
+            'sobrecosto' => ['antes' => $anterior, 'despues' => $nuevo]];
 }
 
 function acrineoTotalAjuste($total): float

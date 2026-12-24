@@ -308,7 +308,8 @@
             AN.ui.aviso((pt ? 'Partida ' + r.partida + ': ' : 'Precio de venta: ') + AN.ui.dinero(r.total) + (Math.abs(r.diferencia) >= 0.005 ? ' (faltaron ' + AN.ui.dinero(r.diferencia) + ' por redondeo)' : ' exacto')
                 + '. ' + r.cambiados + ' concepto' + (r.cambiados === 1 ? '' : 's') + ' ajustado' + (r.cambiados === 1 ? '' : 's')
                 + (r.compartidos && r.compartidos.length ? '; sin cambiar por estar en otras partidas: ' + r.compartidos.slice(0, 8).join(', ') : '')
-                + (r.omitidos.length ? '; sin cambiar (tienen matriz): ' + r.omitidos.slice(0, 8).join(', ') : '') + '.', 'ok', 9000);
+                + (r.omitidos.length ? '; sin cambiar (tienen matriz): ' + r.omitidos.slice(0, 8).join(', ') : '')
+                + (r.sobrecosto ? '; el % de sobrecosto pasó de ' + r.sobrecosto.antes + ' % a ' + r.sobrecosto.despues + ' %' : '') + '.', 'ok', 12000);
         } catch (e) {
             if (e.errores && e.errores.total) $('anTotValor').classList.add('invalido');
             estado('anTotEstado', (e.errores && e.errores.total) || e.message, 'error');

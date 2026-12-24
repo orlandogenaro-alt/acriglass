@@ -6,6 +6,7 @@ return [
     [
         'fecha' => '2026-12-24',
         'cambios' => [
+            ['correccion', 'ACRINEO: «Ajustar al total» funciona aunque falte la migración 039', 'Si todavía no está aplicada la migración 039 (indirecto especial) y el presupuesto tiene conceptos con matriz, «Ajustar al total» cambia el % de sobrecosto general del presupuesto para que el precio de venta quede en el total escrito (por ejemplo, de 20 % a 192.43 %). Los de P.A. cambian su precio fijo y los centavos se acomodan en un concepto sin matriz si hay. El aviso dice de cuánto a cuánto cambió el %. Con la migración 039 aplicada, se usa el % de indirecto especial de cada concepto, como antes.'],
             ['correccion', 'ACRINEO: «Ajustar al total» ya ajusta los presupuestos cuyos conceptos tienen matriz', 'Antes, si todos los conceptos tenían matriz, salía «No hay conceptos que se puedan ajustar» y no se ajustaba nada. Ahora se ajusta igual que «Ajustar partida al total»: los conceptos sin matriz cambian su costo, y a los que tienen matriz no se les toca el costo y se les pone su propio % de sobrecosto (Ind. esp.) para que su precio cambie en la misma proporción. Los centavos del redondeo se acomodan en un concepto para que dé exacto.'],
         ],
     ],

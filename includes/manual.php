@@ -405,6 +405,8 @@ return [
                     'Doble clic en un básico abre su submatriz; arriba se ve la cascada de códigos y **Regresar** sube un nivel.',
                     '**Anterior / Siguiente** pasan a la matriz de otro concepto.',
                     'La casilla **Pendiente de analizar** marca el concepto como P.A.; abajo de la descripción se escribe la **Observación** (qué le falta al análisis). Se ve también en **Presupuesto completo** y se oculta con **Ocultar texto**.',
+                    'A la izquierda de los insumos va la **imagen del concepto** (el dibujo o la foto del cancel): da clic en el recuadro para elegirla, arrástrala o selecciona el recuadro y pégala con `Ctrl+V`. Con clic en la imagen se ve en grande.',
+                    'Abajo de los insumos va la **Ubicación en el plano de obra**: con **+ Agregar** pegas el enlace del plano (Drive, Autodesk, un PDF en línea con `#page=3`…) y escribes dónde va (por ejemplo «Planta baja, eje 3-B, V-01»). Con clic en el enlace se abre el plano.',
                     'En la **Cantidad** de cada renglón, el operador **×** multiplica el costo por la cantidad (lo normal) y **÷** lo divide (ej. cimbra que rinde 3 usos: costo ÷ 3). Las matrices importadas de Neodata conservan su «/».',
                 ],
             ],

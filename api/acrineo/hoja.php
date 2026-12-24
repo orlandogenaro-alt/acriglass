@@ -24,6 +24,8 @@
 //        pegado_especial {partidas, conceptos, partida_id?} (includes/acrineo/pegado.php) ·
 //        concepto_eliminar {concepto_id} · concepto_pendiente {concepto_id, pendiente} · sobrecosto {sobrecosto_pct} · matriz_guardar {concepto_id, padre_id?, filas}
 //   GET  ?id=P&recurso=matriz&concepto=C[&padre=M][&actualizar=1]  matriz de P.U. del concepto o la del renglón M de ella
+//   GET  ?id=P&recurso=concepto_imagen&concepto=C          imagen del concepto (migración 052) · POST multipart imagen + concepto_id la sube
+//        POST concepto_imagen_quitar {concepto_id} · concepto_plano {concepto_id, plano_url, plano_ubicacion}  (responden {extra})
 //   GET  ?id=P&recurso=insumos&q=                         catálogo de insumos del sistema, para la matriz
 //   GET  ?id=P&recurso=insumos_tabla&q=&pagina=           catálogo de insumos de la pestaña Matriz (familia, proveedor…)
 //   Opciones del presupuesto (includes/acrineo/opciones.php):
@@ -43,6 +45,7 @@ require __DIR__ . '/../../includes/acrineo/completo.php';
 require __DIR__ . '/../../includes/acrineo/sobrecosto.php';
 require __DIR__ . '/../../includes/acrineo/opciones.php';
 require __DIR__ . '/../../includes/acrineo/compartir.php';
+require __DIR__ . '/../../includes/acrineo/concepto-extra.php';
 
 acrineoExigir('presupuestos.ver');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -66,6 +69,8 @@ try {
                 responder(['ok' => true] + acrineoConceptosCatalogo($ctx, (string) ($_GET['q'] ?? ''), (int) ($_GET['pagina'] ?? 1), (int) ($_GET['por_pagina'] ?? 100), acrineoModoBusqueda()));
             case 'matriz':
                 responder(['ok' => true] + acrineoMatriz($ctx, (int) ($_GET['concepto'] ?? 0), ($_GET['actualizar'] ?? '') === '1', (int) ($_GET['padre'] ?? 0) ?: null));
+            case 'concepto_imagen':   // imagen del concepto (pestaña Matriz, migración 052)
+                acrineoImagenEntregar($ctx, (int) ($_GET['concepto'] ?? 0));
             case 'insumos':
                 responder(['ok' => true] + acrineoInsumosBuscar((string) ($_GET['q'] ?? ''), (int) ($_GET['pagina'] ?? 1)));
             case 'insumos_tabla':
@@ -112,7 +117,17 @@ try {
     if ($metodo !== 'POST') error('Método no permitido.', 405);
     if (!$puedeEditar) error('No tienes permiso para modificar presupuestos (ACRINEO_PRESUPUESTOS_EDITAR).', 403);
 
+    // Imagen del concepto (multipart: imagen + concepto_id); la de la matriz, migración 052
+    if (isset($_FILES['imagen'])) {
+        responder(['ok' => true, 'extra' => acrineoImagenSubir($ctx, (int) ($_POST['concepto_id'] ?? 0), $_FILES['imagen'], $usuario), 'mensaje' => 'Imagen guardada.']);
+    }
     $in = entrada();
+    if (($in['accion'] ?? '') === 'concepto_imagen_quitar') {
+        responder(['ok' => true, 'extra' => acrineoImagenQuitar($ctx, (int) ($in['concepto_id'] ?? 0), $usuario), 'mensaje' => 'Imagen quitada.']);
+    }
+    if (($in['accion'] ?? '') === 'concepto_plano') {
+        responder(['ok' => true, 'extra' => acrineoPlanoGuardar($ctx, (int) ($in['concepto_id'] ?? 0), $in['plano_url'] ?? '', $in['plano_ubicacion'] ?? '', $usuario), 'mensaje' => 'Ubicación guardada.']);
+    }
     $partida = (int) ($in['partida_id'] ?? 0);
     $extra = [];
     switch ($in['accion'] ?? '') {

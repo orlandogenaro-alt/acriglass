@@ -55,6 +55,12 @@ $icoCopiar = '<svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-7.5 18-2
             </button>
         </div>
         <div class="an-matriz-cuerpo">
+        <!-- Imagen del concepto (dibujo o foto del cancel), migración 052 -->
+        <aside class="an-matriz-lado" id="anMatrizLado" aria-label="Imagen del concepto" tabindex="0">
+            <div class="an-mimg" id="anMatrizImagen"></div>
+            <input type="file" id="anMatrizImagenInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </aside>
+        <div class="an-matriz-centro">
         <div class="an-tabla-cont">
             <table class="an-tabla an-renglones an-matriz" id="anTablaMatriz">
                 <thead><tr>
@@ -72,6 +78,9 @@ $icoCopiar = '<svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-7.5 18-2
                 </tr></thead>
                 <tbody id="anMatrizFilas"></tbody>
             </table>
+        </div>
+        <!-- Ubicación del concepto en el plano de obra (enlace + dónde va), migración 052 -->
+        <div class="an-matriz-plano" id="anMatrizPlano"></div>
         </div>
         <!-- Acciones de la matriz: solo iconos; con la hamburguesa se despliegan con su nombre -->
         <nav class="an-matriz-riel" id="anMatrizRiel" aria-label="Acciones de la matriz">

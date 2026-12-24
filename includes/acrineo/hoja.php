@@ -1252,7 +1252,8 @@ function acrineoMatriz(array $ctx, int $conceptoId, bool $actualizar = false, ?i
     $calc = acrineoCalcularMatriz($filas, $ctx['dec_costos']);
     return ['concepto' => $concepto, 'filas' => $calc['filas'], 'totales' => $calc['totales'], 'total' => $calc['total'],
             'avisos' => $avisos, 'tipos' => acrineoTiposInsumo(), 'padre_id' => $padreId, 'ruta' => $ruta,
-            'submatriz' => acrineoSubmatrizDisponible()];
+            'submatriz' => acrineoSubmatrizDisponible(),
+            'extra' => function_exists('acrineoExtraDe') ? acrineoExtraDe($conceptoId) : null];   // imagen y plano (migración 052)
 }
 
 // Costo de catálogo de varios insumos con el motor del sistema (includes/pu.php): [insumo_id => ['costo', 'faltan']]

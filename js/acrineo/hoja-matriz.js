@@ -318,6 +318,7 @@
         $('anMatrizUrl').innerHTML = /^https?:\/\/\S+$/i.test(String(c.url || '').trim())
             ? '<a class="an-btn-cab an-icono" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(c.url) + '" aria-label="Abrir el enlace del concepto">' + ICONO_URL + '</a>'
             : '<span class="an-btn-cab an-icono vacia" title="El concepto no tiene enlace">' + ICONO_URL + '</span>';
+        if (AN.matrizExtra) AN.matrizExtra.pintar(c, r.extra);   // imagen y ubicación en el plano (js/acrineo/hoja-matriz-extra.js)
         $('anTabMatriz').textContent = 'Matriz · ' + c.codigo;
         $('anTabMatriz').title = c.codigo + ' · ' + c.descripcion;
         pintar();
@@ -387,6 +388,7 @@
         $('anMatrizDesc').textContent = '';
         $('anMatrizConcepto').textContent = '';
         $('anMatrizUrl').innerHTML = '';
+        if (AN.matrizExtra) AN.matrizExtra.pintar(null, null);
         $('anMatrizTotales').innerHTML = '';
         $('anMatrizQ').value = '';
         tbody.innerHTML = '<tr class="an-vacio"><td colspan="' + COLS + '">Cargando…</td></tr>';

@@ -253,7 +253,7 @@
     var dlgT = $('anTotalDlg');
     var ivaTotal = 16;
     var partidaTot = null;   // null = todo el presupuesto; si no, la partida que se ajusta (con sus subpartidas)
-    var AYUDA_TODO = 'Todos los conceptos con costo directo se multiplican por el mismo factor; los centavos del redondeo se acomodan en un concepto para que dé exacto. Los conceptos con matriz no cambian.';
+    var AYUDA_TODO = 'Todos los conceptos cambian en la misma proporción: sin matriz cambia su costo; con matriz su costo no se toca y se le pone su propio % de sobrecosto (Ind. esp.). Los centavos del redondeo se acomodan en un concepto para que dé exacto.';
     var AYUDA_PARTIDA = 'Solo cambian los conceptos de esta partida (y sus subpartidas), en la misma proporción: sin matriz cambia su costo; con matriz su costo no se toca y se le pone su propio % de sobrecosto (Ind. esp.). Un concepto que también está en otra partida no cambia, para no mover la otra. Los centavos del redondeo se acomodan en un concepto.';
     function totalActual() { return partidaTot ? Number(partidaTot.venta) || 0 : Number(H.ctx && H.ctx.precio_venta) || 0; }
     // Total sin IVA que se manda: si la casilla dice que ya trae IVA, se divide entre 1 + % IVA

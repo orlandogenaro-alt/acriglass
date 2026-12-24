@@ -4,6 +4,12 @@
 // tipo: nuevo = se agregó · mejora = se modificó o reforzó · correccion = se arregló una falla
 return [
     [
+        'fecha' => '2026-12-24',
+        'cambios' => [
+            ['correccion', 'ACRINEO: «Ajustar al total» ya ajusta los presupuestos cuyos conceptos tienen matriz', 'Antes, si todos los conceptos tenían matriz, salía «No hay conceptos que se puedan ajustar» y no se ajustaba nada. Ahora se ajusta igual que «Ajustar partida al total»: los conceptos sin matriz cambian su costo, y a los que tienen matriz no se les toca el costo y se les pone su propio % de sobrecosto (Ind. esp.) para que su precio cambie en la misma proporción. Los centavos del redondeo se acomodan en un concepto para que dé exacto.'],
+        ],
+    ],
+    [
         'fecha' => '2026-12-23',
         'cambios' => [
             ['nuevo', 'ACRINEO: facturas ligadas a cada insumo de la explosión de insumos', 'En la ventana de la explosión de insumos (la del Cálculo y la de cada concepto) hay una columna nueva, «Facturas». Con clic en la celda de un insumo se abre una ventana para ligarle facturas de compra, facturas o pedidos de Microsip y presupuestos de Easy-Glass, con la misma búsqueda de «Facturas y Easy-Glass». La celda muestra los folios ligados, que también salen en el Excel. El insumo se liga por su código, así que sigue ligado aunque se vuelva a calcular el presupuesto. Necesita la migración 051.'],

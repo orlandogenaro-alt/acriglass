@@ -65,7 +65,7 @@ require_once __DIR__ . '/campos.php';
         <label class="an-check"><input type="checkbox" id="anTotSinIvaChk"> El total que escribo <b>NO incluye IVA</b> (se toma tal cual)</label>
         <label class="an-check"><input type="checkbox" id="anTotConIva"> El total que escribo <b>ya incluye IVA</b> (se divide entre 1 + % IVA)</label>
         <p class="an-ayuda" id="anTotEjemplo"></p>
-        <p class="an-ayuda" id="anTotAyuda">Todos los conceptos con costo directo se multiplican por el mismo factor; los centavos del redondeo se acomodan en un concepto para que dé exacto. Los conceptos con matriz no cambian.</p>
+        <p class="an-ayuda" id="anTotAyuda">Todos los conceptos cambian en la misma proporción: sin matriz cambia su costo; con matriz su costo no se toca y se le pone su propio % de sobrecosto (Ind. esp.). Los centavos del redondeo se acomodan en un concepto para que dé exacto.</p>
     </div>
     <div class="an-botonera">
         <span class="an-estado" id="anTotEstado" role="status"></span>
